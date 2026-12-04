@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>문학자판기</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1d3b34">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="machine">
+  <header class="marquee">
+    <p class="school" id="schoolName">우리 학교</p>
+    <h1 id="title">문학자판기</h1>
+    <p class="tagline" id="tagline">버튼을 누르면 오늘의 문장이 나옵니다</p>
+  </header>
+
+  <section class="buttons" id="buttons">
+    <button class="pick" data-cat="poem">
+      <span class="b-title">시 한 편</span>
+      <span class="b-sub">김소월 · 윤동주 · 한용운 …</span>
+    </button>
+    <button class="pick" data-cat="prose">
+      <span class="b-title">소설 한 장면</span>
+      <span class="b-sub">이효석 · 김유정 · 이상 …</span>
+    </button>
+    <button class="pick" data-cat="sijo">
+      <span class="b-title">옛 노래 한 수</span>
+      <span class="b-sub">황진이 · 정몽주 · 윤선도 …</span>
+    </button>
+    <button class="pick any" data-cat="any">
+      <span class="b-title">무엇이 나올까?</span>
+      <span class="b-sub">아무거나 한 편</span>
+    </button>
+  </section>
+
+  <footer class="bottom">
+    <div class="slot" aria-hidden="true"></div>
+    <p class="status" id="status"></p>
+  </footer>
+</main>
+
+<!-- 출력 중 화면 -->
+<div id="overlay" class="overlay" hidden>
+  <div class="slot big" aria-hidden="true"></div>
+  <div class="paper-wrap" id="paperWrap"><img id="paper" alt="출력된 작품"></div>
+  <p class="overlay-msg" id="overlayMsg"></p>
+  <button class="close-overlay" id="closeOverlay">처음으로</button>
+</div>
+
+<!-- 기기 인쇄 창용 -->
+<div id="printArea"></div>
+
+<!-- 관리자 비밀번호 -->
+<dialog id="pinDialog">
+  <form method="dialog" id="pinForm">
+    <h2>관리자</h2>
+    <input id="pinInput" type="password" inputmode="numeric" autocomplete="off" placeholder="비밀번호">
+    <p class="err" id="pinErr"></p>
+    <div class="row"><button value="cancel" type="button" id="pinCancel">취소</button><button value="ok" class="primary">확인</button></div>
+  </form>
+</dialog>
+
+<!-- 관리자 화면 -->
+<dialog id="admin">
+  <div class="admin-head">
+    <h2>관리자 설정</h2>
+    <button id="adminClose" class="primary">저장하고 닫기</button>
+  </div>
+  <nav class="tabs">
+    <button data-tab="t-basic" class="on">기본</button>
+    <button data-tab="t-printer">프린터</button>
+    <button data-tab="t-works">작품</button>
+    <button data-tab="t-add">작품 추가</button>
+    <button data-tab="t-stats">통계</button>
+  </nav>
+
+  <section class="tab on" id="t-basic">
+    <label>학교 이름 <input id="sSchool" placeholder="예) 한빛고등학교"></label>
+    <label>화면 안내 문구 <input id="sTagline"></label>
+    <label>영수증 끝 문구 <input id="sFooter"></label>
+    <label>용지 폭
+      <select id="sPaper"><option value="80">80mm (권장)</option><option value="58">58mm</option></select>
+    </label>
+    <label>글자 크기
+      <select id="sLarge"><option value="0">보통</option><option value="1">크게</option></select>
+    </label>
+    <label>연속 출력 대기 시간(초) <input id="sCooldown" type="number" min="0" max="600"></label>
+    <label>하루 최대 출력 매수(0 = 제한 없음) <input id="sDailyMax" type="number" min="0"></label>
+    <label>관리자 비밀번호 <input id="sPin" inputmode="numeric"></label>
+    <div class="row">
+      <button id="btnFullscreen">전체 화면</button>
+      <button id="btnPreview">영수증 미리 보기</button>
+    </div>
+    <p class="hint">관리자 화면은 화면 위쪽 <b>제목을 5번 연속</b> 누르면 열립니다.</p>
+  </section>
+
+  <section class="tab" id="t-printer">
+    <fieldset>
+      <legend>인쇄 방식</legend>
+      <label class="radio"><input type="radio" name="pm" value="usb"> USB 직접 연결 <small>안드로이드 태블릿 + USB 영수증 프린터 (권장)</small></label>
+      <label class="radio"><input type="radio" name="pm" value="bluetooth"> 블루투스(BLE) <small>저전력 블루투스 프린터</small></label>
+      <label class="radio"><input type="radio" name="pm" value="serial"> 시리얼(COM) <small>PC에 연결한 시리얼 프린터</small></label>
+      <label class="radio"><input type="radio" name="pm" value="system"> 기기 인쇄 창 <small>태블릿·PC의 인쇄 기능 사용 (매번 인쇄 버튼 확인)</small></label>
+      <label class="radio"><input type="radio" name="pm" value="screen"> 화면으로만 보기 <small>프린터 없이 시험 운영</small></label>
+    </fieldset>
+    <p class="pstatus" id="pStatus"></p>
+    <div class="row">
+      <button id="btnConnect" class="primary">프린터 연결</button>
+      <button id="btnTest">시험 인쇄</button>
+    </div>
+    <label class="check"><input type="checkbox" id="sCut"> 인쇄 후 자동으로 자르기(오토커터 기종)</label>
+    <p class="hint">USB: 태블릿에 OTG 젠더(또는 충전 겸용 USB 허브)로 프린터를 꽂고 '프린터 연결'을 누른 뒤 목록에서 고르세요. 한 번 허용하면 다음부터 자동으로 연결됩니다.</p>
+  </section>
+
+  <section class="tab" id="t-works">
+    <div class="row">
+      <button id="btnAllOn">모두 켜기</button>
+      <button id="btnExport">작품·설정 내보내기</button>
+      <label class="filebtn">가져오기<input type="file" id="fileImport" accept="application/json"></label>
+    </div>
+    <p class="hint">체크를 끄면 그 작품은 나오지 않습니다. 직접 추가한 작품만 삭제할 수 있습니다.</p>
+    <ul class="worklist" id="workList"></ul>
+  </section>
+
+  <section class="tab" id="t-add">
+    <form id="addForm">
+      <label>갈래
+        <select name="cat"><option value="poem">시</option><option value="prose">소설 · 수필</option><option value="sijo">옛 노래</option></select>
+      </label>
+      <label>제목 <input name="title" required></label>
+      <label>지은이 <input name="author" required placeholder="예) 김소월 / 2학년 3반 김○○"></label>
+      <label>생몰 연도·학년 등 <input name="life" placeholder="예) 1902~1934"></label>
+      <label>출처 <input name="source" placeholder="예) 1925 / 2026 교내 백일장"></label>
+      <label>앞 이야기(선택) <textarea name="intro" rows="2"></textarea></label>
+      <label>본문 <textarea name="text" rows="10" required placeholder="줄바꿈한 그대로 인쇄됩니다."></textarea></label>
+      <label>낱말 풀이(선택, / 로 구분) <input name="gloss"></label>
+      <label>지은이 소개 <input name="about"></label>
+      <label>생각 한 줄 <input name="think"></label>
+      <div class="row"><button type="button" id="btnAddPreview">미리 보기</button><button class="primary">추가하기</button></div>
+      <p class="hint">저작권: 저작권이 끝난 작품이거나, 작가(학생)의 동의를 받은 작품만 넣어 주세요.</p>
+    </form>
+  </section>
+
+  <section class="tab" id="t-stats">
+    <div class="stats" id="statsBox"></div>
+    <div class="row"><button id="btnStatsCsv">날짜별 기록 내려받기(CSV)</button><button id="btnStatsReset" class="danger">통계 초기화</button></div>
+  </section>
+</dialog>
+
+<script src="works.js"></script>
+<script src="receipt.js"></script>
+<script src="printer.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

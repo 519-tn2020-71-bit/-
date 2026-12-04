@@ -1,0 +1,13 @@
+{
+  "name": "문학자판기",
+  "short_name": "문학자판기",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#1d3b34",
+  "theme_color": "#1d3b34",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
