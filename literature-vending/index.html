@@ -21,18 +21,23 @@
     <p class="tagline" id="tagline">버튼을 누르면 오늘의 문장이 나옵니다</p>
   </header>
 
+  <div class="length" id="lengthSel" role="radiogroup" aria-label="글 길이">
+    <button class="len on" data-len="short" role="radio" aria-checked="true"><b>짧은 글</b><small>1분이면 충분해요</small></button>
+    <button class="len" data-len="long" role="radio" aria-checked="false"><b>긴 글</b><small>3분 동안 푹 빠져 보기</small></button>
+  </div>
+
   <section class="buttons" id="buttons">
     <button class="pick" data-cat="poem">
       <span class="b-title">시 한 편</span>
-      <span class="b-sub">김소월 · 윤동주 · 한용운 …</span>
+      <span class="b-sub" data-sub-short="김소월 · 윤동주 · 이육사 …" data-sub-long="「별 헤는 밤」 · 「님의 침묵」 …">김소월 · 윤동주 · 이육사 …</span>
     </button>
     <button class="pick" data-cat="prose">
       <span class="b-title">소설 한 장면</span>
-      <span class="b-sub">이효석 · 김유정 · 이상 …</span>
+      <span class="b-sub" data-sub-short="이효석 · 김유정 · 「홍길동전」 …" data-sub-long="「춘향전」 · 「운수 좋은 날」 …">이효석 · 김유정 · 「홍길동전」 …</span>
     </button>
     <button class="pick" data-cat="sijo">
       <span class="b-title">옛 노래 한 수</span>
-      <span class="b-sub">황진이 · 정몽주 · 윤선도 …</span>
+      <span class="b-sub" data-sub-short="황진이 · 정몽주 · 성삼문 …" data-sub-long="「오우가」 · 「청산별곡」 …">황진이 · 정몽주 · 성삼문 …</span>
     </button>
     <button class="pick any" data-cat="any">
       <span class="b-title">무엇이 나올까?</span>
@@ -134,6 +139,10 @@
       <label>갈래
         <select name="cat"><option value="poem">시</option><option value="prose">소설 · 수필</option><option value="sijo">옛 노래</option></select>
       </label>
+      <label>길이
+        <select name="len"><option value="">자동(본문 길이로 판단)</option><option value="short">짧은 글(1분)</option><option value="long">긴 글(3분)</option></select>
+      </label>
+      <label>장면(소설일 때, 선택) <input name="scene" placeholder="예) 결말 / 첫 장면 / 절정"></label>
       <label>제목 <input name="title" required></label>
       <label>지은이 <input name="author" required placeholder="예) 김소월 / 2학년 3반 김○○"></label>
       <label>생몰 연도·학년 등 <input name="life" placeholder="예) 1902~1934"></label>

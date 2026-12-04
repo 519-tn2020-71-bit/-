@@ -7,14 +7,21 @@ window.Receipt = (() => {
   const SERIF = '"Gowun Batang", "Noto Serif KR", "Noto Serif CJK KR", "Nanum Myeongjo", serif';
   const SANS = '"Noto Sans KR", "Noto Sans CJK KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
   const CAT_LABEL = { poem: '시', prose: '소설 · 수필', sijo: '옛 노래' };
+  const LEN_LABEL = { short: '짧은 글', long: '긴 글' };
+  /* 길이: 작품에 len이 있으면 그대로, 없으면 본문 글자 수(공백 제외)로 판정 */
+  const LONG_CHARS = 200;
+  function lenOf(w) {
+    if (w.len === 'short' || w.len === 'long') return w.len;
+    return String(w.text || '').replace(/\s/g, '').length >= LONG_CHARS ? 'long' : 'short';
+  }
 
   /* 웹 글꼴은 글자 묶음별로 나뉘어 있어서, 인쇄할 글자를 미리 불러와야
      중간에 다른 글꼴이 섞이지 않습니다. */
-  const BASE = '문학자판기 No.0123456789 생각한줄 시소설수필옛노래 현대어로옮김 ✂-·「」『』()~';
+  const BASE = '문학자판기 No.0123456789 생각한줄 시소설수필옛노래 짧은긴글 현대어로풀어옮김발췌 ✂-―·「」『』()~';
   function ensureFonts(work, extra = '') {
     if (!document.fonts) return Promise.resolve();
     const chars = BASE + extra + (work ? [work.title, work.author, work.life, work.source, work.intro, work.text,
-      work.gloss, work.about, work.think].filter(Boolean).join('') : '');
+      work.gloss, work.about, work.think, work.scene, work.note].filter(Boolean).join('') : '');
     const uniq = [...new Set(chars.replace(/\s/g, ''))].join('');
     const loads = [];
     for (const f of ['400 24px "Gowun Batang"', '700 24px "Gowun Batang"', '400 24px "Noto Sans KR"', '700 24px "Noto Sans KR"']) {
@@ -99,14 +106,16 @@ window.Receipt = (() => {
     rule(true);
 
     // ── 제목
-    text(`· ${CAT_LABEL[work.cat] || '문학'} ·`, { size: 18, fam: SANS, align: 'center', lh: 1.5, after: 4 });
+    text(`· ${CAT_LABEL[work.cat] || '문학'} · ${LEN_LABEL[lenOf(work)]} ·`, { size: 18, fam: SANS, align: 'center', lh: 1.5, after: 4 });
     text(work.title, { size: 38, weight: 700, align: 'center', lh: 1.35, after: 4 });
     text(work.author, { size: 24, align: 'center', lh: 1.4 });
+    if (work.scene) text(`― ${work.scene} ―`, { size: 19, weight: 700, fam: SANS, align: 'center', lh: 1.5, after: 2 });
     gap(18);
 
     // ── 본문
     if (work.intro) { text(work.intro, { size: 18, fam: SANS, lh: 1.55, after: 14 }); }
-    if (work.cat === 'sijo') text('(현대어로 옮김)', { size: 16, fam: SANS, align: 'right', lh: 1.3, after: 6 });
+    const note = work.note || (work.cat === 'sijo' ? '현대어로 옮김' : '');
+    if (note) text(`(${note})`, { size: 16, fam: SANS, align: 'right', lh: 1.3, after: 6 });
     const isProse = work.cat === 'prose';
     text(work.text, { size: isProse ? 23 : 25, lh: isProse ? 1.7 : 1.75, indent: isProse ? 0 : 1 });
     if (work.gloss) {
@@ -190,5 +199,5 @@ window.Receipt = (() => {
     return out;
   }
 
-  return { render, toEscPos, ensureFonts, CAT_LABEL };
+  return { render, toEscPos, ensureFonts, lenOf, CAT_LABEL, LEN_LABEL };
 })();

@@ -24,8 +24,11 @@
   const today = () => new Date().toLocaleDateString('sv-SE'); // YYYY-MM-DD
 
   // ───────── 작품 고르기 (최근에 나온 작품은 피함)
+  let length = 'short';
+  const fits = (w, cat, len) => !disabled.has(w.id) && (cat === 'any' || w.cat === cat) && Receipt.lenOf(w) === len;
+
   function pick(cat) {
-    const pool = allWorks().filter((w) => !disabled.has(w.id) && (cat === 'any' || w.cat === cat));
+    const pool = allWorks().filter((w) => fits(w, cat, length));
     if (!pool.length) return null;
     const recent = load(KEY.recent, []);
     const avoid = new Set(recent.slice(-Math.min(15, pool.length - 1)));
@@ -48,12 +51,28 @@
   function applySettings() {
     $('#schoolName').textContent = settings.school;
     $('#tagline').textContent = settings.tagline;
-    const counts = { poem: 0, prose: 0, sijo: 0 };
-    for (const w of allWorks()) if (!disabled.has(w.id)) counts[w.cat] = (counts[w.cat] || 0) + 1;
+    const key = length === 'long' ? 'subLong' : 'subShort';
     for (const b of $$('.pick')) {
-      const c = b.dataset.cat;
-      b.disabled = c === 'any' ? !Object.values(counts).some(Boolean) : !counts[c];
+      b.disabled = !allWorks().some((w) => fits(w, b.dataset.cat, length));
+      const sub = b.querySelector('.b-sub');
+      if (sub.dataset[key]) sub.textContent = sub.dataset[key];
     }
+    for (const l of $$('.len')) {
+      const on = l.dataset.len === length;
+      l.classList.toggle('on', on);
+      l.setAttribute('aria-checked', String(on));
+    }
+  }
+
+  // 길이 고르기: 1분 동안 아무도 누르지 않으면 '짧은 글'로 돌아갑니다.
+  let lenTimer;
+  for (const l of $$('.len')) {
+    l.addEventListener('click', () => {
+      length = l.dataset.len;
+      applySettings();
+      clearTimeout(lenTimer);
+      lenTimer = setTimeout(() => { length = 'short'; applySettings(); }, 60000);
+    });
   }
 
   let statusTimer;
@@ -241,7 +260,7 @@
 
   $('#btnTest').addEventListener('click', async () => {
     readForm();
-    const sample = { cat: 'poem', title: '시험 인쇄', author: settings.school, text: '가나다라마바사\n문학자판기 시험 인쇄입니다.\n글자가 또렷하게 나오면 준비 완료!', about: '용지 폭과 글자 크기를 확인하세요.', think: '모든 글자가 잘리지 않고 보이나요?' };
+    const sample = { cat: 'poem', len: 'short', title: '시험 인쇄', author: settings.school, text: '가나다라마바사\n문학자판기 시험 인쇄입니다.\n글자가 또렷하게 나오면 준비 완료!', about: '용지 폭과 글자 크기를 확인하세요.', think: '모든 글자가 잘리지 않고 보이나요?' };
     await Receipt.ensureFonts(sample, settings.school + settings.footer);
     try { await Printer.print(receiptFor(sample, 0), settings); if (settings.printMode === 'screen') preview(sample); }
     catch (e) { alert(`인쇄하지 못했습니다.\n${e.message}`); }
@@ -265,7 +284,12 @@
           <span class="cnt"></span>
           <button class="small pv">보기</button>${isCustom ? '<button class="small danger del">삭제</button>' : ''}`;
         li.querySelector('b').textContent = w.title;
-        li.querySelector('.by').textContent = w.author + (isCustom ? ' · 추가' : '');
+        li.querySelector('.by').textContent = w.author + (w.scene ? ` · ${w.scene}` : '') + (isCustom ? ' · 추가' : '');
+        const tag = document.createElement('span');
+        const L = Receipt.lenOf(w);
+        tag.className = `tag ${L}`;
+        tag.textContent = Receipt.LEN_LABEL[L];
+        li.querySelector('label').after(tag);
         li.querySelector('.cnt').textContent = stats.byWork[w.id] ? `${stats.byWork[w.id]}회` : '';
         const cb = li.querySelector('input');
         cb.checked = !disabled.has(w.id);
@@ -324,7 +348,7 @@
   function formWork() {
     const fd = new FormData($('#addForm'));
     const w = { id: `custom-${Date.now()}` };
-    for (const [k, v] of fd.entries()) w[k] = String(v).trim();
+    for (const [k, v] of fd.entries()) { const t = String(v).trim(); if (t) w[k] = t; }
     return w;
   }
   $('#btnAddPreview').addEventListener('click', () => {
@@ -404,5 +428,5 @@
   applySettings();
   autoConnect();
   // 오프라인 대비: 시작할 때 모든 작품의 글자를 미리 불러 둡니다.
-  Receipt.ensureFonts(null, allWorks().map((w) => [w.title, w.author, w.text, w.about, w.think, w.gloss, w.intro, w.source].join('')).join('') + settings.school + settings.footer);
+  Receipt.ensureFonts(null, allWorks().map((w) => [w.title, w.author, w.text, w.about, w.think, w.gloss, w.intro, w.source, w.scene, w.note].join('')).join('') + settings.school + settings.footer);
 })();

@@ -1,5 +1,5 @@
 /* 오프라인에서도 동작하도록 파일을 저장해 둡니다. 파일을 고치면 VERSION을 올려 주세요. */
-const VERSION = 'lvm-v1';
+const VERSION = 'lvm-v2';
 const FILES = ['./', 'index.html', 'style.css', 'works.js', 'receipt.js', 'printer.js', 'app.js', 'manifest.webmanifest', 'icon.svg'];
 
 self.addEventListener('install', (e) => {
