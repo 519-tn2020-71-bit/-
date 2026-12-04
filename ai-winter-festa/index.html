@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI WINTER FESTA</title>
+<meta name="theme-color" content="#0b1426">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+
+<header class="top">
+  <a href="#home" class="logo">AI WINTER FESTA</a>
+  <a href="#passport" class="pass-chip" id="passChip">여권 0/2</a>
+</header>
+
+<main id="app">
+  <!-- 홈 -->
+  <section class="view" id="v-home">
+    <div class="hero">
+      <div class="hero-text">
+        <p class="eyebrow" id="schoolName"></p>
+        <h1><span>AI</span> WINTER<br>FESTA</h1>
+        <p class="slogan" id="slogan"></p>
+        <p class="period" id="period"></p>
+      </div>
+      <svg class="hero-art" viewBox="0 0 400 300" aria-hidden="true">
+        <defs>
+          <radialGradient id="glow" cx="50%" cy="40%" r="55%"><stop offset="0" stop-color="#ffc857" stop-opacity=".55"/><stop offset="1" stop-color="#ffc857" stop-opacity="0"/></radialGradient>
+          <linearGradient id="aur" x1="0" x2="1"><stop offset="0" stop-color="#7fe3c9" stop-opacity="0"/><stop offset=".5" stop-color="#7fe3c9" stop-opacity=".45"/><stop offset="1" stop-color="#b4a6ff" stop-opacity="0"/></linearGradient>
+        </defs>
+        <path d="M0 70 C80 20 160 110 240 50 S360 40 400 20 L400 60 C340 90 280 70 230 100 S80 80 0 110Z" fill="url(#aur)"/>
+        <circle cx="200" cy="150" r="140" fill="url(#glow)"/>
+        <path d="M0 250 Q100 210 200 235 T400 225 V300 H0Z" fill="#dfe9f7"/>
+        <g transform="translate(40 168)">
+          <rect x="0" y="20" width="120" height="62" fill="#1b2a47"/><polygon points="-6,22 60,-6 126,22" fill="#27406b"/>
+          <rect x="52" y="44" width="16" height="38" fill="#ffc857"/>
+          <g fill="#ffc857" opacity=".9"><rect x="12" y="32" width="12" height="10"/><rect x="34" y="32" width="12" height="10"/><rect x="74" y="32" width="12" height="10"/><rect x="96" y="32" width="12" height="10"/><rect x="12" y="54" width="12" height="10"/><rect x="96" y="54" width="12" height="10"/></g>
+          <path d="M-6 22 L60 -6 L126 22" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/>
+        </g>
+        <g transform="translate(268 70)">
+          <polygon points="40,0 58,40 22,40" fill="#2f8f6a"/><polygon points="40,22 70,78 10,78" fill="#2a805f"/><polygon points="40,52 82,124 -2,124" fill="#236f52"/>
+          <rect x="33" y="124" width="14" height="22" fill="#6b4a2b"/>
+          <polygon points="40,-14 44,-4 55,-4 46,3 49,14 40,7 31,14 34,3 25,-4 36,-4" fill="#ffc857"/>
+          <circle cx="30" cy="38" r="4" fill="#ff6b81"/><circle cx="52" cy="62" r="4" fill="#ffc857"/><circle cx="24" cy="74" r="4" fill="#7fe3c9"/><circle cx="58" cy="100" r="5" fill="#ff6b81"/><circle cx="20" cy="110" r="4" fill="#b4a6ff"/><circle cx="42" cy="92" r="4" fill="#fff"/>
+        </g>
+        <g transform="translate(205 222)"><circle r="16" fill="#fff"/><circle cy="-22" r="11" fill="#fff"/><circle cx="-4" cy="-24" r="1.6" fill="#0b1426"/><circle cx="4" cy="-24" r="1.6" fill="#0b1426"/><path d="M-1 -20 l7 2 -7 1z" fill="#ff9a3c"/><path d="M-10 -12 h20" stroke="#ff6b81" stroke-width="5" stroke-linecap="round"/></g>
+      </svg>
+    </div>
+
+    <a class="pass-card" href="#passport" id="homePass">
+      <div>
+        <p class="pc-title">나의 페스타 여권</p>
+        <p class="pc-sub" id="homePassSub"></p>
+      </div>
+      <div class="pc-stamps" id="homeStamps"></div>
+    </a>
+
+    <div class="zones" id="zoneGrid"></div>
+
+    <div class="howto">
+      <h2>이렇게 참여해요</h2>
+      <ol>
+        <li><b>체험하기</b>휴대전화로 마음에 드는 AI 체험을 즐겨요.</li>
+        <li><b>도장 모으기</b>체험을 끝내면 여권에 도장이 찍혀요. <span id="needText"></span></li>
+        <li><b>이용권 받기</b>여권의 '이용권 화면'을 담임 선생님께 보여 주면 WINTER CAFE 이용권을 받아요.</li>
+        <li><b>WINTER CAFE</b>행사 마지막 날 간식차에서 이용권을 간식으로 바꿔요.</li>
+      </ol>
+    </div>
+    <p class="foot">여권과 결과물은 이 휴대전화에만 저장돼요. 이름이나 학번은 받지 않아요. <a href="#teacher">선생님용 안내</a></p>
+  </section>
+
+  <!-- 구역 -->
+  <section class="view" id="v-zone">
+    <a href="#home" class="back">← 처음으로</a>
+    <div class="zone-head" id="zoneHead"></div>
+    <div class="exp-list" id="expList"></div>
+  </section>
+
+  <!-- 여권 -->
+  <section class="view" id="v-passport">
+    <a href="#home" class="back">← 처음으로</a>
+    <div id="passportBody"></div>
+  </section>
+
+  <!-- 방탈출 -->
+  <section class="view" id="v-escape">
+    <a href="#play" class="back">← AI PLAY</a>
+    <div class="exp-head"><p class="tag play">AI PLAY</p><h2>AI 미니 방탈출</h2><p>경비 로봇 SNOW-7과 대화해서 사라진 별 보관함의 비밀번호를 알아내세요.</p></div>
+    <div class="escape">
+      <div class="clues">
+        <p class="clue-t">찾은 단서 <span id="escTimer">00:00</span></p>
+        <ul id="clueList"></ul>
+      </div>
+      <div class="chat" id="chat" aria-live="polite"></div>
+      <div class="chips" id="chips"></div>
+      <form class="ask" id="askForm">
+        <input id="askInput" maxlength="60" placeholder="SNOW-7에게 질문하기" autocomplete="off">
+        <button class="btn">보내기</button>
+      </form>
+      <form class="lock" id="lockForm">
+        <label for="lockInput">별 보관함 비밀번호</label>
+        <div class="lock-row"><input id="lockInput" inputmode="numeric" maxlength="4" pattern="[0-9]*" placeholder="● ● ● ●"><button class="btn gold">열기</button></div>
+        <p class="lock-msg" id="lockMsg"></p>
+      </form>
+    </div>
+    <div id="escapeDone"></div>
+  </section>
+
+  <!-- 캐릭터 -->
+  <section class="view" id="v-character">
+    <a href="#create" class="back">← AI CREATE</a>
+    <div class="exp-head"><p class="tag create">AI CREATE</p><h2>AI 캐릭터 제작소</h2><p>나를 닮은 겨울 요정을 만들어요. 고르는 것마다 AI에게 보내는 주문서가 바뀌어요.</p></div>
+    <div class="two">
+      <form class="panel" id="charForm">
+        <label>캐릭터 이름 <input name="name" maxlength="10" placeholder="예) 몽실이"></label>
+        <fieldset><legend>성격 (최대 2개)</legend><div class="pick" id="charTraits"></div></fieldset>
+        <fieldset><legend>좋아하는 색</legend><div class="pick" id="charColors"></div></fieldset>
+        <fieldset><legend>겨울 소품</legend><div class="pick" id="charItems"></div></fieldset>
+        <label>요즘 좋아하는 것 <input name="like" maxlength="16" placeholder="예) 붕어빵, 아이돌 노래"></label>
+        <button class="btn gold wide">캐릭터 만들기</button>
+      </form>
+      <div class="panel result">
+        <div class="char-stage" id="charStage"></div>
+        <div class="prompt-box"><p class="pb-t">AI에게 보내는 주문서(프롬프트)</p><p id="charPrompt" class="pb-text"></p><p class="pb-tip">주제 + 특징 + 분위기 + 스타일. 이렇게 나눠서 구체적으로 말할수록 AI가 내가 원하는 그림에 가깝게 그려요.</p></div>
+        <div id="charOut"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- WRAPPED -->
+  <section class="view" id="v-wrapped">
+    <a href="#me" class="back">← AI ME</a>
+    <div class="exp-head"><p class="tag me">AI ME</p><h2>2026 MY WRAPPED</h2><p>올해의 나를 다섯 가지로 정리하면, AI가 '올해의 칭호'를 붙여 결산 카드로 만들어 줘요.</p></div>
+    <div class="two">
+      <form class="panel" id="wrapForm">
+        <label>닉네임 <input name="nick" maxlength="10" required placeholder="예) 겨울잠 전문가"></label>
+        <label>2026년을 한 단어로 <input name="word" maxlength="8" required placeholder="예) 도전"></label>
+        <label>가장 기억에 남는 순간 <input name="moment" maxlength="24" required placeholder="예) 체육대회 계주 역전"></label>
+        <label>올해 내가 잘한 일 <input name="proud" maxlength="24" required placeholder="예) 아침 운동 3개월"></label>
+        <label>가장 많이 들은 노래 <input name="song" maxlength="24" placeholder="예) 좋아하는 노래 제목"></label>
+        <label>2027년의 나에게 한마디 <input name="note" maxlength="30" placeholder="예) 조금만 더 용기 내 보자"></label>
+        <fieldset><legend>카드 색</legend><div class="pick" id="wrapThemes"></div></fieldset>
+        <button class="btn gold wide">결산 카드 만들기</button>
+      </form>
+      <div class="panel result" id="wrapOut"><p class="empty">왼쪽을 채우면 여기에 카드가 나와요.</p></div>
+    </div>
+  </section>
+
+  <!-- 행운 -->
+  <section class="view" id="v-fortune">
+    <a href="#me" class="back">← AI ME</a>
+    <div class="exp-head"><p class="tag me">AI ME</p><h2>AI 행운 메시지 뽑기</h2><p>내년 목표를 적고 카드를 한 장 고르면, 응원 메시지와 '작은 실천'이 나와요.</p></div>
+    <form class="panel narrow" id="fortForm">
+      <fieldset><legend>어떤 목표인가요?</legend><div class="pick" id="fortCats"></div></fieldset>
+      <label>2027년 나의 목표 <input name="goal" maxlength="30" required placeholder="예) 영어 단어 매일 20개"></label>
+      <button class="btn gold wide">카드 섞기</button>
+    </form>
+    <div id="fortOut"></div>
+  </section>
+
+  <!-- 소원트리 -->
+  <section class="view" id="v-tree">
+    <a href="#together" class="back">← AI TOGETHER</a>
+    <div class="exp-head"><p class="tag together">AI TOGETHER</p><h2>AI 디지털 소원트리</h2><p>새해 소원을 적으면 장식이 되어 우리 학교 트리에 달려요. 장식을 누르면 다른 친구의 소원을 볼 수 있어요.</p></div>
+    <div class="two tree-wrap">
+      <div class="panel tree-panel">
+        <svg id="treeSvg" viewBox="0 0 400 480" role="img" aria-label="소원 장식이 달린 트리"></svg>
+        <p class="tree-pop" id="treePop" hidden></p>
+        <p class="tree-count" id="treeCount"></p>
+      </div>
+      <form class="panel" id="treeForm">
+        <label>나의 새해 소원 <input name="wish" maxlength="30" required placeholder="예) 내년엔 덜 미루기"></label>
+        <fieldset><legend>장식 모양</legend><div class="pick" id="ornShapes"></div></fieldset>
+        <fieldset><legend>장식 색</legend><div class="pick" id="ornColors"></div></fieldset>
+        <button class="btn gold wide">트리에 달기</button>
+        <p class="hint">바른 말을 쓰지 않은 소원은 AI 필터가 걸러 내요. 공동 작품이니 모두가 기분 좋게 볼 수 있게 적어 주세요.</p>
+      </form>
+    </div>
+  </section>
+
+  <!-- 선생님 -->
+  <section class="view" id="v-teacher">
+    <a href="#home" class="back">← 처음으로</a>
+    <div class="panel narrow teacher">
+      <h2>선생님용 안내</h2>
+      <p>오늘의 암호</p>
+      <p class="today-word" id="todayWord"></p>
+      <ol>
+        <li>학생이 보여 주는 <b>이용권 화면</b>에서 세 가지를 확인해 주세요.
+          <ul><li>시계의 <b>초가 움직이는지</b>(멈춰 있으면 캡처 화면이에요)</li><li><b>오늘의 암호</b>가 위와 같은지</li><li>도장이 <b>2개 이상</b>인지</li></ul></li>
+        <li>학급 명렬표에 체크하고 실물 이용권을 한 장 주세요. 한 사람에게 한 장이에요.</li>
+        <li>휴대전화가 없는 학생은 공용 태블릿으로 체험하고 똑같이 확인받으면 돼요.</li>
+      </ol>
+      <p class="hint" id="cafeNote"></p>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="config.js"></script>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
