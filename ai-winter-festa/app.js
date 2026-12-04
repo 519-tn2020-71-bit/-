@@ -122,6 +122,11 @@
       return `<a class="p-stamp ${got ? 'on' : ''}" href="#${e.id}" style="--z:${z.color}">
         <span class="ring">${got ? 'DONE' : z.name.replace('AI ', '')}</span><span class="p-name">${esc(e.title)}</span></a>`;
     }).join('');
+    const got = STAMPABLE.filter((e) => S.stamps[e.id]);
+    const dex = `<h3 class="sub-h">AI 도감 ${got.length}/${STAMPABLE.length}</h3><p class="hint">체험을 끝낼 때마다 AI에 대해 알게 된 낱말 카드가 모여요.</p>
+      <div class="dex">${STAMPABLE.map((e) => S.stamps[e.id]
+        ? `<div class="dex-card on"><b>${esc(e.lit.word)}</b><p>${esc(e.lit.text)}</p><span>${esc(e.title)}</span></div>`
+        : `<a class="dex-card" href="#${e.id}"><b>?</b><p>${esc(e.title)}에서 얻을 수 있어요</p></a>`).join('')}</div>`;
     let ticket;
     if (ready()) {
       ticket = `<div class="ticket">
@@ -137,7 +142,7 @@
     } else {
       ticket = `<div class="ticket off"><p class="t-main">이용권까지<br>도장 ${F.need - n}개 남았어요</p><p class="t-help">아래에서 아직 안 한 체험을 골라 보세요. 어떤 체험이든 ${F.need}개면 돼요.</p></div>`;
     }
-    $('#passportBody').innerHTML = `<div class="exp-head"><h2>나의 페스타 여권</h2><p>도장 ${n}개 · 이용권 조건 ${F.need}개</p></div>${ticket}<div class="p-grid">${stamps}</div>`;
+    $('#passportBody').innerHTML = `<div class="exp-head"><h2>나의 페스타 여권</h2><p>도장 ${n}개 · 이용권 조건 ${F.need}개</p></div>${ticket}<div class="p-grid">${stamps}</div>${dex}`;
     if (ready()) {
       const tick = () => {
         const d = new Date();
@@ -406,32 +411,232 @@
     } catch (e) { return null; }
   }
 
-  /* ───────── 행운 메시지 ───────── */
-  let fortCat = FORTUNE.cats[0].id;
-  function renderFortCats() { chipRow($('#fortCats'), FORTUNE.cats, (c) => c.id === fortCat, (id) => { fortCat = id; renderFortCats(); }); }
-  $('#fortForm').addEventListener('submit', (e) => {
+  /* ───────── 진짜일까, AI일까? ───────── */
+  const RF = { order: [], i: 0, score: 0, answered: false };
+  function rfStart() {
+    RF.order = [...REALFAKE.keys()].sort(() => Math.random() - 0.5);
+    RF.i = 0; RF.score = 0; RF.answered = false;
+    rfRender();
+  }
+  function rfRender() {
+    const box = $('#rfBox');
+    if (RF.i >= RF.order.length) {
+      const n = RF.score, total = RF.order.length;
+      const grade = n >= 7 ? '문장 감별사' : n >= 5 ? '예리한 독자' : n >= 3 ? '성장하는 탐정' : 'AI에게 속은 사람(정상이에요!)';
+      box.innerHTML = `<p class="rf-score">${n} / ${total}</p><p class="rf-grade">${esc(grade)}</p>
+        <div class="prompt-box"><p class="pb-t">오늘의 AI 상식</p><p class="pb-text">AI가 쓴 글은 사람 글과 점점 더 구별하기 어려워지고 있어요. 전문가도 자주 틀려요.
+        그래서 중요한 건 "누가 썼을까?"를 맞히는 감보다 <b>"이 글의 출처를 확인할 수 있나?"</b>를 묻는 습관이에요.</p></div>
+        <p class="hint">여기 나온 시인들의 작품은 <b>문학자판기</b>에서도 만날 수 있어요.</p>
+        <div class="row"><button class="btn" id="rfAgain">다시 하기</button><a class="btn gold" href="#passport">여권 보기</a></div>`;
+      $('#rfAgain').onclick = rfStart;
+      stamp('realfake');
+      return;
+    }
+    const q = REALFAKE[RF.order[RF.i]];
+    box.innerHTML = `<p class="rf-step">${RF.i + 1} / ${RF.order.length} <span>맞힌 수 ${RF.score}</span></p>
+      <blockquote class="rf-text"></blockquote>
+      <div class="rf-btns"><button class="btn big" data-a="human">사람이 썼다</button><button class="btn big" data-a="ai">AI가 썼다</button></div>
+      <div id="rfRes"></div>`;
+    $('.rf-text', box).textContent = q.text;
+    RF.answered = false;
+    $$('.rf-btns button', box).forEach((b) => b.addEventListener('click', () => {
+      if (RF.answered) return;
+      RF.answered = true;
+      const ok = b.dataset.a === q.who;
+      if (ok) RF.score++;
+      b.classList.add(ok ? 'right' : 'wrong');
+      $$('.rf-btns button', box).forEach((x) => { if (x.dataset.a === q.who) x.classList.add('right'); x.disabled = true; });
+      $('#rfRes').innerHTML = `<div class="rf-reveal ${ok ? 'ok' : 'no'}"><p class="rf-verdict">${ok ? '정답!' : '아쉬워요!'} ${q.who === 'human' ? '사람이 쓴 글이에요' : 'AI가 쓴 글이에요'}</p>
+        <p class="rf-src">${esc(q.src)}</p><p>${esc(q.tip)}</p></div>
+        <button class="btn gold wide" id="rfNext">${RF.i + 1 < RF.order.length ? '다음 문제' : '결과 보기'}</button>`;
+      $('#rfNext').onclick = () => { RF.i++; rfRender(); };
+    }));
+  }
+
+  /* ───────── AI와 릴레이 시 ───────── */
+  const RL = { theme: RELAY.themes[0].id, lines: [], title: '' };
+  const relayTheme = () => RELAY.themes.find((t) => t.id === RL.theme);
+  function relayRender() {
+    const th = relayTheme();
+    $('#relayThemeBox').hidden = RL.lines.length > 0;
+    chipRow($('#relayThemes'), RELAY.themes, (t) => t.id === RL.theme, (id) => { RL.theme = id; relayRender(); });
+    $('#relaySheet').innerHTML = [0, 1, 2, 3].map((i) => {
+      const l = RL.lines[i];
+      const who = i % 2 ? 'AI' : '나';
+      if (l) return `<p class="pl ${i % 2 ? 'ai' : 'me'}"><span>${who}</span>${esc(l)}</p>`;
+      const next = i === RL.lines.length;
+      return `<p class="pl empty ${next ? 'next' : ''}"><span>${who}</span>${next ? (i % 2 ? 'AI가 쓰는 중…' : '여기에 내 줄을 써요') : ''}</p>`;
+    }).join('');
+    const done = RL.lines.length >= 4;
+    $('#relayForm').hidden = done;
+    $('#relayIn').placeholder = RL.lines.length === 0 ? th.start : '예) 다음 줄을 이어서 써 보세요';
+  }
+  $('#relayForm').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const goal = $('#fortForm').goal.value.trim();
-    const names = [...FORTUNE.cards].sort(() => Math.random() - 0.5).slice(0, 3);
-    $('#fortOut').innerHTML = `<p class="center">마음이 가는 카드를 한 장 골라 주세요</p><div class="cards">${names.map((n, i) => `<button class="fcard" data-n="${esc(n)}" style="--d:${i * 0.12}s"><span class="q">?</span></button>`).join('')}</div>`;
-    $$('.fcard').forEach((b) => b.addEventListener('click', async () => {
-      if ($('.fcard.flip')) return;
-      b.classList.add('flip');
-      $$('.fcard').forEach((x) => { if (x !== b) x.classList.add('dim'); });
-      const r = await ai('fortune', { goal, cat: fortCat, card: b.dataset.n }, () => ({
-        msg: pickOne(FORTUNE.msgs[fortCat]), item: pickOne(FORTUNE.items), act: pickOne(FORTUNE.acts[fortCat])
-      }));
-      b.innerHTML = `<span class="front"><b>${esc(b.dataset.n)}</b>의 카드</span>`;
-      const box = document.createElement('div');
-      box.className = 'panel fortune-res';
-      box.innerHTML = `<p class="fr-goal">"${esc(goal)}"를 위한 행운 카드</p>
-        <p class="fr-msg">${esc(r.msg)}</p>
-        <dl><dt>행운의 아이템</dt><dd>${esc(r.item)}</dd><dt>이번 주 작은 실천</dt><dd>${esc(r.act)}</dd></dl>
-        <p class="hint">큰 목표는 이렇게 '이번 주에 할 수 있는 작은 행동'으로 쪼갤 때 이룰 가능성이 높아져요. 그리고 이 카드는 재미로 보는 응원이에요. AI는 미래를 알지 못해요!</p>`;
-      $('#fortOut').appendChild(box);
-      stamp('fortune');
+    const v = $('#relayIn').value.trim();
+    if (!v || RL.lines.length % 2) return;
+    if (BAD_WORDS.some((b) => v.replace(/\s/g, '').includes(b))) { toast('AI 필터: 다른 표현으로 써 볼까요?'); return; }
+    RL.lines.push(v);
+    $('#relayIn').value = '';
+    relayRender();
+    const th = relayTheme();
+    const line = await ai('relay', { theme: th.label, lines: RL.lines }, () => {
+      const bank = RL.lines.length === 1 ? th.l2 : th.l4;
+      return bank[hash(RL.lines.join('')) % bank.length];
+    });
+    RL.lines.push(line);
+    relayRender();
+    if (RL.lines.length >= 4) {
+      const titles = await ai('relay-title', { theme: th.label, lines: RL.lines }, () => [...th.titles].sort(() => Math.random() - 0.5).slice(0, 3));
+      $('#relayTitles').innerHTML = `<p class="center">AI가 제목을 세 가지 추천했어요. 마음에 드는 걸 골라 주세요.</p>
+        <div class="pick center-pick">${titles.map((t) => `<button type="button" class="pk" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>`;
+      $$('#relayTitles .pk').forEach((b) => b.addEventListener('click', () => relayFinish(b.dataset.t)));
+    } else {
+      $('#relayIn').focus();
+    }
+  });
+  async function relayFinish(title) {
+    RL.title = title;
+    $('#relayTitles').innerHTML = `<button type="button" class="btn wide" id="relayReset">새 시 쓰기</button>`;
+    $('#relayReset').onclick = () => { RL.lines = []; $('#relayTitles').innerHTML = ''; relayRender(); };
+    const img = await poemImage(title, RL.lines, S.nick || '나');
+    $('#relayOut').innerHTML = `${img ? `<img class="save-img" src="${img}" alt="시 카드 「${esc(title)}」"><a class="btn wide" href="${img}" download="릴레이시-${esc(title)}.png">시 카드 저장</a><p class="hint">저장이 안 되면 이미지를 길게 눌러 저장하세요.</p>` : ''}
+      <div class="prompt-box"><p class="pb-t">왜 'AI와 함께 씀'이라고 적었을까?</p><p class="pb-text">이 시의 절반은 AI가 썼어요. 친구와 함께 쓴 글에 친구 이름을 넣듯, AI와 함께 만든 작품에도 AI를 활용했다고 밝히는 것이 창작자의 예의예요. 대회나 과제에서는 규칙이기도 해요.</p></div>`;
+    stamp('relay');
+  }
+  async function poemImage(title, lines, who) {
+    try {
+      await fontsFor(title + lines.join('') + who + '지은이AI와 함께 씀' + F.title);
+      const W = 1080, H = 1350;
+      const c = document.createElement('canvas'); c.width = W; c.height = H;
+      const g = c.getContext('2d');
+      const grd = g.createLinearGradient(0, 0, 0, H); grd.addColorStop(0, '#13234a'); grd.addColorStop(1, '#0b1426');
+      g.fillStyle = grd; g.fillRect(0, 0, W, H);
+      for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(255,255,255,${0.15 + (i % 4) / 7})`; g.beginPath(); g.arc((i * 211) % W, (i * 131) % H, 1.5 + (i % 3), 0, 7); g.fill(); }
+      g.fillStyle = '#f4ecd8'; g.beginPath(); g.roundRect(90, 150, W - 180, H - 300, 28); g.fill();
+      g.fillStyle = '#2a2320'; g.textAlign = 'center';
+      g.font = '400 76px "Black Han Sans"'; g.fillText(title, W / 2, 330);
+      g.font = '500 30px "Noto Sans KR"'; g.fillStyle = '#7a6b55'; g.fillText(`${who} · AI와 함께 씀`, W / 2, 390);
+      const blocks = lines.map((l, i) => { g.font = `${i % 2 ? '500' : '700'} 44px "Noto Sans KR"`; return wrapLines(g, l, W - 300); });
+      const total = blocks.reduce((s, b) => s + b.length * 62 + 34, -34);
+      let y = Math.max(500, 440 + (H - 260 - 440 - total) / 2 + 44);
+      lines.forEach((l, i) => {
+        g.font = `${i % 2 ? '500' : '700'} 44px "Noto Sans KR"`;
+        g.fillStyle = i % 2 ? '#1f6f8b' : '#2a2320';
+        for (const ln of wrapLines(g, l, W - 300)) { g.fillText(ln, W / 2, y); y += 62; }
+        y += 34;
+      });
+      g.font = '700 24px "Noto Sans KR"'; g.fillStyle = '#9a8a70';
+      g.fillText('검은 줄: 내가 쓴 줄   ·   파란 줄: AI가 쓴 줄', W / 2, H - 200);
+      g.fillStyle = '#ffc857'; g.font = '700 26px "Noto Sans KR"'; g.fillText(`${F.school} · ${F.title} · AI와 릴레이 시`, W / 2, H - 90);
+      return c.toDataURL('image/png');
+    } catch (e) { return null; }
+  }
+
+  /* ───────── 2036 미래 명함 ───────── */
+  const FU = { likes: ['make'], strength: 'imagine' };
+  function futRender() {
+    chipRow($('#futLikes'), FUTURE.likes, (l) => FU.likes.includes(l.id), (id) => {
+      if (FU.likes.includes(id)) { if (FU.likes.length > 1) FU.likes = FU.likes.filter((x) => x !== id); }
+      else FU.likes = [...FU.likes, id].slice(-2);
+      futRender();
+    });
+    chipRow($('#futStrengths'), FUTURE.strengths, (s) => s.id === FU.strength, (id) => { FU.strength = id; futRender(); });
+  }
+  $('#futForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const nick = $('#futForm').nick.value.trim();
+    if (!S.nick) { S.nick = nick; save(); }
+    const [a, b] = FU.likes.map((id) => FUTURE.likes.find((x) => x.id === id));
+    const st = FUTURE.strengths.find((x) => x.id === FU.strength);
+    const out = $('#futOut');
+    thinking(out, 'AI가 10년 뒤 직업을 찾는 중');
+    const jobs = await ai('future', { likes: FU.likes, strength: st.label }, () => [
+      { type: '지금 있는 직업', job: a.now, work: a.work },
+      { type: 'AI와 함께 달라질 직업', job: (b || a).ai, work: (b || a).work },
+      { type: '새로 생길 직업', job: a.next, work: a.work }
+    ]);
+    out.innerHTML = `<p class="center">${esc(nick)} 님을 위한 추천이에요. 하나를 골라 명함을 만들어요.</p>
+      <div class="jobs">${jobs.map((j, i) => `<button type="button" class="job" data-i="${i}"><span class="j-type">${esc(j.type)}</span><span class="j-name">${esc(j.job)}</span><span class="j-work">${esc(j.work)}</span></button>`).join('')}</div>
+      <div id="futCard"></div>`;
+    $$('.job', out).forEach((btn) => btn.addEventListener('click', async () => {
+      $$('.job', out).forEach((x) => x.classList.toggle('on', x === btn));
+      const j = jobs[Number(btn.dataset.i)];
+      const img = await bizCard(nick, j, st);
+      $('#futCard').innerHTML = `${img ? `<img class="save-img" src="${img}" alt="2036 미래 명함"><a class="btn wide" href="${img}" download="2036-미래명함.png">명함 저장</a>` : ''}
+        <div class="prompt-box"><p class="pb-t">AI 추천을 믿어도 될까?</p><p class="pb-text">AI는 내가 고른 '좋아하는 것'과 '강점' 안에서만 추천해요. 다른 걸 고르면 추천도 완전히 달라지죠. 추천은 정답이 아니라 <b>생각을 시작하는 출발점</b>이에요. 그리고 ${esc(st.label)} 같은 강점은 AI 시대에 더 빛나는 사람의 힘이에요.</p></div>`;
+      stamp('future');
     }));
   });
+  async function bizCard(nick, j, st) {
+    try {
+      await fontsFor(nick + j.job + j.type + st.motto + '2036 미래 명함 FUTURE LAB' + F.title);
+      const W = 1050, H = 600;
+      const c = document.createElement('canvas'); c.width = W; c.height = H;
+      const g = c.getContext('2d');
+      g.fillStyle = '#0b1426'; g.fillRect(0, 0, W, H);
+      g.fillStyle = '#f7f4ec'; g.beginPath(); g.roundRect(30, 30, W - 60, H - 60, 26); g.fill();
+      g.fillStyle = '#7fe3c9'; g.beginPath(); g.arc(W - 120, 130, 60, 0, 7); g.fill();
+      g.fillStyle = '#0b1426'; g.font = '400 40px "Black Han Sans"'; g.textAlign = 'center'; g.fillText('2036', W - 120, 145);
+      g.textAlign = 'left';
+      g.fillStyle = '#1f8a7a'; g.font = '700 26px "Noto Sans KR"'; g.fillText(j.type, 90, 130);
+      g.fillStyle = '#0b1426'; g.font = '400 64px "Black Han Sans"';
+      let y = 210; for (const l of wrapLines(g, j.job, W - 330)) { g.fillText(l, 90, y); y += 70; }
+      g.font = '900 48px "Noto Sans KR"'; g.fillText(nick, 90, y + 50);
+      g.fillStyle = '#5b6a70'; g.font = '500 26px "Noto Sans KR"'; g.fillText(`"${st.motto}"`, 90, y + 105);
+      g.fillStyle = '#9aa5a8'; g.font = '700 20px "Noto Sans KR"'; g.fillText(`${F.school} · ${F.title} · 2036 FUTURE LAB`, 90, H - 70);
+      return c.toDataURL('image/png');
+    } catch (e) { return null; }
+  }
+
+  /* ───────── AI 밸런스 게임 ───────── */
+  const ETH = { i: 0, picks: [] };
+  function ethStart() { ETH.i = 0; ETH.picks = []; ethRender(); }
+  function ethRender() {
+    const box = $('#ethBox');
+    if (ETH.i >= ETHICS.length) {
+      const careful = ETH.picks.filter((p, i) => (i === 2 ? true : p === 'b')).length;
+      const type = ETHICS_TYPES.find((t) => careful >= t.min);
+      const myPledge = (S.pledge || '');
+      box.innerHTML = `<p class="center">나의 AI 사용 스타일은</p><p class="rf-grade">${esc(type.name)}</p><p class="center">${esc(type.text)}</p>
+        <h3 class="sub-h">나의 AI 약속 하나 고르기</h3>
+        <div class="pledges">${PLEDGES.map((p) => `<button type="button" class="pk ${p === myPledge ? 'on' : ''}" data-p="${esc(p)}">${esc(p)}</button>`).join('')}</div>
+        <div id="pledgeWall"></div>
+        <div class="row"><button class="btn" id="ethAgain">다시 하기</button></div>`;
+      $('#ethAgain').onclick = ethStart;
+      const wall = () => {
+        const counts = PLEDGES.map((p, i) => [p, 40 + ((i * 37) % 50) + (S.pledge === p ? 1 : 0)]);
+        $('#pledgeWall').innerHTML = S.pledge ? `<p class="hint">우리 학교 AI 약속 현황 (시연용 예시 숫자 + 내 선택)</p>${counts.map(([p, n]) => `<div class="bar ${p === S.pledge ? 'mine' : ''}"><span style="width:${Math.min(100, n)}%"></span><em>${esc(p)}</em><b>${n}</b></div>`).join('')}` : '';
+      };
+      wall();
+      $$('.pledges .pk', box).forEach((b) => b.addEventListener('click', () => {
+        S.pledge = b.dataset.p; save();
+        $$('.pledges .pk', box).forEach((x) => x.classList.toggle('on', x === b));
+        wall();
+        stamp('ethics');
+      }));
+      return;
+    }
+    const q = ETHICS[ETH.i];
+    box.innerHTML = `<p class="rf-step">${ETH.i + 1} / ${ETHICS.length}</p><p class="eth-q"></p>
+      <div class="rf-btns"><button class="btn big" data-c="a"></button><button class="btn big" data-c="b"></button></div><div id="ethRes"></div>`;
+    $('.eth-q', box).textContent = q.q;
+    $('[data-c=a]', box).textContent = q.a;
+    $('[data-c=b]', box).textContent = q.b;
+    $$('.rf-btns button', box).forEach((btn) => btn.addEventListener('click', () => {
+      if (ETH.picks.length > ETH.i) return;
+      const c = btn.dataset.c;
+      ETH.picks.push(c);
+      $$('.rf-btns button', box).forEach((x) => { x.disabled = true; x.classList.toggle('chosen', x === btn); });
+      const pa = q.demo;
+      $('#ethRes').innerHTML = `<div class="vs"><div class="vs-a" style="flex:${pa}"><span>${esc(q.a)} ${pa}%</span></div><div class="vs-b" style="flex:${100 - pa}"><span>${esc(q.b)} ${100 - pa}%</span></div></div>
+        <p class="hint">우리 학교 친구들의 선택 (시연용 예시)</p>
+        <div class="rf-reveal ok"><p>${esc(q.note)}</p></div>
+        <button class="btn gold wide" id="ethNext">${ETH.i + 1 < ETHICS.length ? '다음 상황' : '나의 AI 스타일 보기'}</button>`;
+      $('#ethNext').onclick = () => { ETH.i++; ethRender(); };
+    }));
+  }
+
 
   /* ───────── 소원트리 ───────── */
   const ORN_SHAPES = [{ id: 'ball', label: '방울' }, { id: 'star', label: '별' }, { id: 'gift', label: '선물' }, { id: 'flake', label: '눈꽃' }];
@@ -528,7 +733,7 @@
   const ZONE_IDS = ZONES.map((z) => z.id);
   function route() {
     const r = (location.hash || '#home').slice(1);
-    const known = ['home', 'passport', 'escape', 'character', 'wrapped', 'fortune', 'tree', 'teacher'];
+    const known = ['home', 'passport', 'escape', 'character', 'wrapped', 'realfake', 'relay', 'future', 'ethics', 'tree', 'teacher'];
     const view = ZONE_IDS.includes(r) ? 'zone' : known.includes(r) ? r : 'home';
     $$('.view').forEach((v) => v.classList.toggle('on', v.id === `v-${view}`));
     clearInterval(clockT);
@@ -539,7 +744,10 @@
     if (view === 'escape') enterEscape();
     if (view === 'character') renderCharPickers();
     if (view === 'wrapped') { renderWrapThemes(); if (S.nick && !$('#wrapForm').nick.value) $('#wrapForm').nick.value = S.nick; }
-    if (view === 'fortune') renderFortCats();
+    if (view === 'realfake' && (!RF.order.length || RF.i >= RF.order.length)) rfStart();
+    if (view === 'relay') relayRender();
+    if (view === 'future') { futRender(); if (S.nick && !$('#futForm').nick.value) $('#futForm').nick.value = S.nick; }
+    if (view === 'ethics' && (ETH.i === 0 && !ETH.picks.length || ETH.i >= ETHICS.length)) ethStart();
     if (view === 'tree') { renderOrnPickers(); drawTree(false); }
     if (view === 'teacher') renderTeacher();
     refreshChrome();

@@ -174,21 +174,66 @@ dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 14px; m
 dt { color: var(--soft); font-size: 14px; white-space: nowrap; }
 dd { margin: 0; font-size: 15px; }
 
-/* 행운 */
-.cards { display: grid; grid-template-columns: repeat(3, minmax(0, 120px)); justify-content: center; gap: 14px; margin: 10px 0 18px; perspective: 800px; }
-.fcard {
-  aspect-ratio: 2/3; border-radius: 14px; border: 2px solid rgba(255,200,87,.6); cursor: pointer; color: var(--ink);
-  background: repeating-linear-gradient(45deg, #1f3a6e 0 10px, #24447e 10px 20px); font: 400 34px "Black Han Sans", sans-serif;
-  animation: deal .5s var(--d) both; transition: transform .6s, opacity .3s;
-}
-@keyframes deal { from { opacity: 0; transform: translateY(-30px) rotate(-8deg); } }
-.fcard.flip { transform: rotateY(360deg) scale(1.06); background: linear-gradient(160deg, #ffe7a8, var(--gold)); color: #2a1a00; }
-.fcard.dim { opacity: .3; pointer-events: none; }
-.front { font: 500 14px "Noto Sans KR", sans-serif; }
-.front b { display: block; font: 400 26px "Black Han Sans", sans-serif; }
-.fortune-res { max-width: 560px; margin: 0 auto; border-color: rgba(127,227,201,.45); animation: rise .4s both; }
-.fr-goal { margin: 0; color: var(--me); font-weight: 700; font-size: 14px; }
-.fr-msg { font: 400 26px/1.35 "Black Han Sans", sans-serif; margin: 6px 0 14px; text-wrap: balance; }
+/* 진짜일까 AI일까 · 밸런스 게임 */
+#rfBox, #ethBox { margin: 0 auto; }
+.rf-step { display: flex; justify-content: space-between; margin: 0 0 10px; color: var(--soft); font-weight: 700; font-size: 14px; }
+.rf-step span { color: var(--gold); }
+.rf-text { margin: 0 0 16px; padding: 22px 20px; border-radius: 16px; background: #f4ecd8; color: #2a2320; font: 500 19px/1.75 "Noto Sans KR", sans-serif; white-space: pre-line; text-align: center; }
+.rf-btns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.btn.big { min-height: 58px; font-size: 17px; border: 2px solid transparent; }
+.btn.big:disabled { cursor: default; opacity: .55; }
+.btn.big.right { opacity: 1; border-color: var(--me); background: rgba(127,227,201,.2); }
+.btn.big.wrong { opacity: 1; border-color: var(--play); background: rgba(255,107,129,.2); }
+.btn.big.chosen { opacity: 1; border-color: var(--gold); background: rgba(255,200,87,.18); }
+.rf-reveal { margin: 14px 0 6px; padding: 14px 16px; border-radius: 14px; background: rgba(0,0,0,.22); border-left: 4px solid var(--me); animation: rise .3s both; }
+.rf-reveal.no { border-left-color: var(--play); }
+.rf-reveal p { margin: 0; font-size: 15px; }
+.rf-verdict { font-weight: 900; font-size: 17px !important; margin-bottom: 4px !important; }
+.rf-src { color: var(--gold); font-weight: 700; font-size: 14px !important; margin-bottom: 6px !important; }
+.rf-score { margin: 0; text-align: center; font: 400 64px/1.1 "Black Han Sans", sans-serif; color: var(--gold); }
+.rf-grade { margin: 4px 0 12px; text-align: center; font: 400 28px/1.3 "Black Han Sans", sans-serif; text-wrap: balance; }
+.row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 16px; }
+.eth-q { margin: 0 0 16px; font: 400 24px/1.4 "Black Han Sans", sans-serif; text-align: center; text-wrap: balance; }
+.vs { display: flex; margin-top: 14px; border-radius: 12px; overflow: hidden; font-size: 13px; font-weight: 700; animation: rise .3s both; }
+.vs > div { min-width: 0; padding: 10px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vs-a { background: var(--play); color: #2a0010; }
+.vs-b { background: var(--together); color: #14082e; text-align: right; }
+.sub-h { margin: 26px 0 6px; font: 400 22px "Black Han Sans", sans-serif; }
+.pledges { display: grid; gap: 8px; }
+.pledges .pk { border-radius: 14px; text-align: left; justify-content: flex-start; }
+.bar { position: relative; margin-top: 6px; padding: 8px 44px 8px 12px; border-radius: 10px; background: rgba(0,0,0,.22); font-size: 13px; overflow: hidden; }
+.bar span { position: absolute; inset: 0 auto 0 0; background: rgba(180,166,255,.25); }
+.bar.mine span { background: rgba(255,200,87,.35); }
+.bar em, .bar b { position: relative; font-style: normal; }
+.bar b { position: absolute; right: 12px; top: 8px; }
+
+/* 릴레이 시 */
+.poem-sheet { margin: 4px 0 14px; padding: 18px 16px; border-radius: 16px; background: #f4ecd8; color: #2a2320; }
+.pl { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 8px; align-items: baseline; margin: 0; padding: 7px 0; border-bottom: 1px dashed rgba(42,35,32,.2); font-size: 17px; min-height: 42px; }
+.pl:last-child { border-bottom: 0; }
+.pl span { font-size: 11px; font-weight: 900; color: #7a6b55; }
+.pl.ai { color: #1f6f8b; } .pl.ai span { color: #1f6f8b; }
+.pl.me { font-weight: 700; }
+.pl.empty { color: #a39783; font-size: 14px; }
+.pl.next { color: #2a2320; }
+.center-pick { justify-content: center; margin: 8px 0 12px; }
+
+/* 미래 명함 */
+.jobs { display: grid; gap: 8px; margin: 8px 0 14px; }
+.job { display: grid; gap: 2px; text-align: left; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); background: rgba(0,0,0,.2); color: var(--ink); font: 15px "Noto Sans KR", sans-serif; cursor: pointer; }
+.job.on { border-color: var(--me); background: rgba(127,227,201,.14); }
+.j-type { font-size: 12px; font-weight: 900; color: var(--me); }
+.j-name { font: 400 21px "Black Han Sans", sans-serif; }
+.j-work { font-size: 13px; color: var(--soft); }
+
+/* AI 도감 */
+.dex { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 10px; }
+.dex-card { display: block; padding: 14px; border-radius: 14px; border: 1px dashed var(--line); color: var(--soft); text-decoration: none; font-size: 13px; }
+.dex-card b { display: block; font: 400 24px "Black Han Sans", sans-serif; color: var(--soft); }
+.dex-card p { margin: 4px 0 0; }
+.dex-card.on { border-style: solid; border-color: rgba(255,200,87,.5); background: rgba(255,200,87,.08); color: var(--ink); }
+.dex-card.on b { color: var(--gold); }
+.dex-card span { display: block; margin-top: 8px; font-size: 11px; color: var(--soft); }
 
 /* 트리 */
 .tree-panel { position: relative; padding: 12px; }
@@ -259,4 +304,3 @@ dd { margin: 0; font-size: 15px; }
   .chip { justify-self: start; margin-top: 8px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
-.fcard .q { font: 400 40px "Black Han Sans", sans-serif; color: var(--gold); }

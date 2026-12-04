@@ -151,16 +151,51 @@
     </div>
   </section>
 
-  <!-- 행운 -->
-  <section class="view" id="v-fortune">
+  <!-- 진짜일까, AI일까? -->
+  <section class="view" id="v-realfake">
+    <a href="#play" class="back">← AI PLAY</a>
+    <div class="exp-head"><p class="tag play">AI PLAY</p><h2>진짜일까, AI일까?</h2><p>시인이 쓴 글일까요, AI가 쓴 글일까요? 8문제를 맞혀 나의 '판별력'을 확인해 보세요.</p></div>
+    <div class="panel narrow rf" id="rfBox"></div>
+  </section>
+
+  <!-- AI와 릴레이 시 -->
+  <section class="view" id="v-relay">
+    <a href="#create" class="back">← AI CREATE</a>
+    <div class="exp-head"><p class="tag create">AI CREATE</p><h2>AI와 릴레이 시</h2><p>내가 한 줄, AI가 한 줄. 번갈아 네 줄을 쓰면 우리만의 겨울 시가 완성돼요.</p></div>
+    <div class="two">
+      <div class="panel">
+        <fieldset id="relayThemeBox"><legend>시의 주제</legend><div class="pick" id="relayThemes"></div></fieldset>
+        <div class="poem-sheet" id="relaySheet"></div>
+        <form class="ask" id="relayForm">
+          <input id="relayIn" maxlength="30" autocomplete="off">
+          <button class="btn gold">쓰기</button>
+        </form>
+        <div id="relayTitles"></div>
+      </div>
+      <div class="panel result" id="relayOut"><p class="empty">시가 완성되면 여기에 시 카드가 나와요.</p></div>
+    </div>
+  </section>
+
+  <!-- 2036 미래 명함 -->
+  <section class="view" id="v-future">
     <a href="#me" class="back">← AI ME</a>
-    <div class="exp-head"><p class="tag me">AI ME</p><h2>AI 행운 메시지 뽑기</h2><p>내년 목표를 적고 카드를 한 장 고르면, 응원 메시지와 '작은 실천'이 나와요.</p></div>
-    <form class="panel narrow" id="fortForm">
-      <fieldset><legend>어떤 목표인가요?</legend><div class="pick" id="fortCats"></div></fieldset>
-      <label>2027년 나의 목표 <input name="goal" maxlength="30" required placeholder="예) 영어 단어 매일 20개"></label>
-      <button class="btn gold wide">카드 섞기</button>
-    </form>
-    <div id="fortOut"></div>
+    <div class="exp-head"><p class="tag me">AI ME</p><h2>2036 미래 명함</h2><p>좋아하는 것과 나의 강점을 고르면 AI가 10년 뒤 직업 세 가지를 추천해요. 그중 하나로 미래 명함을 만들어요.</p></div>
+    <div class="two">
+      <form class="panel" id="futForm">
+        <label>명함에 넣을 이름(닉네임) <input name="nick" maxlength="10" required placeholder="예) 겨울잠 전문가"></label>
+        <fieldset><legend>내가 좋아하는 것 (최대 2개)</legend><div class="pick" id="futLikes"></div></fieldset>
+        <fieldset><legend>나의 강점 (1개)</legend><div class="pick" id="futStrengths"></div></fieldset>
+        <button class="btn gold wide">AI에게 추천받기</button>
+      </form>
+      <div class="panel result" id="futOut"><p class="empty">왼쪽을 고르면 여기에 추천 직업이 나와요.</p></div>
+    </div>
+  </section>
+
+  <!-- AI 밸런스 게임 -->
+  <section class="view" id="v-ethics">
+    <a href="#together" class="back">← AI TOGETHER</a>
+    <div class="exp-head"><p class="tag together">AI TOGETHER</p><h2>AI 밸런스 게임</h2><p>이럴 때 AI, 써도 될까요? 여섯 가지 상황에서 고르면 우리 학교 친구들의 선택과 비교해 볼 수 있어요.</p></div>
+    <div class="panel narrow" id="ethBox"></div>
   </section>
 
   <!-- 소원트리 -->
