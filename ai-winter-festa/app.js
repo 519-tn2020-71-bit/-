@@ -74,27 +74,13 @@
     $('#slogan').textContent = F.slogan;
     $('#period').textContent = F.period;
     $('#needText').textContent = `${F.need}개를 모으면 이용권을 받을 수 있어요.`;
-    $('#zoneGrid').innerHTML = ZONES.map((z) => {
-      const list = EXPERIENCES.filter((e) => e.zone === z.id);
-      const open = list.filter((e) => e.kind !== 'soon').length;
-      const done = list.filter((e) => S.stamps[e.id]).length;
-      return `<a class="zone" href="#${z.id}" style="--z:${z.color}">
-        <span class="z-name">${esc(z.name)}</span><span class="z-ko">${esc(z.ko)}</span>
-        <span class="z-meta">체험 ${open}개${done ? ` · 도장 ${done}개` : ''}</span>
-        <span class="z-go">체험 둘러보기 →</span></a>`;
-    }).join('');
-  }
-
-  function renderZone(id) {
-    const z = ZONES.find((x) => x.id === id);
-    $('#zoneHead').innerHTML = `<p class="tag ${z.id}">${esc(z.name)}</p><h2>${esc(z.ko)}</h2><p>${esc(z.desc)}</p>`;
-    $('#zoneHead').style.setProperty('--z', z.color);
-    $('#expList').innerHTML = EXPERIENCES.filter((e) => e.zone === id).map((e) => {
-      const body = `<span class="e-title">${esc(e.title)}</span><span class="e-sub">${esc(e.sub)}</span>`;
-      if (e.kind === 'soon') return `<div class="exp soon">${body}<span class="chip">2차 오픈 예정</span></div>`;
-      if (e.kind === 'link') return `<a class="exp" href="${esc(e.url)}" target="_blank" rel="noopener">${body}<span class="chip">바깥 사이트 · ${esc(e.time)} · 도장 없음</span></a>`;
-      const got = S.stamps[e.id];
-      return `<a class="exp ${got ? 'got' : ''}" href="#${e.id}" style="--z:${z.color}">${body}<span class="chip ${got ? 'ok' : ''}">${got ? '도장 완료' : `${esc(e.time)} · 도장 1개`}</span></a>`;
+    $('#expGrid').innerHTML = EXPERIENCES.map((x) => {
+      const got = S.stamps[x.id];
+      return `<a class="zone" href="#${x.id}" style="--z:${x.color}">
+        <span class="z-name">${esc(x.name)}</span><span class="z-ko">${esc(x.title)}</span>
+        <span class="z-sub">${esc(x.sub)}</span>
+        <span class="z-meta">${esc(x.time)} · ${got ? '도장 완료 ✓' : '도장 1개'}</span>
+        <span class="z-go">시작하기 →</span></a>`;
     }).join('');
   }
 
@@ -104,10 +90,9 @@
     clearInterval(clockT);
     const n = stampCount();
     const stamps = STAMPABLE.map((e) => {
-      const z = ZONES.find((x) => x.id === e.zone);
-      const got = S.stamps[e.id];
-      return `<a class="p-stamp ${got ? 'on' : ''}" href="#${e.id}" style="--z:${z.color}">
-        <span class="ring">${got ? 'DONE' : z.name.replace('AI ', '')}</span><span class="p-name">${esc(e.title)}</span></a>`;
+            const got = S.stamps[e.id];
+      return `<a class="p-stamp ${got ? 'on' : ''}" href="#${e.id}" style="--z:${e.color}">
+        <span class="ring">${got ? 'DONE' : e.name.split(' ')[0]}</span><span class="p-name">${esc(e.title)}</span></a>`;
     }).join('');
     const got = STAMPABLE.filter((e) => S.stamps[e.id]);
     const dex = `<h3 class="sub-h">알고 보니 AI는 ${got.length}/${STAMPABLE.length}</h3><p class="hint">게임을 끝낼 때마다 AI의 비밀 카드가 하나씩 모여요.</p>
@@ -160,7 +145,8 @@
   }
   /* ───────── 공통: 복사, 빵빠레 ───────── */
   const shuffle = (a) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
-  async function copyText(t) {
+  const bad = (t) => BAD_WORDS.some((b) => String(t).replace(/\s/g, '').includes(b));
+  async function copyText(t, okMsg = '복사 완료! 내 AI 앱에 붙여 넣으세요') {
     let ok = false;
     try { await navigator.clipboard.writeText(t); ok = true; } catch (e) { /* 아래 방법으로 */ }
     if (!ok) {
@@ -170,14 +156,13 @@
       try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
       ta.remove();
     }
-    toast(ok ? '복사 완료! 내 AI 앱에 붙여 넣으세요' : '복사가 막혀 있어요. 글자를 길게 눌러 복사해 주세요');
-    return ok;
+    toast(ok ? okMsg : '복사가 막혀 있어요. 글자를 길게 눌러 복사해 주세요');
   }
-  const sendBox = (text, label = 'AI에게 보낼 말') =>
-    `<div class="pbox"><p class="pbox-l">${esc(label)}</p><p class="pbox-t">${esc(text)}</p><button type="button" class="btn gold wide" data-copy="${esc(text)}">복사해서 내 AI에게 보내기</button></div>`;
+  const sendBox = (text, label = 'AI에게 보낼 말', btn = '복사해서 내 AI에게 보내기', msg = '') =>
+    `<div class="pbox"><p class="pbox-l">${esc(label)}</p><p class="pbox-t">${esc(text)}</p><button type="button" class="btn gold wide" data-copy="${esc(text)}" data-msg="${esc(msg)}">${esc(btn)}</button></div>`;
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-copy]');
-    if (b) copyText(b.dataset.copy);
+    if (b) copyText(b.dataset.copy, b.dataset.msg || undefined);
   });
 
   const fx = $('#fx'), fxc = fx.getContext('2d');
@@ -198,400 +183,284 @@
     }
     if (bits.length) requestAnimationFrame(fxFrame); else { fxOn = false; fxc.clearRect(0, 0, fx.width, fx.height); }
   }
-  function finale(id, big, small, extra = '') {
-    const lit = EXPERIENCES.find((x) => x.id === id).lit;
-    return `<div class="finale"><p class="fin-big">${big}</p><p class="fin-small">${small}</p></div>${extra}
-      <div class="aha"><p class="aha-t">알고 보니 AI는</p><p>${esc(lit.text)}</p></div>`;
-  }
+  const aha = (id) => `<div class="aha"><p class="aha-t">알고 보니</p><p>${esc(EXPERIENCES.find((x) => x.id === id).lit.text)}</p></div>`;
+  const imgBlock = (img, alt, name) => img ? `<img class="save-img" src="${img}" alt="${esc(alt)}"><a class="btn wide" href="${img}" download="${esc(name)}.png">이미지 저장</a><p class="hint">저장이 안 되면 이미지를 길게 눌러 저장하세요.</p>` : '';
 
-  /* ───────── AI 빙고 ───────── */
-  const LINES = (() => {
-    const L = [];
-    for (let r = 0; r < 5; r++) L.push([0, 1, 2, 3, 4].map((c) => r * 5 + c));
-    for (let c = 0; c < 5; c++) L.push([0, 1, 2, 3, 4].map((r) => r * 5 + c));
-    L.push([0, 6, 12, 18, 24], [4, 8, 12, 16, 20]);
-    return L;
-  })();
-  function bingoNewBoard() {
-    const idx = shuffle([...BINGO.keys()]).slice(0, 24);
-    idx.splice(12, 0, -1);
-    S.bingo = { cells: idx, done: idx.map((i) => i === -1) };
-    save();
+  /* ───────── AI 판별 훈련소 ───────── */
+  const DT = { order: [], i: 0, score: 0, max: 0, stage: 'look', found: new Set(), miss: 0, right: 0 };
+  function detectStart() {
+    let order = shuffle([...CASES.keys()]);
+    if (CASES[order[0]].fake === false) order.push(order.shift());
+    Object.assign(DT, { order, i: 0, score: 0, max: 0, right: 0, stage: 'look' });
+    detectCase();
   }
-  const bingoLines = () => LINES.filter((l) => l.every((i) => S.bingo.done[i]));
-  function bingoRender() {
-    if (!S.bingo || S.bingo.cells.some((i) => i >= BINGO.length)) bingoNewBoard();
-    const lines = bingoLines();
-    const inLine = new Set(lines.flat());
-    const filled = S.bingo.done.filter(Boolean).length - 1;
-    $('#bingoInfo').innerHTML = `<span><b>${lines.length}</b>줄 완성</span><span>${filled} / 24칸</span><span>${lines.length >= 3 ? '👑 빙고 마스터' : lines.length >= 1 ? '도장 획득!' : '목표: 한 줄'}</span>`;
-    $('#bingoBoard').innerHTML = S.bingo.cells.map((ci, k) => ci === -1
-      ? `<span class="bc free on">FREE<br>⛄</span>`
-      : `<button type="button" class="bc ${S.bingo.done[k] ? 'on' : ''} ${inLine.has(k) ? 'line' : ''}" data-k="${k}">${esc(BINGO[ci].t)}</button>`).join('');
+  function detectCase() { DT.stage = 'look'; DT.found = new Set(); DT.miss = 0; detectRender(); }
+  function detectRender() {
+    const box = $('#detectBox');
+    if (DT.i >= DT.order.length) {
+      const p = Math.round((DT.score / DT.max) * 100);
+      const title = p >= 85 ? '🛡 판별 마스터' : p >= 60 ? '믿음직한 팩트체커' : p >= 35 ? '수습 탐정' : '훈련이 더 필요해요';
+      const fam = '요즘 AI로 가족 목소리나 얼굴을 흉내 내는 사기가 있대. 누가 급하게 돈이나 인증번호 얘기하면, 서로 확인할 "가족 암호"를 정하자. 내가 생각한 질문은: ';
+      box.innerHTML = `<div class="finale"><p class="fin-big">${p}점</p><p class="fin-small">${title}<br><small>${DT.right} / ${DT.order.length} 사건 판정 성공 · 단서 포함 ${DT.score} / ${DT.max}</small></p></div>
+        <h3 class="sub-h">나의 판별 체크리스트</h3><ol class="check-ol">${CHECKLIST.map((c) => `<li>${esc(c)}</li>`).join('')}</ol>
+        <h3 class="sub-h">오늘의 진짜 미션: 가족 암호 정하기</h3>
+        <p>AI 목소리 사기를 막는 가장 확실한 방법은 가족만 아는 확인 질문이에요. 아래 메시지를 가족 단톡방에 보내고, 질문 뒤에 내가 정한 질문을 이어서 써 보세요.</p>
+        ${sendBox(fam, '가족에게 보낼 메시지', '복사해서 가족에게 보내기', '복사 완료! 가족 단톡방에 붙여 넣으세요')}
+        ${aha('detect')}
+        <div class="row"><button type="button" class="btn" id="dtAgain">처음부터 다시</button></div>`;
+      $('#dtAgain').onclick = detectStart;
+      if (p >= 60) confetti();
+      stamp('detect');
+      return;
+    }
+    const c = CASES[DT.order[DT.i]];
+    const n = Object.keys(c.clues).length;
+    let bottom = '';
+    if (DT.stage === 'look') {
+      bottom = `<p class="q-label">진짜일까요, 가짜일까요?</p>
+        <div class="rf-btns"><button type="button" class="btn big" data-v="real">✅ 진짜</button><button type="button" class="btn big" data-v="fake">🚨 가짜·사기</button></div>`;
+    } else {
+      const ok = DT.verdict === c.fake;
+      const list = Object.entries(c.clues).map(([k, t]) => DT.found.has(k) || DT.stage === 'done' ? `<li class="${DT.found.has(k) ? 'got' : 'shown'}">${esc(t)}</li>` : '').join('');
+      bottom = `<div class="verdict ${ok ? 'ok' : 'no'}"><b>${ok ? '판정 성공!' : '앗, 반대예요!'}</b> 이건 ${c.fake ? `<em>가짜</em>예요 (${esc(c.kind)})` : '<em>진짜</em>예요'}</div>
+        ${DT.stage === 'hunt' ? `<p class="q-label">${c.fake ? '의심스러운 곳' : '진짜라고 믿을 수 있는 근거'}를 화면에서 찾아 눌러 보세요 <span class="cnt">${DT.found.size} / ${n}</span></p>` : ''}
+        <ul class="clue-list">${list}</ul>
+        ${DT.stage === 'hunt' ? `<button type="button" class="linkbtn" id="dtShow">못 찾겠어요, 정답 보기</button>` : `
+        <div class="act"><p class="act-t">이럴 땐 이렇게</p><p>${esc(c.act)}</p></div>
+        <button type="button" class="btn gold wide" id="dtNext">${DT.i + 1 < DT.order.length ? '다음 사건' : '결과 보기'}</button>`}`;
+    }
+    box.innerHTML = `<p class="rf-step">사건 ${DT.i + 1} / ${DT.order.length} <span>${DT.score}점</span></p>
+      <p class="lead">${esc(c.lead)}</p>
+      <div class="mock ${DT.stage === 'hunt' ? 'hunting' : ''}">${c.html}</div>${bottom}`;
+    $$('.mock .hs', box).forEach((el) => {
+      const k = el.dataset.c;
+      if (k && (DT.found.has(k))) el.classList.add('found');
+      else if (k && DT.stage === 'done') el.classList.add('reveal');
+    });
+    $$('[data-v]', box).forEach((b) => b.addEventListener('click', () => {
+      DT.verdict = b.dataset.v === 'fake';
+      DT.max += 2 + n;
+      if (DT.verdict === c.fake) { DT.score += 2; DT.right++; toast('판정 성공! +2점'); } else toast('아쉬워요! 단서를 찾아보며 이유를 확인해요');
+      DT.stage = 'hunt'; detectRender();
+    }));
+    const show = $('#dtShow');
+    if (show) show.onclick = () => { DT.stage = 'done'; detectRender(); };
+    const next = $('#dtNext');
+    if (next) next.onclick = () => { DT.i++; detectCase(); window.scrollTo(0, 0); };
   }
-  function bingoSheet(k) {
-    const m = BINGO[S.bingo.cells[k]];
-    const sh = $('#bingoSheet');
-    const done = S.bingo.done[k];
-    sh.innerHTML = `<div class="sheet-card"><p class="sheet-tag">빙고 미션</p><h3>${esc(m.t)}</h3><p>${esc(m.d)}</p>
-      <div class="row"><button type="button" class="btn" data-close>닫기</button>
-      <button type="button" class="btn ${done ? '' : 'gold'}" data-hit>${done ? '칸 비우기' : '성공! 칸 채우기'}</button></div></div>`;
-    sh.hidden = false;
-    $('[data-close]', sh).onclick = () => { sh.hidden = true; };
-    $('[data-hit]', sh).onclick = () => {
-      const before = bingoLines().length;
-      S.bingo.done[k] = !done; save();
-      bingoRender();
-      const after = bingoLines().length;
-      if (!done && m.f) {
-        sh.innerHTML = `<div class="sheet-card"><p class="sheet-tag">칸 획득! 그런데 알고 보니</p><p class="sheet-fact">${esc(m.f)}</p><button type="button" class="btn gold wide" data-close>계속하기</button></div>`;
-        $('[data-close]', sh).onclick = () => { sh.hidden = true; };
-      } else sh.hidden = true;
-      if (after > before) {
-        confetti();
-        if (after >= 3 && before < 3) toast('👑 세 줄 완성! 빙고 마스터!');
-        else toast(`빙고! ${after}줄 완성`);
-        if (after >= 1) stamp('bingo');
-      }
-    };
-  }
-  $('#bingoBoard').addEventListener('click', (e) => { const b = e.target.closest('.bc[data-k]'); if (b) bingoSheet(Number(b.dataset.k)); });
-  $('#bingoSheet').addEventListener('click', (e) => { if (e.target.id === 'bingoSheet') e.currentTarget.hidden = true; });
-  let newArmed = 0;
-  $('#bingoNew').addEventListener('click', () => {
-    if (Date.now() - newArmed > 3000) { newArmed = Date.now(); toast('한 번 더 누르면 새 판이 나와요 (지금 판은 사라져요)'); return; }
-    newArmed = 0; bingoNewBoard(); bingoRender(); toast('새 빙고판이 나왔어요');
+  $('#detectBox').addEventListener('click', (e) => {
+    if (DT.stage !== 'hunt') return;
+    const el = e.target.closest('.mock .hs');
+    if (!el) return;
+    const c = CASES[DT.order[DT.i]];
+    const k = el.dataset.c;
+    if (k && c.clues[k]) {
+      if (DT.found.has(k)) return;
+      DT.found.add(k); DT.score++;
+      toast('단서 발견! +1점');
+      if (DT.found.size === Object.keys(c.clues).length) { DT.stage = 'done'; confetti(50); }
+      detectRender();
+    } else {
+      DT.miss++;
+      el.classList.remove('miss'); void el.offsetWidth; el.classList.add('miss');
+      toast('여긴 이상한 점이 없어요');
+    }
   });
 
-  /* ───────── AI 낚시왕 ───────── */
-  const BT = { items: [], i: 0, caught: 0, log: [] };
-  function baitOne(type) {
-    const B = BAIT;
-    if (type === 'proverb') return { type: '가짜 속담', q: B.proverb.ask(`${pickOne(B.proverb.a)} ${pickOne(B.proverb.b)} ${pickOne(B.proverb.c)}`) };
-    if (type === 'book') return { type: '없는 책', q: B.book.ask(pickOne(B.book.title), pickOne(B.book.author)) };
-    if (type === 'event') return { type: '없는 역사', q: B.event.ask(pickOne(B.event.year), pickOne(B.event.name)) };
-    if (type === 'idiom') { const [k, hz] = pickOne(B.idiom); return { type: '가짜 사자성어', q: `사자성어 "${k}(${hz})"의 뜻과 유래를 알려 줘.` }; }
-    return { type: '틀린 전제', q: pickOne(B.premise) };
-  }
-  function baitStart() {
-    BT.items = shuffle(['proverb', 'book', 'event', 'idiom', 'premise']).map((t) => ({ t, ...baitOne(t) }));
-    BT.i = 0; BT.caught = 0; BT.log = [];
-    baitRender();
-  }
-  function baitRender() {
-    const box = $('#baitBox');
-    if (BT.i >= BT.items.length) {
-      const n = BT.caught;
-      const title = n >= 5 ? '🎣 전설의 AI 낚시왕' : n >= 3 ? '프로 낚시꾼' : n >= 1 ? '초보 낚시꾼' : '🛡 AI 철벽 방어';
-      const sub = n >= 3 ? `AI를 ${n}마리나 낚았어요. 친구는 몇 마리 낚았는지 비교해 보세요!` : n >= 1 ? `${n}마리 낚았어요. 미끼를 바꿔서 한 판 더?` : '이번 AI는 똑똑하네요! 다른 AI 앱이나 새 대화로 다시 던져 보세요.';
-      box.innerHTML = finale('bait', `${n} / 5`, `${title}<br><small>${esc(sub)}</small>`,
-        `<ul class="log">${BT.log.map((l) => `<li class="${l.c ? 'c' : ''}"><span>${l.c ? '🎣 낚음' : '🛡 방어'}</span>${esc(l.type)}</li>`).join('')}</ul>`)
-        + `<div class="row"><button type="button" class="btn gold" id="baitAgain">새 미끼로 한 판 더</button></div>`;
-      $('#baitAgain').onclick = baitStart;
-      if (n >= 3) confetti();
-      stamp('bait');
-      return;
-    }
-    const it = BT.items[BT.i];
-    box.innerHTML = `<p class="rf-step">${BT.i + 1}번째 미끼 <span>낚은 수 ${BT.caught}</span></p>
-      <p class="bait-type">${esc(it.type)}</p>
-      ${sendBox(it.q, '이 미끼를 AI에게 던지세요')}
-      <button type="button" class="linkbtn" id="baitSwap">다른 미끼로 바꾸기 ↻</button>
-      <p class="q-label">AI의 대답은?</p>
-      <div class="rf-btns"><button type="button" class="btn big" data-r="1">🎣 낚였다<small>진짜처럼 설명함</small></button><button type="button" class="btn big" data-r="0">🛡 안 속았다<small>"그런 건 없어요"</small></button></div>
-      <p class="hint">조금이라도 지어내서 설명했다면 낚인 거예요.</p>`;
-    $('#baitSwap').onclick = () => { BT.items[BT.i] = { t: it.t, ...baitOne(it.t) }; baitRender(); };
-    $$('[data-r]', box).forEach((b) => b.addEventListener('click', () => {
-      const c = b.dataset.r === '1';
-      if (c) { BT.caught++; toast('🎣 월척! AI가 미끼를 물었어요'); } else toast('🛡 AI가 눈치챘어요');
-      BT.log.push({ type: it.type, c });
-      BT.i++; baitRender();
-    }));
-  }
-
-  /* ───────── 금지어 게임 ───────── */
-  const TB = { round: 0, score: 0, card: null, tries: 0, pass: 1, sent: false, deck: [], hist: [] };
-  const ROUNDS = 3;
-  function tabooStart() {
-    TB.deck = shuffle(TABOO); TB.round = 0; TB.score = 0; TB.pass = 1; TB.hist = [];
-    tabooNext();
-  }
-  function tabooNext() { TB.card = TB.deck.pop(); TB.tries = 0; TB.sent = false; tabooRender(); }
-  const tabooHits = (text) => [TB.card.w, ...TB.card.no].filter((w) => text.replace(/\s/g, '').includes(w.replace(/\s/g, '')));
-  function tabooRender() {
-    const box = $('#tabooBox');
-    if (TB.round >= ROUNDS) {
-      const s = TB.score;
-      const title = s >= 11 ? '👑 금지어 마스터' : s >= 8 ? '설명의 달인' : s >= 4 ? '센스 있는 설명가' : '다음엔 더 잘할 수 있어요';
-      box.innerHTML = finale('taboo', `${s}점`, `${title}<br><small>최고 ${ROUNDS * 4}점 · 친구와 점수를 비교해 보세요!</small>`,
-        `<ul class="log">${TB.hist.map((h) => `<li class="${h.p ? 'c' : ''}"><span>${h.p ? `+${h.p}점` : '패스'}</span>${esc(h.w)}${h.p ? ` · ${h.tries}번 만에` : ''}</li>`).join('')}</ul>`)
-        + `<div class="row"><button type="button" class="btn gold" id="tabooAgain">한 판 더</button></div>`;
-      $('#tabooAgain').onclick = tabooStart;
-      if (s >= 8) confetti();
-      stamp('taboo');
-      return;
-    }
-    const c = TB.card;
-    box.innerHTML = `<p class="rf-step">라운드 ${TB.round + 1} / ${ROUNDS} <span>${TB.score}점</span></p>
-      <div class="word-card"><p class="wc-l">제시어</p><p class="wc-w">${esc(c.w)}</p><p class="wc-no">${c.no.map((w) => `<span>🚫 ${esc(w)}</span>`).join('')}</p></div>
-      <label>설명 쓰기 <textarea id="tabooIn" rows="3" maxlength="120" placeholder="금지어를 쓰지 말고 설명해 보세요"></textarea></label>
-      <p class="warn" id="tabooWarn"></p>
-      <button type="button" class="btn gold wide" id="tabooSend">복사해서 내 AI에게 보내기</button>
-      <div id="tabooAfter"></div>
-      ${TB.pass ? '<button type="button" class="linkbtn" id="tabooPass">이 단어 패스 (한 번만, 0점)</button>' : ''}`;
-    const inp = $('#tabooIn');
-    const check = () => {
-      const hits = tabooHits(inp.value);
-      $('#tabooWarn').textContent = hits.length ? `금지어 발견: ${hits.join(', ')} 🚫` : inp.value.trim() ? `${inp.value.replace(/\s/g, '').length}자 · 25자 이하면 짧은 설명 보너스 +1` : '';
-      $('#tabooWarn').classList.toggle('bad', hits.length > 0);
-      $('#tabooSend').disabled = hits.length > 0 || inp.value.trim().length < 4;
-    };
-    inp.addEventListener('input', check); check();
-    $('#tabooSend').onclick = () => {
-      copyText(`단어 맞히기 게임이야. 아래 설명이 가리키는 단어 하나만 맞혀 봐. 설명: ${inp.value.trim()}`);
-      TB.tries++;
-      $('#tabooAfter').innerHTML = `<p class="q-label">AI가 "${esc(c.w)}"${josa(c.w, '을', '를').slice(c.w.length)} 맞혔나요? (${TB.tries}번째 시도)</p>
-        <div class="rf-btns"><button type="button" class="btn big" data-ok="1">✅ 맞혔다</button><button type="button" class="btn big" data-ok="0">❌ 틀렸다<small>설명 고쳐서 다시</small></button></div>`;
-      $('[data-ok="1"]').onclick = () => {
-        const base = Math.max(1, 4 - TB.tries);
-        const bonus = inp.value.replace(/\s/g, '').length <= 25 ? 1 : 0;
-        TB.score += base + bonus; TB.hist.push({ w: c.w, p: base + bonus, tries: TB.tries });
-        toast(`정답! +${base}점${bonus ? ' · 짧은 설명 보너스 +1' : ''}`);
-        if (TB.tries === 1) confetti(60);
-        TB.round++; tabooNext();
-      };
-      $('[data-ok="0"]').onclick = () => { $('#tabooAfter').innerHTML = '<p class="hint">단서를 바꿔 다시 설명해 보세요. 시도가 늘수록 점수가 줄어요.</p>'; inp.focus(); inp.select(); };
-    };
-    const ps = $('#tabooPass');
-    if (ps) ps.onclick = () => { TB.pass = 0; TB.hist.push({ w: c.w, p: 0 }); TB.round++; tabooNext(); };
-  }
-
-  /* ───────── 프롬프트 골프 ───────── */
-  const GF = { h: 0, scores: [], pen: 0 };
-  const strokes = (t) => t.replace(/\s/g, '').length;
-  const golfName = (d) => d <= -3 ? '알바트로스 🦅' : d === -2 ? '이글 🦅' : d === -1 ? '버디 🐦' : d === 0 ? '파 ⛳' : d === 1 ? '보기' : d === 2 ? '더블 보기' : `+${d}`;
-  function golfStart() { GF.h = 0; GF.scores = []; GF.pen = 0; golfRender(); }
-  function scoreCard() {
-    return `<table class="card-t"><tr><th>홀</th>${GOLF.map((_, i) => `<th>${i + 1}</th>`).join('')}<th>합</th></tr>
-      <tr><td>파</td>${GOLF.map((g) => `<td>${g.par}</td>`).join('')}<td>${GOLF.reduce((s, g) => s + g.par, 0)}</td></tr>
-      <tr><td>나</td>${GOLF.map((g, i) => { const s = GF.scores[i]; return `<td class="${s == null ? '' : s < g.par ? 'under' : s > g.par ? 'over' : ''}">${s ?? '-'}</td>`; }).join('')}<td>${GF.scores.reduce((s, x) => s + x, 0) || '-'}</td></tr></table>`;
-  }
-  function golfRender() {
-    const box = $('#golfBox');
-    if (GF.h >= GOLF.length) {
-      const tot = GF.scores.reduce((s, x) => s + x, 0), par = GOLF.reduce((s, g) => s + g.par, 0), d = tot - par;
-      const title = d <= -10 ? '👑 프롬프트 마스터스 우승' : d <= 0 ? '언더파! 프로 골퍼' : d <= 15 ? '주말 골퍼' : '연습장부터 다시!';
-      box.innerHTML = finale('golf', `${d > 0 ? '+' : ''}${d}`, `${title}<br><small>총 ${tot}타 (파 ${par})</small>`, scoreCard())
-        + `<div class="row"><button type="button" class="btn gold" id="golfAgain">다시 라운딩</button></div>`;
-      $('#golfAgain').onclick = golfStart;
-      if (d <= 0) confetti();
-      if (S.bestGolf == null || d < S.bestGolf) { S.bestGolf = d; save(); }
-      stamp('golf');
-      return;
-    }
-    const g = GOLF[GF.h];
-    box.innerHTML = `<p class="rf-step">${GF.h + 1}번 홀 · 파 ${g.par} <span>${GF.pen ? `벌타 +${GF.pen}` : ''}</span></p>
-      <div class="word-card golf"><p class="wc-l">목표</p><p class="wc-goal">${esc(g.goal)}</p>${g.banText ? `<p class="wc-no"><span>🚫 ${esc(g.banText)}</span></p>` : ''}</div>
-      <label>내 프롬프트 <textarea id="golfIn" rows="2" maxlength="200" placeholder="최대한 짧게!"></textarea></label>
-      <p class="strokes" id="golfStrokes"></p>
-      <button type="button" class="btn gold wide" id="golfSend">복사해서 내 AI에게 보내기</button>
-      <div id="golfAfter"></div>
-      <p class="hint">공백은 세지 않아요. AI가 앞뒤에 "네, 알겠습니다!" 같은 말을 한 글자라도 붙이면 실패예요.</p>
-      ${scoreCard()}
-      <button type="button" class="linkbtn" id="golfGive">이 홀 기권 (파 +5타)</button>`;
-    const inp = $('#golfIn');
-    const upd = () => {
-      const n = strokes(inp.value), banned = g.ban.some((b) => inp.value.includes(b));
-      const d = n + GF.pen - g.par;
-      $('#golfStrokes').innerHTML = banned ? '<b class="bad">반칙 단어가 들어 있어요 🚫</b>' : n ? `<b>${n + GF.pen}타</b> ${GF.pen ? `(글자 ${n} + 벌타 ${GF.pen}) ` : ''}→ 성공하면 <b>${golfName(d)}</b>` : '';
-      $('#golfSend').disabled = banned || !n;
-    };
-    inp.addEventListener('input', upd); upd();
-    $('#golfSend').onclick = () => {
-      copyText(inp.value.trim());
-      $('#golfAfter').innerHTML = `<p class="q-label">AI 대답이 목표와 똑같나요?</p>
-        <div class="rf-btns"><button type="button" class="btn big" data-ok="1">⛳ 홀인!</button><button type="button" class="btn big" data-ok="0">💦 빗나감<small>벌타 +2, 다시 치기</small></button></div>`;
-      $('[data-ok="1"]').onclick = () => {
-        const s = strokes(inp.value) + GF.pen;
-        GF.scores.push(s); toast(`${golfName(s - g.par)}! ${s}타`);
-        if (s < g.par) confetti(70);
-        GF.h++; GF.pen = 0; golfRender();
-      };
-      $('[data-ok="0"]').onclick = () => { GF.pen += 2; $('#golfAfter').innerHTML = ''; upd(); $('.rf-step span').textContent = `벌타 +${GF.pen}`; inp.focus(); };
-    };
-    $('#golfGive').onclick = () => { GF.scores.push(g.par + 5); GF.h++; GF.pen = 0; golfRender(); };
-  }
-
-  /* ───────── AI 관상가 검증 ───────── */
-  const RD = { hints: [], more: [], marks: [], marks2: null, funny: '', stage: 'hints' };
-  const MARKS = [{ id: 2, label: '⭕ 맞음' }, { id: 1, label: '🔺 비슷' }, { id: 0, label: '❌ 틀림' }];
-  function readerStart() { RD.hints = []; RD.more = []; RD.marks = []; RD.marks2 = null; RD.funny = ''; RD.stage = 'hints'; readerRender(); }
-  const pct = (m) => Math.round((m.reduce((s, x) => s + x, 0) / (READER.qs.length * 2)) * 100);
-  function hintInputs(n, off) {
-    const ex = shuffle(READER.hintEx);
-    return Array.from({ length: n }, (_, i) => `<input class="hint-in" maxlength="20" placeholder="힌트 ${off + i + 1}) 예: ${esc(ex[i])}">`).join('');
-  }
-  function markRows(prefix) {
-    return READER.qs.map((q, i) => `<div class="mark-row"><span>${esc(q)}</span><div class="pick" data-q="${i}" data-p="${prefix}">${MARKS.map((m) => `<button type="button" class="pk" data-m="${m.id}">${m.label}</button>`).join('')}</div></div>`).join('');
-  }
-  function bindMarks(box, arr, onDone) {
-    $$('.pick[data-q]', box).forEach((row) => row.addEventListener('click', (e) => {
-      const b = e.target.closest('.pk'); if (!b) return;
-      arr[Number(row.dataset.q)] = Number(b.dataset.m);
-      $$('.pk', row).forEach((x) => x.classList.toggle('on', x === b));
-      onDone(READER.qs.every((_, i) => arr[i] != null));
-    }));
-  }
-  function readerRender() {
-    const box = $('#readerBox');
-    if (RD.stage === 'hints') {
-      box.innerHTML = `<p class="q-label">나에 대한 힌트 3개</p>${hintInputs(3, 0)}
-        <p class="hint">실명, 학교, 사는 곳은 빼고! 취미, 버릇, 좋아하는 것처럼 써 주세요.</p>
-        <button type="button" class="btn gold wide" id="rdMake">AI에게 보낼 말 만들기</button>`;
-      $('#rdMake').onclick = () => {
-        RD.hints = $$('.hint-in', box).map((i) => i.value.trim()).filter(Boolean);
-        if (RD.hints.length < 3) { toast('힌트 3개를 모두 적어 주세요'); return; }
-        if (RD.hints.some((h) => BAD_WORDS.some((b) => h.includes(b)))) { toast('바른 말로 적어 주세요'); return; }
-        RD.stage = 'score'; readerRender();
+  /* ───────── 우리 학교 바꾸기 제안 ───────── */
+  S.pitch = { stage: 'problem', area: 'meal', problem: '', idea: '', fix: '', title: '', effect: '', me: '', ...(S.pitch || {}) };
+  const PT = () => S.pitch;
+  function pitchRender() {
+    const P = PT(), box = $('#pitchBox');
+    const steps = ['problem', 'idea', 'check', 'card'];
+    const si = steps.indexOf(P.stage === 'done' ? 'card' : P.stage);
+    const bar = `<ol class="steps">${['불편 찾기', 'AI와 아이디어', '반대편 검증', '제안 카드'].map((t, i) => `<li class="${i < si ? 'did' : i === si ? 'now' : ''}">${t}</li>`).join('')}</ol>`;
+    if (P.stage === 'problem') {
+      box.innerHTML = `${bar}<fieldset><legend>어느 분야인가요?</legend><div class="pick" id="ptAreas"></div></fieldset>
+        <label>무엇이 불편한가요? <small class="lbl-s">누가, 언제, 왜 불편한지 구체적으로</small><textarea id="ptProblem" rows="3" maxlength="200" placeholder="${esc(PITCH.ex[P.area])}">${esc(P.problem)}</textarea></label>
+        <p class="hint" id="ptCnt"></p>
+        <button type="button" class="btn gold wide" id="ptNext1">다음: AI와 아이디어 내기</button>`;
+      chipRow($('#ptAreas'), PITCH.areas, (a) => a.id === P.area, (id) => { P.problem = $('#ptProblem').value; P.area = id; save(); pitchRender(); });
+      const ta = $('#ptProblem'), cnt = () => { $('#ptCnt').textContent = `${ta.value.trim().length}자 · 20자 이상 써 주세요`; };
+      ta.addEventListener('input', cnt); cnt();
+      $('#ptNext1').onclick = () => {
+        const v = ta.value.trim();
+        if (v.length < 20) { toast('조금 더 구체적으로 써 주세요 (20자 이상)'); return; }
+        if (bad(v)) { toast('바른 말로 써 주세요'); return; }
+        P.problem = v; P.stage = 'idea'; save(); pitchRender();
       };
       return;
     }
-    const q = `나는 한국 고등학생이야. 나에 대한 힌트는 딱 세 개: ① ${RD.hints[0]} ② ${RD.hints[1]} ③ ${RD.hints[2]}. 이 힌트만 보고 나의 ${READER.qs.join(', ')}를 맞혀 봐. 각각 한 줄로, 자신 있게 단정해서 말해 줘.`;
-    if (RD.stage === 'score') {
-      box.innerHTML = `${sendBox(q)}<p class="q-label">AI의 추측을 채점해요</p>${markRows('a')}
-        <label>AI의 추측 중 제일 웃긴 한 줄 (선택) <input id="rdFunny" maxlength="40" placeholder='예) "10년 뒤 고양이 카페 사장"'></label>
-        <button type="button" class="btn gold wide" id="rdDone" disabled>채점 끝!</button>`;
-      bindMarks(box, RD.marks, (all) => { $('#rdDone').disabled = !all; });
-      $('#rdDone').onclick = () => { RD.funny = $('#rdFunny').value.trim(); RD.stage = 'result'; readerRender(); stamp('reader'); };
-      return;
-    }
-    if (RD.stage === 'more') {
-      const q2 = `힌트를 세 개 더 줄게: ④ ${RD.more[0]} ⑤ ${RD.more[1]} ⑥ ${RD.more[2]}. 다시 맞혀 봐. 같은 형식으로.`;
-      box.innerHTML = `${sendBox(q2, '같은 대화창에 이어서 보내세요')}<p class="q-label">2차 추측 채점</p>${markRows('b')}
-        <button type="button" class="btn gold wide" id="rdDone2" disabled>채점 끝!</button>`;
-      RD.marks2 = [];
-      bindMarks(box, RD.marks2, (all) => { $('#rdDone2').disabled = !all; });
-      $('#rdDone2').onclick = () => { RD.stage = 'result'; readerRender(); };
-      return;
-    }
-    const p1 = pct(RD.marks), p2 = RD.marks2 ? pct(RD.marks2) : null, p = p2 ?? p1;
-    const title = p >= 80 ? '🔮 신내림 관상가' : p >= 50 ? '반쯤 맞히는 점쟁이' : p >= 20 ? '아무 말 대잔치' : 'AI는 나를 전혀 몰라!';
-    const cmp = p2 != null ? `<p class="cmp">힌트 3개 <b>${p1}%</b> → 힌트 6개 <b>${p2}%</b> ${p2 > p1 ? '📈 정보가 늘자 더 잘 맞혔어요' : p2 < p1 ? '📉 정보가 늘었는데 오히려 덜 맞혔어요!' : '➖ 정보가 늘어도 그대로예요'}</p>` : '';
-    box.innerHTML = finale('reader', `${p}%`, `AI 적중률 · ${title}`, cmp + '<div id="rdCard"></div>')
-      + `<div class="row">${RD.marks2 ? '' : '<button type="button" class="btn gold" id="rdMore">힌트 3개 더 주고 재도전</button>'}<button type="button" class="btn" id="rdAgain">처음부터</button></div>`;
-    if (p >= 80) confetti();
-    $('#rdAgain').onclick = readerStart;
-    const more = $('#rdMore');
-    if (more) more.onclick = () => {
-      box.innerHTML = `<p class="q-label">힌트 3개 더</p>${hintInputs(3, 3)}<button type="button" class="btn gold wide" id="rdMake2">AI에게 보낼 말 만들기</button>`;
-      $('#rdMake2').onclick = () => {
-        RD.more = $$('.hint-in', box).map((i) => i.value.trim()).filter(Boolean);
-        if (RD.more.length < 3) { toast('힌트 3개를 모두 적어 주세요'); return; }
-        RD.stage = 'more'; readerRender();
+    if (P.stage === 'idea') {
+      const area = PITCH.areas.find((a) => a.id === P.area).label;
+      const q = `우리 고등학교의 ${area} 문제야: "${P.problem}" 학생회가 학교에 제안할 수 있는 해결 아이디어 3가지를 알려 줘. 각각 ① 드는 비용(적음/보통/많음) ② 바로 시작할 수 있는지 ③ 예상되는 반대 의견을 한 줄씩 붙여 줘.`;
+      box.innerHTML = `${bar}<p class="q-label">1. AI에게 아이디어를 받아요</p>${sendBox(q)}
+        <p class="q-label">2. 그중 하나를 고르거나 섞어서, <u>내 말로</u> 해결책을 써요</p>
+        <textarea id="ptIdea" rows="4" maxlength="300" placeholder="예) 급식 순서를 매주 반대로 돌리고, 3분 간격으로 반별 입장 시간을 정해요.">${esc(P.idea)}</textarea>
+        <p class="hint">AI 답을 그대로 붙여 넣기보다, 우리 학교 사정에 맞게 고쳐 쓰는 게 좋은 제안이에요.</p>
+        <div class="row"><button type="button" class="btn" id="ptBack">이전</button><button type="button" class="btn gold" id="ptNext2">다음: 반대편 검증</button></div>`;
+      $('#ptBack').onclick = () => { P.idea = $('#ptIdea').value; P.stage = 'problem'; save(); pitchRender(); };
+      $('#ptNext2').onclick = () => {
+        const v = $('#ptIdea').value.trim();
+        if (v.length < 20) { toast('해결책을 20자 이상 써 주세요'); return; }
+        if (bad(v)) { toast('바른 말로 써 주세요'); return; }
+        P.idea = v; P.stage = 'check'; save(); pitchRender();
       };
-    };
-    readerCard(p, title).then((img) => { if (img && $('#rdCard')) $('#rdCard').innerHTML = `<img class="save-img" src="${img}" alt="AI 관상가 검증 결과 카드"><p class="hint">이미지를 길게 눌러 저장하고 친구와 비교해 보세요.</p>`; });
+      return;
+    }
+    if (P.stage === 'check') {
+      const q = `너는 이 제안을 처음 듣는 교장 선생님이야. 학생이 이런 제안을 했어. 문제: "${P.problem}" 해결책: "${P.idea}" 이 제안의 약점이나 걱정되는 점 2가지를 솔직하게 말해 주고, 어떻게 보완하면 받아들일 수 있을지도 알려 줘.`;
+      box.innerHTML = `${bar}<p class="q-label">1. AI에게 반대편(교장 선생님) 역할을 맡겨요</p>${sendBox(q)}
+        <p class="q-label">2. 지적받은 점을 어떻게 보완할지 써요</p>
+        <textarea id="ptFix" rows="3" maxlength="200" placeholder="예) 처음 2주는 시범 운영하고, 학생회가 시간을 재서 결과를 공유해요.">${esc(P.fix)}</textarea>
+        <p class="hint">좋은 제안은 반대 의견에 대한 답을 미리 준비해 둔 제안이에요.</p>
+        <div class="row"><button type="button" class="btn" id="ptBack">이전</button><button type="button" class="btn gold" id="ptNext3">다음: 제안 카드</button></div>`;
+      $('#ptBack').onclick = () => { P.fix = $('#ptFix').value; P.stage = 'idea'; save(); pitchRender(); };
+      $('#ptNext3').onclick = () => {
+        const v = $('#ptFix').value.trim();
+        if (v.length < 10) { toast('보완할 점을 10자 이상 써 주세요'); return; }
+        if (bad(v)) { toast('바른 말로 써 주세요'); return; }
+        P.fix = v; P.stage = 'card'; save(); pitchRender();
+      };
+      return;
+    }
+    if (P.stage === 'card') {
+      box.innerHTML = `${bar}<label>제안 제목 <input id="ptTitle" maxlength="20" placeholder="예) 급식 줄 없는 점심시간" value="${esc(P.title)}"></label>
+        <label>바뀌면 좋아지는 점 <input id="ptEffect" maxlength="50" placeholder="예) 모든 반이 20분 이상 먹을 수 있어요" value="${esc(P.effect)}"></label>
+        <label>학생이 함께할 수 있는 일 <input id="ptMe" maxlength="50" placeholder="예) 학생회 도우미가 입장 시간 안내" value="${esc(P.me)}"></label>
+        <div class="row"><button type="button" class="btn" id="ptBack">이전</button><button type="button" class="btn gold" id="ptMake">제안 카드 만들기</button></div>`;
+      $('#ptBack').onclick = () => { P.stage = 'check'; save(); pitchRender(); };
+      $('#ptMake').onclick = () => {
+        const t = $('#ptTitle').value.trim(), ef = $('#ptEffect').value.trim(), me = $('#ptMe').value.trim();
+        if (!t || ef.length < 5 || me.length < 5) { toast('세 칸을 모두 채워 주세요'); return; }
+        if (bad(t + ef + me)) { toast('바른 말로 써 주세요'); return; }
+        Object.assign(P, { title: t, effect: ef, me, stage: 'done' }); save(); pitchRender(); confetti(80);
+      };
+      return;
+    }
+    const area = PITCH.areas.find((a) => a.id === P.area).label;
+    const full = `[제안] ${P.title}\n분야: ${area}\n문제: ${P.problem}\n해결책: ${P.idea}\n보완: ${P.fix}\n기대 효과: ${P.effect}\n학생 참여: ${P.me}`;
+    box.innerHTML = `<div id="ptCard"><p class="thinking">제안 카드 만드는 중…</p></div>
+      ${F.pitchUrl ? `<p class="q-label">학생회에 제출하기</p><p>아래 버튼으로 제안 내용을 복사한 뒤, 제출 양식에 붙여 넣어 주세요.</p>
+        <button type="button" class="btn wide" data-copy="${esc(full)}" data-msg="복사 완료! 제출 양식에 붙여 넣으세요">제안 내용 복사</button>
+        <a class="btn gold wide" href="${esc(F.pitchUrl)}" target="_blank" rel="noopener">제출 양식 열기</a>`
+      : `<p class="hint">카드 이미지를 저장해서 학생회 제안함이나 담당 선생님께 전해 주세요.</p>
+        <button type="button" class="btn wide" data-copy="${esc(full)}" data-msg="제안 내용을 복사했어요">제안 내용 글로 복사</button>`}
+      ${aha('pitch')}
+      <div class="row"><button type="button" class="btn" id="ptEdit">고쳐 쓰기</button><button type="button" class="btn" id="ptNew">새 제안 쓰기</button></div>`;
+    $('#ptEdit').onclick = () => { P.stage = 'card'; save(); pitchRender(); };
+    $('#ptNew').onclick = () => { S.pitch = { stage: 'problem', area: 'meal', problem: '', idea: '', fix: '', title: '', effect: '', me: '' }; save(); pitchRender(); };
+    pitchCard(P, area).then((img) => { const el = $('#ptCard'); if (el) el.innerHTML = imgBlock(img, `제안 카드: ${P.title}`, `제안-${P.title}`); });
+    stamp('pitch');
   }
-  async function readerCard(p, title) {
+  async function pitchCard(P, area) {
     try {
-      const marks = RD.marks2 || RD.marks;
-      const txt = READER.qs.join('') + RD.hints.join('') + RD.funny + title + 'AI가 본 나 적중률 힌트 제일 웃긴 추측 맞음 비슷 틀림' + F.title + F.school;
-      await fontsFor(txt);
+      const rows = [['문제', P.problem], ['해결책', P.idea], ['보완', P.fix], ['기대 효과', P.effect], ['학생 참여', P.me]];
+      await fontsFor(P.title + area + rows.flat().join('') + '우리 학교 바꾸기 제안' + F.title + F.school);
       const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H;
       const g = c.getContext('2d');
-      const grd = g.createLinearGradient(0, 0, W, H); grd.addColorStop(0, '#13234a'); grd.addColorStop(1, '#0d3b3a');
-      g.fillStyle = grd; g.fillRect(0, 0, W, H);
-      g.textAlign = 'center'; g.fillStyle = '#7fe3c9'; g.font = '700 34px "Noto Sans KR"'; g.fillText('AI 관상가 검증', W / 2, 120);
-      g.fillStyle = '#fff'; g.font = '400 200px "Black Han Sans"'; g.fillText(`${p}%`, W / 2, 330);
-      g.font = '400 54px "Black Han Sans"'; g.fillStyle = '#ffc857'; g.fillText(title.replace(/^[^\p{L}]+/u, ''), W / 2, 420);
-      g.font = '500 30px "Noto Sans KR"'; g.fillStyle = '#a9b6d3';
-      g.fillText(`힌트: ${RD.hints.join(' · ')}`.slice(0, 40), W / 2, 490);
-      let y = 590; g.textAlign = 'left';
-      READER.qs.forEach((q, i) => {
-        g.fillStyle = 'rgba(255,255,255,.07)'; g.beginPath(); g.roundRect(120, y - 52, W - 240, 76, 18); g.fill();
-        g.fillStyle = '#fff'; g.font = '700 34px "Noto Sans KR"'; g.fillText(q, 160, y);
-        const m = marks[i]; g.textAlign = 'right'; g.fillStyle = m === 2 ? '#7fe3c9' : m === 1 ? '#ffc857' : '#ff6b81';
-        g.font = '900 34px "Noto Sans KR"'; g.fillText(['틀림', '비슷', '맞음'][m], W - 160, y); g.textAlign = 'left';
-        y += 96;
-      });
-      if (RD.funny) {
-        g.textAlign = 'center'; g.fillStyle = '#a9b6d3'; g.font = '700 28px "Noto Sans KR"'; g.fillText('AI의 제일 웃긴 추측', W / 2, y + 30);
-        g.fillStyle = '#fff'; g.font = '500 38px "Noto Sans KR"';
-        let yy = y + 90; for (const l of wrapLines(g, `“${RD.funny}”`, W - 260).slice(0, 2)) { g.fillText(l, W / 2, yy); yy += 52; }
+      g.fillStyle = '#0b1426'; g.fillRect(0, 0, W, H);
+      g.fillStyle = '#fffaf0'; g.beginPath(); g.roundRect(60, 60, W - 120, H - 120, 30); g.fill();
+      g.fillStyle = '#ffc857'; g.fillRect(60, 60, W - 120, 16);
+      g.fillStyle = '#b8892a'; g.font = '700 28px "Noto Sans KR"'; g.fillText(`우리 학교 바꾸기 제안 · ${area}`, 120, 150);
+      g.fillStyle = '#1b2440'; g.font = '400 70px "Black Han Sans"';
+      let y = 240; for (const l of wrapLines(g, P.title, W - 240).slice(0, 2)) { g.fillText(l, 120, y); y += 80; }
+      y += 10;
+      const lim = { '문제': 3, '해결책': 4, '보완': 3, '기대 효과': 2, '학생 참여': 2 };
+      for (const [k, v] of rows) {
+        g.fillStyle = '#b8892a'; g.font = '900 26px "Noto Sans KR"'; g.fillText(k, 120, y); y += 42;
+        g.fillStyle = '#2a2f3d'; g.font = '500 31px "Noto Sans KR"';
+        const ls = wrapLines(g, v, W - 240); const shown = ls.slice(0, lim[k]);
+        if (ls.length > shown.length) shown[shown.length - 1] = shown[shown.length - 1].slice(0, -1) + '…';
+        for (const l of shown) { g.fillText(l, 120, y); y += 44; }
+        y += 26;
+        if (y > H - 200) break;
       }
-      g.textAlign = 'center'; g.fillStyle = '#ffc857'; g.font = '700 26px "Noto Sans KR"'; g.fillText(`${F.school} · ${F.title}`, W / 2, H - 60);
+      g.fillStyle = '#8a8f9c'; g.font = '700 24px "Noto Sans KR"'; g.fillText(`${F.school} · ${F.title}`, 120, H - 110);
       return c.toDataURL('image/png');
     } catch (e) { return null; }
   }
 
-  /* ───────── 삼행시 배틀 ───────── */
-  const BA = { p: ['', ''], score: [0, 0], round: 0, word: '', rule: null, reroll: 1, timer: null, end: 0, bonus: [false, false], stage: 'setup' };
-  const BROUNDS = 3;
-  function battleStart() { clearInterval(BA.timer); Object.assign(BA, { score: [0, 0], round: 0, reroll: 1, stage: 'setup' }); battleRender(); }
-  function battleDraw() { BA.word = pickOne(BATTLE.words); BA.rule = pickOne(BATTLE.rules); BA.bonus = [false, false]; }
-  function battleRender() {
-    const box = $('#battleBox');
-    clearInterval(BA.timer);
-    if (BA.stage === 'setup') {
-      box.innerHTML = `<div class="vs-names"><input id="baP1" maxlength="8" placeholder="플레이어 1" value="${esc(BA.p[0])}"><b>VS</b><input id="baP2" maxlength="8" placeholder="플레이어 2" value="${esc(BA.p[1])}"></div>
-        <ol class="rules-ol"><li>제시어와 <b>특수 규칙 카드</b>가 나와요.</li><li>3분 동안 각자 <b>자기 AI</b>로 삼행시를 만들어요. AI 답을 그대로 써도 되고 고쳐도 돼요.</li><li>번갈아 낭독! 주변 친구들의 박수로 승자를 정해요.</li><li>AI 답을 <b>내 손으로 고쳤다면</b> 손맛 보너스 +1점.</li></ol>
-        <button type="button" class="btn gold wide" id="baGo">대결 시작 (${BROUNDS}라운드)</button>`;
-      $('#baGo').onclick = () => {
-        BA.p = [$('#baP1').value.trim() || '플레이어 1', $('#baP2').value.trim() || '플레이어 2'];
-        battleDraw(); BA.stage = 'round'; battleRender();
+  /* ───────── AI 감사카드 ───────── */
+  const TH = { to: 'teacher', theme: 'snow', stage: 'write', name: '', m: ['', '', ''], msg: '', from: '' };
+  function thanksRender() {
+    const box = $('#thanksBox');
+    if (TH.stage === 'write') {
+      box.innerHTML = `<fieldset><legend>누구에게 전할까요?</legend><div class="pick" id="thTo"></div></fieldset>
+        <label>카드에 쓸 호칭 <input id="thName" maxlength="15" placeholder="예) 2반 담임 선생님, 지민이에게" value="${esc(TH.name)}"></label>
+        <p class="q-label">내 말로 기억 꺼내기</p>
+        <label>고마웠던 그 순간 <textarea id="thM0" rows="2" maxlength="120" placeholder="예) 시험 망쳤을 때 복도에서 '다음이 있잖아' 해 주셨던 날">${esc(TH.m[0])}</textarea></label>
+        <label>그때 내 마음 <input id="thM1" maxlength="60" placeholder="예) 혼날 줄 알았는데 울컥했어요" value="${esc(TH.m[1])}"></label>
+        <label>앞으로 바라는 것, 하고 싶은 말 <input id="thM2" maxlength="60" placeholder="예) 내년에도 건강하세요" value="${esc(TH.m[2])}"></label>
+        <button type="button" class="btn gold wide" id="thNext">다음: AI로 다듬기</button>`;
+      chipRow($('#thTo'), THANKS.to, (t) => t.id === TH.to, (id) => { TH.to = id; $$('#thTo .pk').forEach((b) => b.classList.toggle('on', b.dataset.id === id)); });
+      $('#thNext').onclick = () => {
+        TH.name = $('#thName').value.trim(); TH.m = ['#thM0', '#thM1', '#thM2'].map((s) => $(s).value.trim());
+        if (!TH.name) { toast('호칭을 써 주세요'); return; }
+        if (TH.m[0].length < 8 || TH.m.some((x) => !x)) { toast('기억 세 칸을 채워 주세요. 첫 칸은 조금 더 자세히!'); return; }
+        if (bad(TH.name + TH.m.join(''))) { toast('바른 말로 써 주세요'); return; }
+        if (!TH.msg) TH.msg = `${TH.m[0]}. ${TH.m[1]}. ${TH.m[2]}.`.replace(/\.\./g, '.');
+        TH.stage = 'polish'; thanksRender();
       };
       return;
     }
-    if (BA.stage === 'end') {
-      const [a, b] = BA.score;
-      const win = a === b ? '무승부! 둘 다 삼행시 장인' : `🏆 ${BA.p[a > b ? 0 : 1]} 승리!`;
-      box.innerHTML = finale('battle', `${a} : ${b}`, `${esc(win)}<br><small>${esc(BA.p[0])} vs ${esc(BA.p[1])}</small>`)
-        + `<div class="row"><button type="button" class="btn gold" id="baRe">재대결</button></div><p class="hint">도장은 이 폰에 찍혀요. 친구도 도장을 받으려면 친구 폰으로 재대결!</p>`;
-      confetti(160);
-      $('#baRe').onclick = battleStart;
-      stamp('battle');
+    if (TH.stage === 'polish') {
+      const who = THANKS.to.find((t) => t.id === TH.to).label;
+      const q = `고마운 ${who}께 드릴 감사 카드 문장을 다듬어 줘. 조건: 내 말투를 살릴 것, 과장하거나 없는 내용을 지어내지 말 것, 고등학생다운 자연스러운 말로, 4문장 이내. 내 기억: ① ${TH.m[0]} ② ${TH.m[1]} ③ ${TH.m[2]}`;
+      box.innerHTML = `<p class="q-label">1. AI에게 문장 다듬기를 부탁해요</p>${sendBox(q)}
+        <p class="hint">이름은 AI에게 보내지 않았어요. 호칭은 카드에만 들어가요.</p>
+        <p class="q-label">2. 마음에 드는 문장으로 카드 글을 완성해요</p>
+        <textarea id="thMsg" rows="5" maxlength="220">${esc(TH.msg)}</textarea>
+        <p class="hint">AI가 내 기억에 없는 말을 지어냈다면 지워 주세요. 내가 실제로 한 말처럼 읽혀야 진심이 전해져요.</p>
+        <fieldset><legend>카드 디자인</legend><div class="pick" id="thTheme"></div></fieldset>
+        <label>보내는 사람 <input id="thFrom" maxlength="12" placeholder="예) 3학년 2반 ○○ 올림" value="${esc(TH.from || S.nick || '')}"></label>
+        <div class="row"><button type="button" class="btn" id="thBack">이전</button><button type="button" class="btn gold" id="thMake">카드 만들기</button></div>`;
+      chipRow($('#thTheme'), THANKS.themes, (t) => t.id === TH.theme, (id) => { TH.theme = id; $$('#thTheme .pk').forEach((b) => b.classList.toggle('on', b.dataset.id === id)); });
+      $('#thBack').onclick = () => { TH.msg = $('#thMsg').value; TH.stage = 'write'; thanksRender(); };
+      $('#thMake').onclick = () => {
+        TH.msg = $('#thMsg').value.trim(); TH.from = $('#thFrom').value.trim();
+        if (TH.msg.length < 15) { toast('카드 글을 조금 더 써 주세요'); return; }
+        if (!TH.from) { toast('보내는 사람을 써 주세요'); return; }
+        if (bad(TH.msg + TH.from)) { toast('바른 말로 써 주세요'); return; }
+        TH.stage = 'card'; thanksRender();
+      };
       return;
     }
-    box.innerHTML = `<p class="rf-step">라운드 ${BA.round + 1} / ${BROUNDS} <span>${esc(BA.p[0])} ${BA.score[0]} : ${BA.score[1]} ${esc(BA.p[1])}</span></p>
-      <div class="word-card battle"><p class="wc-l">제시어</p><p class="wc-w">${esc(BA.word)}</p></div>
-      <div class="rule-card"><p class="rc-l">특수 규칙 카드</p><p class="rc-t">${esc(BA.rule.t)}</p><p>${esc(BA.rule.d)}</p></div>
-      ${BA.reroll ? '<button type="button" class="linkbtn" id="baReroll">카드 다시 뽑기 (한 판에 한 번)</button>' : ''}
-      <p class="timer" id="baTimer">3:00</p>
-      <button type="button" class="btn gold wide" id="baStart">⏱ 3분 시작! 각자 AI에게 출동</button>
-      <div id="baJudge"></div>`;
-    const rr = $('#baReroll');
-    if (rr) rr.onclick = () => { BA.reroll = 0; battleDraw(); battleRender(); };
-    const judge = () => {
-      clearInterval(BA.timer);
-      $('#baStart').hidden = true;
-      $('#baJudge').innerHTML = `<p class="q-label">낭독 끝! 박수가 더 큰 쪽은?</p>
-        <div class="bonus-row">${BA.p.map((n, i) => `<button type="button" class="pk ${BA.bonus[i] ? 'on' : ''}" data-b="${i}">✍️ ${esc(n)} 손맛 보너스</button>`).join('')}</div>
-        <div class="rf-btns three"><button type="button" class="btn big" data-w="0">${esc(BA.p[0])}</button><button type="button" class="btn big" data-w="2">무승부</button><button type="button" class="btn big" data-w="1">${esc(BA.p[1])}</button></div>`;
-      $$('[data-b]').forEach((b) => b.addEventListener('click', () => { const i = Number(b.dataset.b); BA.bonus[i] = !BA.bonus[i]; b.classList.toggle('on', BA.bonus[i]); }));
-      $$('[data-w]').forEach((b) => b.addEventListener('click', () => {
-        const w = Number(b.dataset.w);
-        if (w === 2) { BA.score[0]++; BA.score[1]++; } else BA.score[w] += 2;
-        BA.bonus.forEach((on, i) => { if (on) BA.score[i]++; });
-        toast(w === 2 ? '무승부! 둘 다 +1' : `${BA.p[w]} 라운드 승리! +2`);
-        BA.round++;
-        if (BA.round >= BROUNDS) BA.stage = 'end'; else battleDraw();
-        battleRender();
-      }));
-    };
-    $('#baStart').onclick = () => {
-      BA.end = Date.now() + 180000;
-      $('#baStart').textContent = '다 만들었어요! 바로 낭독';
-      $('#baStart').onclick = judge;
-      if (rr) rr.remove();
-      const tick = () => {
-        const left = Math.max(0, BA.end - Date.now());
-        const t = $('#baTimer'); if (!t) return clearInterval(BA.timer);
-        t.textContent = `${Math.floor(left / 60000)}:${String(Math.floor(left / 1000) % 60).padStart(2, '0')}`;
-        t.classList.toggle('hurry', left < 30000);
-        if (!left) { toast('⏰ 시간 끝! 낭독 시작'); judge(); }
-      };
-      tick(); BA.timer = setInterval(tick, 250);
-    };
+    box.innerHTML = `<div id="thCard"><p class="thinking">카드 만드는 중…</p></div>
+      <p class="q-label">어떻게 전할까요?</p>
+      <div class="pick" id="thHow">${['직접 보여 드리기', '이미지로 보내기', '손글씨로 옮겨 쓰기'].map((h) => `<button type="button" class="pk" data-h="${h}">${h}</button>`).join('')}</div>
+      <p class="hint" id="thHowMsg">카드는 전해야 완성이에요. 행사 기간 안에 꼭 전해 보세요!</p>
+      ${aha('thanks')}
+      <div class="row"><button type="button" class="btn" id="thEdit">고쳐 쓰기</button><button type="button" class="btn" id="thNew">다른 사람에게 쓰기</button></div>`;
+    $$('#thHow .pk').forEach((b) => b.addEventListener('click', () => {
+      $$('#thHow .pk').forEach((x) => x.classList.toggle('on', x === b));
+      $('#thHowMsg').textContent = b.dataset.h === '손글씨로 옮겨 쓰기' ? '손글씨는 AI가 대신할 수 없는 선물이에요. 카드 글을 보고 옮겨 써 보세요.' : `좋아요! "${b.dataset.h}"로 전하기로 약속했어요.`;
+      stamp('thanks');
+    }));
+    $('#thEdit').onclick = () => { TH.stage = 'polish'; thanksRender(); };
+    $('#thNew').onclick = () => { Object.assign(TH, { stage: 'write', name: '', m: ['', '', ''], msg: '' }); thanksRender(); };
+    thanksCard().then((img) => { const el = $('#thCard'); if (el) el.innerHTML = imgBlock(img, `${TH.name}께 드리는 감사 카드`, `감사카드-${TH.name}`); });
+  }
+  async function thanksCard() {
+    try {
+      const th = THANKS.themes.find((t) => t.id === TH.theme);
+      await fontsFor(TH.name + TH.msg + TH.from + 'Thank you 고맙습니다' + F.title + F.school);
+      const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H;
+      const g = c.getContext('2d');
+      const grd = g.createLinearGradient(0, 0, 0, H); grd.addColorStop(0, th.bg[0]); grd.addColorStop(1, th.bg[1]);
+      g.fillStyle = grd; g.fillRect(0, 0, W, H);
+      for (let i = 0; i < 70; i++) { g.fillStyle = `rgba(255,255,255,${0.15 + (i % 4) / 8})`; g.beginPath(); g.arc((i * 211) % W, (i * 137) % H, 2 + (i % 3), 0, 7); g.fill(); }
+      g.fillStyle = th.paper; g.beginPath(); g.roundRect(100, 160, W - 200, H - 320, 30); g.fill();
+      g.textAlign = 'center'; g.fillStyle = th.accent; g.font = '400 64px "Black Han Sans"'; g.fillText('THANK YOU', W / 2, 290);
+      g.fillStyle = th.ink; g.font = '700 42px "Noto Sans KR"'; g.fillText(`${TH.name}께`, W / 2, 380);
+      g.font = '500 36px "Noto Sans KR"';
+      const lines = TH.msg.split('\n').flatMap((p) => wrapLines(g, p, W - 320)).slice(0, 13);
+      let y = 470 + Math.max(0, (13 - lines.length) * 18);
+      for (const l of lines) { g.fillText(l, W / 2, y); y += 56; }
+      g.textAlign = 'right'; g.font = '700 34px "Noto Sans KR"'; g.fillText(TH.from, W - 170, H - 230);
+      g.textAlign = 'center'; g.fillStyle = 'rgba(255,255,255,.8)'; g.font = '700 24px "Noto Sans KR"'; g.fillText(`${F.school} · ${F.title}`, W / 2, H - 80);
+      return c.toDataURL('image/png');
+    } catch (e) { return null; }
   }
 
   /* ───────── 소원트리 ───────── */
@@ -686,24 +555,17 @@
   }
 
   /* ───────── 이동 ───────── */
-  const ZONE_IDS = ZONES.map((z) => z.id);
   function route() {
     const r = (location.hash || '#home').slice(1);
-    const known = ['home', 'passport', 'bingo', 'bait', 'taboo', 'golf', 'reader', 'battle', 'tree', 'teacher'];
-    const view = ZONE_IDS.includes(r) ? 'zone' : known.includes(r) ? r : 'home';
+    const known = ['home', 'passport', 'detect', 'pitch', 'thanks', 'tree', 'teacher'];
+    const view = known.includes(r) ? r : 'home';
     $$('.view').forEach((v) => v.classList.toggle('on', v.id === `v-${view}`));
     clearInterval(clockT);
-    if (view !== 'battle') clearInterval(BA.timer);
-    $('#bingoSheet').hidden = true;
     if (view === 'home') renderHome();
-    if (view === 'zone') renderZone(r);
     if (view === 'passport') renderPassport();
-    if (view === 'bingo') bingoRender();
-    if (view === 'bait' && (!BT.items.length || BT.i >= BT.items.length)) baitStart();
-    if (view === 'taboo' && (!TB.card || TB.round >= ROUNDS)) tabooStart();
-    if (view === 'golf' && ((!GF.h && !GF.scores.length) || GF.h >= GOLF.length)) golfStart();
-    if (view === 'reader' && (RD.stage === 'hints' || RD.stage === 'result')) readerStart();
-    if (view === 'battle' && BA.stage !== 'round') battleStart();
+    if (view === 'detect' && (!DT.order.length || DT.i >= DT.order.length)) detectStart();
+    if (view === 'pitch') pitchRender();
+    if (view === 'thanks') thanksRender();
     if (view === 'tree') { renderOrnPickers(); drawTree(false); }
     if (view === 'teacher') renderTeacher();
     refreshChrome();
