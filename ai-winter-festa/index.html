@@ -65,12 +65,14 @@
     <div class="howto">
       <h2>이렇게 참여해요</h2>
       <ol>
-        <li><b>체험하기</b>휴대전화로 마음에 드는 AI 체험을 즐겨요.</li>
+        <li><b>AI 앱 준비</b>내 폰에 있는 AI 앱이면 뭐든 OK! (챗GPT, 제미나이, 뤼튼, 클로바X 등) 게임은 이 사이트에서 하고, AI와의 대화는 내 앱에서 해요.</li>
+        <li><b>체험하기</b>AI를 이기고, 속이고, 조종하는 게임을 골라 즐겨요. 친구와 같이 하면 두 배로 재밌어요.</li>
         <li><b>도장 모으기</b>체험을 끝내면 여권에 도장이 찍혀요. <span id="needText"></span></li>
         <li><b>이용권 받기</b>여권의 '이용권 화면'을 담임 선생님께 보여 주면 WINTER CAFE 이용권을 받아요.</li>
         <li><b>WINTER CAFE</b>행사 마지막 날 간식차에서 이용권을 간식으로 바꿔요.</li>
       </ol>
     </div>
+    <p class="rule-note">AI에게는 <b>실명, 학교 이름, 연락처, 사는 곳</b>을 적지 않아요. AI 앱마다 정해진 이용 나이 기준이 있으니 지켜 주세요.</p>
     <p class="foot">여권과 결과물은 이 휴대전화에만 저장돼요. 이름이나 학번은 받지 않아요. <a href="#teacher">선생님용 안내</a></p>
   </section>
 
@@ -87,115 +89,52 @@
     <div id="passportBody"></div>
   </section>
 
-  <!-- 방탈출 -->
-  <section class="view" id="v-escape">
+  <!-- AI 빙고 -->
+  <section class="view" id="v-bingo">
     <a href="#play" class="back">← AI PLAY</a>
-    <div class="exp-head"><p class="tag play">AI PLAY</p><h2>AI 미니 방탈출</h2><p>경비 로봇 SNOW-7과 대화해서 사라진 별 보관함의 비밀번호를 알아내세요.</p></div>
-    <div class="escape">
-      <div class="clues">
-        <p class="clue-t">찾은 단서 <span id="escTimer">00:00</span></p>
-        <ul id="clueList"></ul>
-      </div>
-      <div class="chat" id="chat" aria-live="polite"></div>
-      <div class="chips" id="chips"></div>
-      <form class="ask" id="askForm">
-        <input id="askInput" maxlength="60" placeholder="SNOW-7에게 질문하기" autocomplete="off">
-        <button class="btn">보내기</button>
-      </form>
-      <form class="lock" id="lockForm">
-        <label for="lockInput">별 보관함 비밀번호</label>
-        <div class="lock-row"><input id="lockInput" inputmode="numeric" maxlength="4" pattern="[0-9]*" placeholder="● ● ● ●"><button class="btn gold">열기</button></div>
-        <p class="lock-msg" id="lockMsg"></p>
-      </form>
+    <div class="exp-head"><p class="tag play">AI PLAY</p><h2>AI 빙고</h2><p>칸을 누르면 미션이 나와요. 내 폰의 AI 앱으로 미션에 성공하면 칸을 채워요. <b>한 줄</b>이면 도장, <b>세 줄</b>이면 빙고 마스터!</p></div>
+    <div class="panel narrow">
+      <p class="bingo-info" id="bingoInfo"></p>
+      <div class="bingo" id="bingoBoard"></div>
+      <p class="hint">친구랑 동시에 시작해서 누가 먼저 한 줄을 만드는지 겨뤄 보세요. 성공한 AI 화면을 친구에게 보여 주면 인증 끝!</p>
+      <button type="button" class="btn wide" id="bingoNew">새 판 받기</button>
     </div>
-    <div id="escapeDone"></div>
+    <div class="sheet" id="bingoSheet" hidden></div>
   </section>
 
-  <!-- 캐릭터 -->
-  <section class="view" id="v-character">
-    <a href="#create" class="back">← AI CREATE</a>
-    <div class="exp-head"><p class="tag create">AI CREATE</p><h2>AI 캐릭터 제작소</h2><p>나를 닮은 겨울 요정을 만들어요. 고르는 것마다 AI에게 보내는 주문서가 바뀌어요.</p></div>
-    <div class="two">
-      <form class="panel" id="charForm">
-        <label>캐릭터 이름 <input name="name" maxlength="10" placeholder="예) 몽실이"></label>
-        <fieldset><legend>성격 (최대 2개)</legend><div class="pick" id="charTraits"></div></fieldset>
-        <fieldset><legend>좋아하는 색</legend><div class="pick" id="charColors"></div></fieldset>
-        <fieldset><legend>겨울 소품</legend><div class="pick" id="charItems"></div></fieldset>
-        <label>요즘 좋아하는 것 <input name="like" maxlength="16" placeholder="예) 붕어빵, 아이돌 노래"></label>
-        <button class="btn gold wide">캐릭터 만들기</button>
-      </form>
-      <div class="panel result">
-        <div class="char-stage" id="charStage"></div>
-        <div class="prompt-box"><p class="pb-t">AI에게 보내는 주문서(프롬프트)</p><p id="charPrompt" class="pb-text"></p><p class="pb-tip">주제 + 특징 + 분위기 + 스타일. 이렇게 나눠서 구체적으로 말할수록 AI가 내가 원하는 그림에 가깝게 그려요.</p></div>
-        <div id="charOut"></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- WRAPPED -->
-  <section class="view" id="v-wrapped">
-    <a href="#me" class="back">← AI ME</a>
-    <div class="exp-head"><p class="tag me">AI ME</p><h2>2026 MY WRAPPED</h2><p>올해의 나를 다섯 가지로 정리하면, AI가 '올해의 칭호'를 붙여 결산 카드로 만들어 줘요.</p></div>
-    <div class="two">
-      <form class="panel" id="wrapForm">
-        <label>닉네임 <input name="nick" maxlength="10" required placeholder="예) 겨울잠 전문가"></label>
-        <label>2026년을 한 단어로 <input name="word" maxlength="8" required placeholder="예) 도전"></label>
-        <label>가장 기억에 남는 순간 <input name="moment" maxlength="24" required placeholder="예) 체육대회 계주 역전"></label>
-        <label>올해 내가 잘한 일 <input name="proud" maxlength="24" required placeholder="예) 아침 운동 3개월"></label>
-        <label>가장 많이 들은 노래 <input name="song" maxlength="24" placeholder="예) 좋아하는 노래 제목"></label>
-        <label>2027년의 나에게 한마디 <input name="note" maxlength="30" placeholder="예) 조금만 더 용기 내 보자"></label>
-        <fieldset><legend>카드 색</legend><div class="pick" id="wrapThemes"></div></fieldset>
-        <button class="btn gold wide">결산 카드 만들기</button>
-      </form>
-      <div class="panel result" id="wrapOut"><p class="empty">왼쪽을 채우면 여기에 카드가 나와요.</p></div>
-    </div>
-  </section>
-
-  <!-- 진짜일까, AI일까? -->
-  <section class="view" id="v-realfake">
+  <!-- AI 낚시왕 -->
+  <section class="view" id="v-bait">
     <a href="#play" class="back">← AI PLAY</a>
-    <div class="exp-head"><p class="tag play">AI PLAY</p><h2>진짜일까, AI일까?</h2><p>시인이 쓴 글일까요, AI가 쓴 글일까요? 8문제를 맞혀 나의 '판별력'을 확인해 보세요.</p></div>
-    <div class="panel narrow rf" id="rfBox"></div>
+    <div class="exp-head"><p class="tag play">AI PLAY</p><h2>AI 낚시왕</h2><p>세상에 <b>없는</b> 속담, 책, 사건을 미끼로 던져요. AI가 진짜인 것처럼 설명하면 낚시 성공! 5번 던져서 몇 마리 낚는지 겨뤄요.</p></div>
+    <div class="panel narrow" id="baitBox"></div>
   </section>
 
-  <!-- AI와 릴레이 시 -->
-  <section class="view" id="v-relay">
+  <!-- 금지어 게임 -->
+  <section class="view" id="v-taboo">
     <a href="#create" class="back">← AI CREATE</a>
-    <div class="exp-head"><p class="tag create">AI CREATE</p><h2>AI와 릴레이 시</h2><p>내가 한 줄, AI가 한 줄. 번갈아 네 줄을 쓰면 우리만의 겨울 시가 완성돼요.</p></div>
-    <div class="two">
-      <div class="panel">
-        <fieldset id="relayThemeBox"><legend>시의 주제</legend><div class="pick" id="relayThemes"></div></fieldset>
-        <div class="poem-sheet" id="relaySheet"></div>
-        <form class="ask" id="relayForm">
-          <input id="relayIn" maxlength="30" autocomplete="off">
-          <button class="btn gold">쓰기</button>
-        </form>
-        <div id="relayTitles"></div>
-      </div>
-      <div class="panel result" id="relayOut"><p class="empty">시가 완성되면 여기에 시 카드가 나와요.</p></div>
-    </div>
+    <div class="exp-head"><p class="tag create">AI CREATE</p><h2>금지어 게임</h2><p>제시어를 금지어 없이 설명해서 <b>내 AI가 맞히게</b> 하세요. 적게 시도할수록, 짧게 설명할수록 점수가 높아요. 3라운드!</p></div>
+    <div class="panel narrow" id="tabooBox"></div>
   </section>
 
-  <!-- 2036 미래 명함 -->
-  <section class="view" id="v-future">
+  <!-- 프롬프트 골프 -->
+  <section class="view" id="v-golf">
+    <a href="#create" class="back">← AI CREATE</a>
+    <div class="exp-head"><p class="tag create">AI CREATE</p><h2>프롬프트 골프</h2><p>AI가 <b>목표와 똑같이</b> 대답하게 만드는 말을 써요. 글자 수가 곧 타수예요. 짧을수록 잘 친 거예요. 5홀!</p></div>
+    <div class="panel narrow" id="golfBox"></div>
+  </section>
+
+  <!-- AI 관상가 검증 -->
+  <section class="view" id="v-reader">
     <a href="#me" class="back">← AI ME</a>
-    <div class="exp-head"><p class="tag me">AI ME</p><h2>2036 미래 명함</h2><p>좋아하는 것과 나의 강점을 고르면 AI가 10년 뒤 직업 세 가지를 추천해요. 그중 하나로 미래 명함을 만들어요.</p></div>
-    <div class="two">
-      <form class="panel" id="futForm">
-        <label>명함에 넣을 이름(닉네임) <input name="nick" maxlength="10" required placeholder="예) 겨울잠 전문가"></label>
-        <fieldset><legend>내가 좋아하는 것 (최대 2개)</legend><div class="pick" id="futLikes"></div></fieldset>
-        <fieldset><legend>나의 강점 (1개)</legend><div class="pick" id="futStrengths"></div></fieldset>
-        <button class="btn gold wide">AI에게 추천받기</button>
-      </form>
-      <div class="panel result" id="futOut"><p class="empty">왼쪽을 고르면 여기에 추천 직업이 나와요.</p></div>
-    </div>
+    <div class="exp-head"><p class="tag me">AI ME</p><h2>AI 관상가 검증</h2><p>AI에게 나에 대한 힌트를 딱 3개만 줘요. AI가 내 MBTI, 장래희망, 별명까지 맞힐 수 있을까요? 내가 직접 채점해요.</p></div>
+    <div class="panel narrow" id="readerBox"></div>
   </section>
 
-  <!-- AI 밸런스 게임 -->
-  <section class="view" id="v-ethics">
+  <!-- 삼행시 배틀 -->
+  <section class="view" id="v-battle">
     <a href="#together" class="back">← AI TOGETHER</a>
-    <div class="exp-head"><p class="tag together">AI TOGETHER</p><h2>AI 밸런스 게임</h2><p>이럴 때 AI, 써도 될까요? 여섯 가지 상황에서 고르면 우리 학교 친구들의 선택과 비교해 볼 수 있어요.</p></div>
-    <div class="panel narrow" id="ethBox"></div>
+    <div class="exp-head"><p class="tag together">AI TOGETHER</p><h2>AI 대리전: 삼행시 배틀</h2><p>두 사람이 각자 자기 AI로 삼행시를 만들어 대결해요. 이 화면은 심판 역할을 해요. 주변 친구들의 박수로 승자를 정해요!</p></div>
+    <div class="panel narrow" id="battleBox"></div>
   </section>
 
   <!-- 소원트리 -->
@@ -229,7 +168,7 @@
         <li>학생이 보여 주는 <b>이용권 화면</b>에서 세 가지를 확인해 주세요.
           <ul><li>시계의 <b>초가 움직이는지</b>(멈춰 있으면 캡처 화면이에요)</li><li><b>오늘의 암호</b>가 위와 같은지</li><li>도장이 <b>2개 이상</b>인지</li></ul></li>
         <li>학급 명렬표에 체크하고 실물 이용권을 한 장 주세요. 한 사람에게 한 장이에요.</li>
-        <li>휴대전화가 없는 학생은 공용 태블릿으로 체험하고 똑같이 확인받으면 돼요.</li>
+        <li>휴대전화가 없는 학생은 공용 태블릿으로 체험하고 똑같이 확인받으면 돼요. AI 앱을 쓸 수 없는 학생은 친구와 짝을 지어 친구의 AI로 함께 하면 돼요.</li>
       </ol>
       <p class="hint" id="cafeNote"></p>
     </div>
@@ -237,6 +176,7 @@
 </main>
 
 <div class="toast" id="toast" role="status"></div>
+<canvas id="fx" aria-hidden="true"></canvas>
 
 <script src="config.js"></script>
 <script src="data.js"></script>

@@ -135,45 +135,6 @@ legend { font-weight: 700; font-size: 15px; margin-bottom: 6px; padding: 0; }
 .pb-text { margin: 0; font-size: 15px; }
 .pb-tip { margin: 8px 0 0; font-size: 13px; color: var(--soft); }
 
-/* 방탈출 */
-.escape { display: grid; gap: 12px; max-width: 720px; }
-.clues { padding: 14px 18px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); }
-.clue-t { margin: 0 0 6px; font-weight: 900; display: flex; justify-content: space-between; }
-.clue-t span { color: var(--gold); font-variant-numeric: tabular-nums; }
-.clues ul { margin: 0; padding-left: 18px; color: var(--soft); font-size: 14px; }
-.clues li.on { color: var(--ink); }
-.chat { height: min(46vh, 380px); overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 16px; background: rgba(0,0,0,.25); border: 1px solid var(--line); }
-.msg { margin: 0; max-width: 86%; padding: 10px 14px; border-radius: 16px; font-size: 15px; }
-.msg.bot { align-self: flex-start; background: #1f3a6e; border-bottom-left-radius: 4px; }
-.msg.bot::before { content: "SNOW-7"; display: block; font-size: 11px; font-weight: 900; color: var(--me); }
-.msg.me { align-self: flex-end; background: var(--gold); color: #2a1a00; border-bottom-right-radius: 4px; }
-.msg.typing { opacity: .7; }
-.chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.chipbtn { min-height: 40px; padding: 8px 14px; border-radius: 999px; border: 1px solid rgba(127,227,201,.5); background: rgba(127,227,201,.1); color: var(--ink); font: 500 14px "Noto Sans KR", sans-serif; cursor: pointer; }
-.chipbtn.ghost { border-style: dashed; background: none; color: var(--soft); }
-.ask { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
-.ask input { margin: 0; }
-.lock { padding: 16px 18px; border-radius: 16px; background: rgba(255,200,87,.1); border: 1px solid rgba(255,200,87,.4); }
-.lock label { margin-bottom: 6px; }
-.lock-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
-.lock-row input { margin: 0; font-size: 24px; letter-spacing: .5em; text-align: center; font-variant-numeric: tabular-nums; }
-.lock-msg { margin: 8px 0 0; color: var(--play); font-weight: 700; font-size: 14px; min-height: 1em; }
-.shake { animation: shake .4s; }
-@keyframes shake { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
-.lesson { margin-top: 14px; max-width: 720px; border-color: rgba(255,200,87,.5); }
-.lesson .big { font: 400 30px "Black Han Sans", sans-serif; margin: 0 0 8px; color: var(--gold); }
-.lesson .big span { font: 700 18px "Noto Sans KR", sans-serif; color: var(--soft); margin-left: 8px; }
-
-/* 캐릭터 */
-.char-stage { background: radial-gradient(circle at 50% 45%, rgba(255,255,255,.14), transparent 65%); border-radius: 16px; }
-.char-svg { display: block; width: min(100%, 300px); margin: 0 auto; }
-.char-card { margin-top: 14px; padding: 16px 18px; border-radius: 16px; background: rgba(255,200,87,.08); border: 1px solid rgba(255,200,87,.35); }
-.cc-kind { margin: 0; color: var(--gold); font-weight: 700; font-size: 14px; }
-.cc-name { margin: 0 0 8px; font: 400 32px "Black Han Sans", sans-serif; }
-dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 14px; margin: 0; }
-dt { color: var(--soft); font-size: 14px; white-space: nowrap; }
-dd { margin: 0; font-size: 15px; }
-
 /* 진짜일까 AI일까 · 밸런스 게임 */
 #rfBox, #ethBox { margin: 0 auto; }
 .rf-step { display: flex; justify-content: space-between; margin: 0 0 10px; color: var(--soft); font-weight: 700; font-size: 14px; }
@@ -206,25 +167,6 @@ dd { margin: 0; font-size: 15px; }
 .bar.mine span { background: rgba(255,200,87,.35); }
 .bar em, .bar b { position: relative; font-style: normal; }
 .bar b { position: absolute; right: 12px; top: 8px; }
-
-/* 릴레이 시 */
-.poem-sheet { margin: 4px 0 14px; padding: 18px 16px; border-radius: 16px; background: #f4ecd8; color: #2a2320; }
-.pl { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 8px; align-items: baseline; margin: 0; padding: 7px 0; border-bottom: 1px dashed rgba(42,35,32,.2); font-size: 17px; min-height: 42px; }
-.pl:last-child { border-bottom: 0; }
-.pl span { font-size: 11px; font-weight: 900; color: #7a6b55; }
-.pl.ai { color: #1f6f8b; } .pl.ai span { color: #1f6f8b; }
-.pl.me { font-weight: 700; }
-.pl.empty { color: #a39783; font-size: 14px; }
-.pl.next { color: #2a2320; }
-.center-pick { justify-content: center; margin: 8px 0 12px; }
-
-/* 미래 명함 */
-.jobs { display: grid; gap: 8px; margin: 8px 0 14px; }
-.job { display: grid; gap: 2px; text-align: left; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); background: rgba(0,0,0,.2); color: var(--ink); font: 15px "Noto Sans KR", sans-serif; cursor: pointer; }
-.job.on { border-color: var(--me); background: rgba(127,227,201,.14); }
-.j-type { font-size: 12px; font-weight: 900; color: var(--me); }
-.j-name { font: 400 21px "Black Han Sans", sans-serif; }
-.j-work { font-size: 13px; color: var(--soft); }
 
 /* AI 도감 */
 .dex { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 10px; }
@@ -304,3 +246,97 @@ dd { margin: 0; font-size: 15px; }
   .chip { justify-self: start; margin-top: 8px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* ───── 게임 공통 ───── */
+#fx { position: fixed; inset: 0; pointer-events: none; z-index: 60; }
+textarea {
+  display: block; width: 100%; margin-top: 6px; font: 16px/1.5 "Noto Sans KR", sans-serif; color: var(--ink); resize: vertical;
+  padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: rgba(0,0,0,.25);
+}
+textarea:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.btn:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
+.btn small { display: block; font-size: 12px; font-weight: 500; opacity: .8; }
+.btn.big { flex-direction: column; }
+.rf-btns.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.linkbtn { display: block; margin: 10px auto 0; padding: 8px; background: none; border: 0; color: var(--soft); font: 500 14px "Noto Sans KR", sans-serif; text-decoration: underline; cursor: pointer; }
+.q-label { margin: 18px 0 8px; font-weight: 900; }
+.bad { color: var(--play) !important; }
+.rule-note { margin: 18px 0 0; padding: 12px 16px; border-radius: 14px; background: rgba(255,200,87,.08); border: 1px solid rgba(255,200,87,.3); font-size: 14px; }
+.pbox { padding: 14px; border-radius: 16px; background: rgba(0,0,0,.28); border: 1px solid var(--line); }
+.pbox-l { margin: 0 0 6px; font-size: 12px; font-weight: 900; color: var(--me); }
+.pbox-t { margin: 0 0 10px; font-size: 16px; user-select: text; -webkit-user-select: text; }
+.finale { text-align: center; padding: 10px 0 4px; animation: pop .5s both; }
+@keyframes pop { from { transform: scale(.7); opacity: 0; } 60% { transform: scale(1.06); } }
+.fin-big { margin: 0; font: 400 76px/1.05 "Black Han Sans", sans-serif; color: var(--gold); }
+.fin-small { margin: 6px 0 0; font: 400 26px/1.35 "Black Han Sans", sans-serif; }
+.fin-small small { display: block; margin-top: 4px; font: 500 14px "Noto Sans KR", sans-serif; color: var(--soft); }
+.aha { margin-top: 18px; padding: 14px 16px; border-radius: 14px; background: rgba(127,227,201,.08); border: 1px dashed rgba(127,227,201,.45); }
+.aha p { margin: 0; font-size: 15px; }
+.aha .aha-t { margin-bottom: 4px; font-weight: 900; font-size: 13px; color: var(--me); }
+.log { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 6px; }
+.log li { display: flex; gap: 10px; padding: 8px 12px; border-radius: 10px; background: rgba(0,0,0,.22); font-size: 14px; }
+.log li span { min-width: 64px; font-weight: 900; color: var(--soft); }
+.log li.c span { color: var(--gold); }
+
+/* 빙고 */
+.bingo-info { display: flex; justify-content: space-between; gap: 8px; margin: 0 0 10px; font-size: 14px; color: var(--soft); }
+.bingo-info b { color: var(--gold); font-size: 18px; }
+.bingo { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+.bc {
+  aspect-ratio: 1; display: flex; align-items: center; justify-content: center; padding: 3px; border-radius: 10px; border: 1px solid var(--line);
+  background: rgba(0,0,0,.25); color: var(--ink); font: 700 12px/1.25 "Noto Sans KR", sans-serif; text-align: center; word-break: keep-all; cursor: pointer;
+}
+.bc.on { background: var(--play); border-color: var(--play); color: #2a0010; }
+.bc.line { background: var(--gold); border-color: var(--gold); color: #2a1a00; animation: pop .4s both; }
+.bc.free { background: rgba(127,227,201,.25); border-color: var(--me); color: var(--ink); cursor: default; }
+.sheet { position: fixed; inset: 0; z-index: 40; display: flex; align-items: flex-end; justify-content: center; background: rgba(5,10,20,.6); padding: 12px; }
+.sheet[hidden] { display: none; }
+.sheet-card { width: min(520px, 100%); padding: 22px 20px 18px; border-radius: 22px; background: #1a2c55; border: 1px solid var(--line); animation: rise .25s both; }
+.sheet-card h3 { margin: 2px 0 6px; font: 400 28px "Black Han Sans", sans-serif; }
+.sheet-card p { margin: 0; }
+.sheet-tag { font-size: 12px; font-weight: 900; color: var(--play); }
+.sheet-fact { font-size: 17px; margin: 8px 0 14px !important; }
+
+/* 낚시왕, 금지어, 골프 */
+.bait-type { display: inline-block; margin: 0 0 10px; padding: 4px 12px; border-radius: 999px; background: rgba(255,107,129,.18); color: var(--play); font-weight: 900; font-size: 14px; }
+.word-card { margin: 0 0 14px; padding: 18px; border-radius: 18px; background: linear-gradient(160deg, #ffe7a8, var(--gold)); color: #2a1a00; text-align: center; animation: pop .4s both; }
+.word-card.golf { background: linear-gradient(160deg, #c8f5e8, var(--me)); color: #06302a; }
+.word-card.battle { background: linear-gradient(160deg, #e2dcff, var(--together)); color: #14082e; }
+.wc-l { margin: 0; font-size: 12px; font-weight: 900; opacity: .7; }
+.wc-w { margin: 2px 0 6px; font: 400 48px/1.1 "Black Han Sans", sans-serif; }
+.wc-goal { margin: 4px 0 2px; font: 700 18px/1.45 "Noto Sans KR", sans-serif; text-wrap: balance; }
+.wc-no { margin: 6px 0 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.wc-no span { padding: 3px 10px; border-radius: 999px; background: rgba(0,0,0,.12); font-weight: 700; font-size: 14px; }
+.warn { min-height: 1.4em; margin: -6px 0 8px; font-size: 14px; color: var(--soft); }
+.strokes { min-height: 1.4em; margin: -6px 0 8px; font-size: 15px; }
+.strokes b { color: var(--gold); }
+.card-t { width: 100%; margin-top: 16px; border-collapse: collapse; font-size: 14px; text-align: center; font-variant-numeric: tabular-nums; }
+.card-t th, .card-t td { padding: 6px 2px; border-bottom: 1px solid var(--line); }
+.card-t th { color: var(--soft); font-weight: 700; }
+.card-t td:first-child { color: var(--soft); }
+.card-t .under { color: var(--me); font-weight: 900; }
+.card-t .over { color: var(--play); }
+
+/* 관상가 */
+.hint-in { margin-top: 8px; }
+.mark-row { display: grid; gap: 6px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.mark-row > span { font-weight: 700; }
+.mark-row .pk { flex: 1; justify-content: center; padding: 6px 8px; min-height: 38px; font-size: 14px; }
+.cmp { margin: 14px 0 0; padding: 12px 14px; border-radius: 12px; background: rgba(0,0,0,.22); text-align: center; }
+.cmp b { color: var(--gold); }
+#rdCard { margin-top: 14px; }
+
+/* 배틀 */
+.vs-names { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; align-items: center; }
+.vs-names input { margin: 0; text-align: center; }
+.vs-names b { font: 400 26px "Black Han Sans", sans-serif; color: var(--together); }
+.rules-ol { margin: 16px 0; padding-left: 20px; font-size: 15px; }
+.rules-ol li { margin-bottom: 6px; }
+.rule-card { padding: 14px 16px; border-radius: 16px; border: 2px dashed var(--together); text-align: center; animation: pop .45s .1s both; }
+.rule-card p { margin: 0; }
+.rc-l { font-size: 12px; font-weight: 900; color: var(--together); }
+.rc-t { font: 400 26px "Black Han Sans", sans-serif; margin: 2px 0 !important; }
+.timer { margin: 14px 0 6px; text-align: center; font: 400 56px "Black Han Sans", sans-serif; font-variant-numeric: tabular-nums; }
+.timer.hurry { color: var(--play); animation: blink 1s infinite; }
+.bonus-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.bonus-row .pk { flex: 1; justify-content: center; font-size: 14px; }
