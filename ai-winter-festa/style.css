@@ -503,3 +503,38 @@ input, textarea, .pk, .fix { background: #fff; border: 2px solid #9fb0c9; }
   .howto li { display: grid; grid-template-columns: 34px minmax(0, 1fr); column-gap: 10px; padding-bottom: 10px; }
   .howto li::before { grid-row: 1 / span 2; margin: 0; }
 }
+
+/* ═════════ 화면 크기에 맞춰 커지기(2026-12-07, "PC에서 보면 작다") ═════════
+   휴대폰은 그대로. 넓은 화면은 본문 폭을 넓히고, 글씨·단추·지도를 함께 키운다(zoom 단계).
+   --zm: 지금 키운 배율. 화면 높이(vh)로 크기를 정하는 곳은 이 값으로 나눠 화면 밖으로 넘치지 않게 한다. */
+:root { --zm: 1; }
+@media (min-width: 1200px) { :root { --zm: 1.12; } }
+@media (min-width: 1500px) { :root { --zm: 1.25; } }
+@media (min-width: 1800px) { :root { --zm: 1.38; } }
+@media (min-width: 2300px) { :root { --zm: 1.6; } }
+@media (min-width: 1200px) {
+  .top, main { zoom: var(--zm); }
+  main { max-width: 1180px; }
+  .top { padding-left: max(2vw, 16px); padding-right: max(2vw, 16px); }
+}
+@media (min-width: 900px) {
+  /* 지도는 화면 높이 안에 다 들어오게(지도 그림 2:3) */
+  #v-home > .map { width: min(100%, calc((100vh / var(--zm) - 110px) * 2 / 3)); justify-self: end; }
+  #v-home.on { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); }
+  .panel.narrow { max-width: 680px; }
+  #stFrame { height: min(calc(78vh / var(--zm)), 760px); }
+  #treeSvg { max-height: calc(68vh / var(--zm)); }
+}
+/* 크게 보기 창은 키우지 않고 화면을 그대로 덮는다 */
+body.noscroll main { zoom: 1; }
+/* 지도 안 글씨는 지도 폭에 맞춰(cqw) */
+.map { container-type: inline-size; }
+.map-title h1 { font-size: min(15cqw, 84px); }
+.pill { font-size: min(3.8cqw, 16px); }
+.pin { font-size: clamp(11px, 3.6cqw, 17px); padding: .35em .7em .35em .4em; }
+.pin b { width: 1.5em; height: 1.5em; font-size: .9em; }
+@media (min-width: 900px) {
+  #v-home.on { grid-template-columns: auto minmax(0, 1fr); }
+  #v-home > .map { width: min(calc((100vh / var(--zm) - 110px) * 2 / 3), calc(50vw / var(--zm) - 40px)); justify-self: start; }
+  .map-title h1 { font-size: min(15cqw, 84px); }
+}
