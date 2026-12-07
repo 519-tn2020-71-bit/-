@@ -398,22 +398,56 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
     } catch (e) { return null; }
   }
 
-  /* ───────── 기출 자기주도 앱 체험판 (바깥 앱 연결) ───────── */
+  /* ───────── 기출 자기주도 앱 체험판 (사이트 안의 창으로) ─────────
+     체험판이 창 안에서 한 일을 알려 오면(postMessage) 체크와 도장을 저절로 한다. 기록 내용은 오지 않는다. */
+  const STUDY_ITEMS = ['기출 문제를 한 세트 풀어 봤다', '틀린 문제를 힌트로 다시 풀어 봤다', '모아 보기에서 내가 약한 유형을 확인했다'];
+  const studyDid = () => (S.studyDid = S.studyDid || []);
+  function paintStudy() {
+    const did = studyDid(), el = $('#stChk');
+    if (!el) return;
+    el.innerHTML = STUDY_ITEMS.map((c, i) => `<button type="button" class="pk ${did.includes(i) ? 'on' : ''}" data-i="${i}">${did.includes(i) ? '☑' : '☐'} ${c}</button>`).join('');
+    if (S.stamps.study && !$('#stAha')) $('#stEnd').innerHTML = `<div id="stAha">${aha('study')}</div>`;
+  }
+  function markStudy(i) {
+    const did = studyDid();
+    if (!did.includes(i)) { did.push(i); save(); }
+    stamp('study');
+    paintStudy();
+  }
+  function studyBig(on) {
+    const w = $('#stWrap');
+    if (!w) return;
+    w.classList.toggle('big', on);
+    document.body.classList.toggle('noscroll', on);
+    $('#stBig').textContent = on ? '작게 보기' : '크게 보기';
+  }
   function studyRender() {
     const box = $('#studyBox');
-    const done = S.stamps.study;
+    if ($('#stFrame')) { paintStudy(); return; }   // 창을 다시 만들면 체험판이 처음부터 다시 열리므로 그대로 둔다
     box.innerHTML = `<ol class="rules-ol">
-        <li>아래 버튼으로 <b>기출 자기주도 앱 체험판</b>을 열어요.</li>
-        <li>문제를 풀고, 틀린 문제는 AI의 힌트로 <b>스스로</b> 다시 풀어 봐요. 정답부터 물어보지 않기!</li>
-        <li>이 화면으로 돌아와 오늘 해 본 것을 체크하면 도장이 찍혀요.</li>
+        <li>아래 창에서 <b>체험 시작</b>을 누르고 기출 문제를 풀어요. 화면이 좁으면 <b>크게 보기</b>를 눌러요.</li>
+        <li>틀린 문제는 AI 힌트로 <b>스스로</b> 다시 풀어 봐요. 정답부터 물어보지 않기!</li>
+        <li>한 세트를 채점하면 도장이 저절로 찍혀요.</li>
       </ol>
-      ${F.studyUrl ? `<a class="btn gold wide" href="${esc(F.studyUrl)}" target="_blank" rel="noopener">기출 자기주도 앱 체험판 열기</a>` : '<p class="warn bad">체험판 주소가 아직 설정되지 않았어요. 선생님께 알려 주세요.</p>'}
+      ${F.studyUrl ? `<div class="frame-wrap" id="stWrap"><div class="frame-bar"><span>기출 자기주도 앱 체험판</span><button type="button" class="btn" id="stBig">크게 보기</button></div>
+        <iframe id="stFrame" src="${esc(F.studyUrl)}" title="기출 자기주도 앱 체험판"></iframe></div>
+        <a class="linkbtn" href="${esc(F.studyUrl)}" target="_blank" rel="noopener">창이 안 보이면 새 탭에서 열기</a>` : '<p class="warn bad">체험판 주소가 아직 설정되지 않았어요. 선생님께 알려 주세요.</p>'}
       <p class="q-label">오늘 해 본 것</p>
-      <div class="pick col" id="stChk">${['기출 문제를 한 세트 풀어 봤다', '틀린 문제를 힌트로 다시 풀어 봤다', '모아 보기에서 내가 약한 유형을 확인했다'].map((c) => `<button type="button" class="pk ${done ? 'on' : ''}" data-c="${c}">${done ? '☑' : '☐'} ${c}</button>`).join('')}</div>
-      <p class="hint">하나라도 해 봤다면 눌러 주세요.</p>
-      ${done ? aha('study') : ''}`;
-    $('#stChk').onclick = (e) => { if (e.target.closest('.pk')) { stamp('study'); studyRender(); } };
+      <div class="pick col" id="stChk"></div>
+      <p class="hint">창 안에서 하면 저절로 체크돼요. 새 탭에서 했다면 직접 눌러 주세요.</p>
+      <div id="stEnd"></div>`;
+    paintStudy();
+    $('#stChk').onclick = (e) => { const b = e.target.closest('.pk'); if (b) markStudy(Number(b.dataset.i)); };
+    if ($('#stBig')) $('#stBig').onclick = () => studyBig(!$('#stWrap').classList.contains('big'));
   }
+  window.addEventListener('message', (e) => {
+    if (!F.studyUrl) return;
+    let origin; try { origin = new URL(F.studyUrl).origin; } catch (err) { return; }
+    if (e.origin !== origin || !e.data || e.data.from !== 'gichul-demo') return;
+    const i = { graded: 0, 'retry-right': 1, collect: 2 }[e.data.ev];
+    if (i != null) markStudy(i);
+  });
+  window.addEventListener('hashchange', () => studyBig(false));
 
   /* ───────── 감사 엽서 (마음을 그리는 AI 공방으로 연결) ───────── */
   function thanksRender() {

@@ -378,3 +378,15 @@ textarea:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 .role img { flex: none; width: 52px; height: 52px; border-radius: 50%; background: #fffaf0; object-fit: cover; }
 .role-n { margin: 0 0 4px; } .role-n small { color: var(--soft); font-size: 13px; margin-left: 4px; }
 .role ul { margin: 0; padding-left: 18px; font-size: 14px; } .role li { margin: 2px 0; }
+
+/* 기출 체험판 창 */
+.frame-wrap { border-radius: 16px; overflow: hidden; border: 1px solid var(--line); background: #efefec; }
+.frame-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 6px 6px 14px; background: var(--bg2); font-size: 13px; font-weight: 700; }
+.frame-bar .btn { min-height: 38px; padding: 6px 14px; font-size: 14px; }
+#stFrame { display: block; width: 100%; height: min(72vh, 680px); border: 0; background: #efefec; }
+.frame-wrap.big { position: fixed; inset: 0; z-index: 50; border-radius: 0; border: 0; display: flex; flex-direction: column; }
+.frame-wrap.big #stFrame { flex: 1; height: auto; }
+body.noscroll { overflow: hidden; }
+/* 크게 보기: 화면 전환 움직임(transform)과 머리줄 겹침 때문에 창이 화면을 다 덮지 못하는 것을 막는다(알림은 그 위에 보이게 20 아래) */
+body.noscroll main { z-index: 15; }
+body.noscroll .view.on { animation: none; transform: none; }
