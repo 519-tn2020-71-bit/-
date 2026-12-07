@@ -257,13 +257,8 @@
       $('#apNext').onclick = () => { go('done'); confetti(90); };
       return;
     }
-    const full = `[웹앱 제안] ${P.name}\n문제: ${P.problem}\n쓰는 사람: ${lbl(PITCH.users, P.users)} · 종류: ${lbl(PITCH.types, P.type)}\n기능: ${P.f.filter(Boolean).join(' / ')}\n첫 화면: ${P.first}\n직접 만들어 봄: ${P.built.length ? '예' : '아니요'}`;
     box.innerHTML = `<div id="apCard"><p class="thinking">설계 카드 만드는 중…</p></div>
-      ${F.pitchUrl ? `<p class="q-label">학생회에 제안하기</p>
-        <button type="button" class="btn wide" data-copy="${esc(full)}" data-msg="복사 완료! 제출 양식에 붙여 넣으세요">설계 내용 복사</button>
-        <a class="btn gold wide" href="${esc(F.pitchUrl)}" target="_blank" rel="noopener">제출 양식 열기</a>`
-      : `<p class="hint">카드 이미지를 저장해서 학생회 제안함이나 담당 선생님께 전해 주세요.</p>
-        <button type="button" class="btn wide" data-copy="${esc(full)}" data-msg="설계 내용을 복사했어요">설계 내용 글로 복사</button>`}
+      <p class="hint">카드 이미지를 저장해서 친구들과 나눠 보세요. 만든 앱 화면을 함께 보여 주면 더 좋아요.</p>
       ${F.appDesignUrl ? `<a class="btn wide" href="${esc(F.appDesignUrl)}" target="_blank" rel="noopener">더 제대로 만들어 보고 싶다면: 웹앱 설계 도우미</a>` : ''}
       ${aha('pitch')}
       <div class="row"><button type="button" class="btn" id="apEdit">고쳐 쓰기</button><button type="button" class="btn" id="apNew">새 앱 설계하기</button></div>`;
