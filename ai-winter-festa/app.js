@@ -100,7 +100,7 @@
       const got = S.stamps[x.id];
       return `<a class="pin ${got ? 'got' : ''}" href="#${x.id}" style="left:${x.pin.x}%;top:${x.pin.y}%;--d:${i * 0.3}s;--z:${x.color}">
         <b>${got ? '✓' : i + 1}</b>${esc(x.pin.label)}</a>`;
-    }).join('') + `<a class="pin cafe ${ready() ? 'got' : ''}" href="#passport" style="left:80%;top:62%;--d:1.2s"><b>☕</b>WINTER CAFE</a>`;
+    }).join('') + `<a class="pin cafe ${ready() ? 'got' : ''}" href="#passport" style="left:84%;top:46%;--d:1.2s"><b>☕</b>WINTER CAFE</a>`;
     /* 지도 아래 부스 목록(지도가 작게 보일 때, 화면 읽기 프로그램용) */
     $('#expGrid').innerHTML = EXPERIENCES.map((x, i) => {
       const got = S.stamps[x.id];
