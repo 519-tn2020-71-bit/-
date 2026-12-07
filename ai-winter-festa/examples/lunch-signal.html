@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>급식 줄 신호등 (예시 앱)</title>
+<!-- AI WINTER FESTA '우리 학교를 바꾸는 웹앱' 예시: 설계서의 "첫 화면 한가운데에 지금 줄 상태 신호등"을 따른 첫 판.
+     기록은 이 휴대폰(localStorage)에만. 예시 데이터로 바로 눌러 볼 수 있다. -->
+<style>
+  :root { --go: #1f9d55; --mid: #f2b705; --stop: #e03131; --ink: #1d2433; --bg: #f6f7f9; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; background: var(--bg); color: var(--ink); }
+  header { padding: 16px 20px 6px; }
+  h1 { margin: 0; font-size: 22px; }
+  header p { margin: 4px 0 0; color: #5b6475; font-size: 14px; }
+  .light { margin: 14px 20px; background: #222833; border-radius: 28px; padding: 18px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .lamp { width: 92px; height: 92px; border-radius: 50%; background: #3a4150; opacity: .35; transition: .3s; }
+  .lamp.on { opacity: 1; box-shadow: 0 0 28px currentColor; }
+  .g { color: var(--go); background: var(--go); } .y { color: var(--mid); background: var(--mid); } .r { color: var(--stop); background: var(--stop); }
+  .state { text-align: center; margin: 4px 20px 0; }
+  .state b { display: block; font-size: 52px; line-height: 1.1; }
+  .state span { color: #5b6475; font-size: 15px; }
+  .btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 18px 20px 8px; }
+  .btns button { min-height: 64px; border: 0; border-radius: 16px; font-size: 17px; font-weight: 800; color: #fff; cursor: pointer; }
+  .btns .bg { background: var(--go); } .btns .by { background: var(--mid); color: #1d2433; } .btns .br { background: var(--stop); }
+  .hint { margin: 0 20px; color: #5b6475; font-size: 13px; text-align: center; }
+  ul { list-style: none; margin: 18px 20px 30px; padding: 0; }
+  li { display: flex; justify-content: space-between; padding: 10px 14px; background: #fff; border-radius: 12px; margin-bottom: 6px; font-size: 15px; }
+  .tag { font-weight: 800; }
+  .note { margin: 0 20px 24px; padding: 12px 14px; border-radius: 12px; background: #fff7d6; font-size: 13px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>급식 줄 신호등</h1>
+  <p>지금 급식실 줄이 얼마나 긴지 한눈에 보고, 본 사람이 알려 줘요.</p>
+</header>
+
+<div class="light" aria-hidden="true"><div class="lamp r" id="lr"></div><div class="lamp y" id="ly"></div><div class="lamp g" id="lg"></div></div>
+<div class="state"><b id="stateTxt">여유</b><span id="stateWhen"></span></div>
+
+<div class="btns">
+  <button class="bg" data-s="g">여유</button>
+  <button class="by" data-s="y">보통</button>
+  <button class="br" data-s="r">붐빔</button>
+</div>
+<p class="hint">급식실 앞에서 본 줄 상태를 눌러 알려 주세요.</p>
+
+<ul id="log"></ul>
+<p class="note">예시 앱이에요. 진짜로 반 친구들과 함께 쓰려면 기록을 한곳에 모으는 서버가 필요해요. 지금은 이 휴대폰에만 남아요.</p>
+
+<script>
+  const NAME = { g: '여유', y: '보통', r: '붐빔' };
+  const KEY = 'lunch-signal';
+  let log = JSON.parse(localStorage.getItem(KEY) || 'null') || [
+    { s: 'g', t: Date.now() - 25 * 60e3 }, { s: 'y', t: Date.now() - 12 * 60e3 }, { s: 'r', t: Date.now() - 4 * 60e3 },
+  ];
+  const hm = (t) => new Date(t).toTimeString().slice(0, 5);
+  function draw() {
+    const last = log[log.length - 1];
+    for (const k of ['g', 'y', 'r']) document.getElementById('l' + k).classList.toggle('on', last && last.s === k);
+    document.getElementById('stateTxt').textContent = last ? NAME[last.s] : '아직 몰라요';
+    document.getElementById('stateTxt').style.color = last ? `var(--${{ g: 'go', y: 'mid', r: 'stop' }[last.s]})` : '';
+    document.getElementById('stateWhen').textContent = last ? `${Math.max(0, Math.round((Date.now() - last.t) / 60e3))}분 전에 알려 줬어요` : '';
+    document.getElementById('log').innerHTML = log.slice(-6).reverse().map((x) => `<li><span>${hm(x.t)}</span><span class="tag">${NAME[x.s]}</span></li>`).join('');
+  }
+  document.querySelector('.btns').onclick = (e) => {
+    const s = e.target.dataset.s; if (!s) return;
+    log.push({ s, t: Date.now() }); log = log.slice(-30);
+    localStorage.setItem(KEY, JSON.stringify(log)); draw();
+  };
+  draw(); setInterval(draw, 30e3);
+</script>
+</body>
+</html>

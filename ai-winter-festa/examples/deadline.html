@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>수행평가 마감 알리미 (예시 앱)</title>
+<!-- AI WINTER FESTA '우리 학교를 바꾸는 웹앱' 예시: 설계서의 "첫 화면에 마감이 가까운 순서 목록 + D-day"를 따른 첫 판.
+     기록은 이 휴대폰(localStorage)에만. 예시 데이터로 바로 눌러 볼 수 있다. -->
+<style>
+  :root { --main: #3b5bdb; --hot: #e03131; --ink: #1d2433; --bg: #f5f6fa; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; background: var(--bg); color: var(--ink); }
+  header { padding: 16px 20px 4px; }
+  h1 { margin: 0; font-size: 22px; }
+  header p { margin: 4px 0 0; color: #5b6475; font-size: 14px; }
+  .next { margin: 14px 20px; padding: 18px; border-radius: 20px; background: var(--main); color: #fff; }
+  .next small { opacity: .85; font-size: 14px; }
+  .next b { display: block; font-size: 56px; line-height: 1.05; margin: 4px 0; }
+  .next span { font-size: 18px; font-weight: 700; }
+  .next.hot { background: var(--hot); }
+  ul { list-style: none; margin: 0 20px; padding: 0; }
+  li { display: grid; grid-template-columns: 64px 1fr auto; gap: 10px; align-items: center; padding: 12px 14px; background: #fff; border-radius: 14px; margin-bottom: 8px; }
+  .d { font-size: 22px; font-weight: 900; color: var(--main); }
+  .d.hot { color: var(--hot); }
+  li p { margin: 0; font-weight: 700; } li small { color: #5b6475; }
+  li button { border: 0; background: #edf0f7; border-radius: 10px; padding: 10px 12px; font-weight: 700; cursor: pointer; }
+  li.done { opacity: .45; } li.done p { text-decoration: line-through; }
+  form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 16px 20px; }
+  form input { min-width: 0; width: 100%; min-height: 48px; padding: 0 12px; border: 1px solid #ccd2e0; border-radius: 12px; font-size: 16px; }
+  form input[name=t] { grid-column: 1 / -1; }
+  form button { grid-column: 1 / -1; min-height: 56px; border: 0; border-radius: 14px; background: var(--main); color: #fff; font-size: 17px; font-weight: 800; }
+  .note { margin: 0 20px 24px; padding: 12px 14px; border-radius: 12px; background: #fff7d6; font-size: 13px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>수행평가 마감 알리미</h1>
+  <p>과목마다 다른 마감을 가까운 순서로 모아 봐요.</p>
+</header>
+<div class="next" id="next"></div>
+<ul id="list"></ul>
+<form id="add">
+  <input name="t" placeholder="무엇을 내나요? 예) 국어 독서 감상문" required maxlength="30">
+  <input name="s" placeholder="과목" maxlength="8">
+  <input name="d" type="date" required>
+  <button>마감 더하기</button>
+</form>
+<p class="note">예시 앱이에요. 기록은 이 휴대폰에만 남아요.</p>
+<script>
+  const KEY = 'deadline-list';
+  const day = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+  let items = JSON.parse(localStorage.getItem(KEY) || 'null') || [
+    { t: '국어 독서 감상문', s: '국어', d: day(2) }, { t: '과학 실험 보고서', s: '과학', d: day(5) }, { t: '영어 말하기 영상', s: '영어', d: day(9) },
+  ];
+  const dd = (d) => Math.round((new Date(d + 'T00:00') - new Date(new Date().toDateString())) / 864e5);
+  const lab = (n) => (n === 0 ? 'D-day' : n > 0 ? `D-${n}` : `D+${-n}`);
+  function draw() {
+    items.sort((a, b) => (a.done - b.done) || a.d.localeCompare(b.d));
+    localStorage.setItem(KEY, JSON.stringify(items));
+    const first = items.find((x) => !x.done);
+    const nx = document.getElementById('next');
+    nx.className = 'next' + (first && dd(first.d) <= 2 ? ' hot' : '');
+    nx.innerHTML = first ? `<small>가장 가까운 마감</small><b>${lab(dd(first.d))}</b><span>${first.t}</span>` : '<small>남은 마감이 없어요</small><b>OK</b>';
+    document.getElementById('list').innerHTML = items.map((x, i) => `<li class="${x.done ? 'done' : ''}"><span class="d ${dd(x.d) <= 2 ? 'hot' : ''}">${lab(dd(x.d))}</span><div><p>${x.t}</p><small>${x.s || ''} · ${x.d.slice(5).replace('-', '. ')}.</small></div><button data-i="${i}">${x.done ? '되돌리기' : '냈어요'}</button></li>`).join('');
+  }
+  document.getElementById('list').onclick = (e) => { const i = e.target.dataset.i; if (i == null) return; items[i].done = !items[i].done; draw(); };
+  document.getElementById('add').onsubmit = (e) => { e.preventDefault(); const f = e.target; items.push({ t: f.t.value.trim(), s: f.s.value.trim(), d: f.d.value }); f.reset(); draw(); };
+  draw();
+</script>
+</body>
+</html>

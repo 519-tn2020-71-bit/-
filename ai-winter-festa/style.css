@@ -542,6 +542,10 @@ body.noscroll main { zoom: 1; }
 #thFrame { display: block; width: 100%; height: min(72vh, 680px); border: 0; background: #faf8f5; }
 @media (min-width: 900px) { #thFrame { height: min(calc(78vh / var(--zm)), 760px); } }
 .frame-wrap.big #thFrame { flex: 1; height: auto; }
+/* 종이에서 튀어나와: 게임 창(같은 모양, 게임이라 조금 더 높게) */
+#ppFrame { display: block; width: 100%; height: min(78vh, 720px); border: 0; background: #fbf8ef; }
+@media (min-width: 900px) { #ppFrame { height: min(calc(80vh / var(--zm)), 760px); } }
+.frame-wrap.big #ppFrame { flex: 1; height: auto; }
 
 /* 입장 화면: 학번(2026-12-07) */
 .gate { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 20px; overflow-y: auto;
@@ -554,3 +558,44 @@ body.gated { overflow: hidden; }
 .gate-card input { font-size: 26px; font-weight: 900; letter-spacing: .3em; text-align: center; border: 2.5px solid var(--line); }
 .gate-err { margin: 8px 0 0; min-height: 1.2em; color: var(--play); font-weight: 700; font-size: 14px; }
 @media (min-width: 1200px) { .gate-card { zoom: var(--zm); } }
+
+/* ═════════ 쿠폰함(2026-12-07): WINTER CAFE 쿠폰 모양 ═════════ */
+.coupon { position: relative; max-width: 680px; background: #fffaf0; border: 3px solid var(--line); border-radius: 18px; box-shadow: 0 5px 0 var(--line); overflow: hidden; }
+.cp-main { padding: 18px 18px 14px; background:
+  radial-gradient(circle at 100% 0, rgba(230,57,70,.12) 0 60px, transparent 61px),
+  repeating-linear-gradient(-45deg, transparent 0 14px, rgba(20,33,61,.03) 14px 15px); }
+.cp-top { display: flex; justify-content: space-between; margin: 0; font-size: 12px; font-weight: 900; letter-spacing: .06em; color: var(--soft); }
+.cp-title { margin: 6px 0 6px; font: 400 clamp(34px, 10vw, 46px)/1 "Black Han Sans", sans-serif; color: var(--play); }
+.cp-rule { margin: 0 0 14px; font-size: 15px; }
+.cp-rule b { color: var(--ink); background: linear-gradient(transparent 60%, #ffe08a 60%); }
+.cp-slots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.cp-slot { display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; text-align: center; }
+.cp-ink { display: grid; place-items: center; width: 100%; aspect-ratio: 1; max-width: 76px; border-radius: 50%; border: 2.5px dashed #9fb0c9; background: #fff; font: 400 clamp(13px, 3.6vw, 17px)/1.1 "Black Han Sans", sans-serif; }
+.cp-slot.on .cp-ink { border: 3px double #fff; outline: 3px solid var(--z); background: var(--z); color: #fff; transform: rotate(-10deg); box-shadow: 0 3px 0 rgba(20,33,61,.35); }
+.cp-name { font-size: 11.5px; font-weight: 700; color: var(--soft); line-height: 1.3; }
+.cp-slot.on .cp-name { color: var(--ink); }
+.cp-count { margin: 12px 0 0; font-weight: 900; font-size: 14px; }
+.cp-stub { position: relative; padding: 16px 18px 18px; text-align: center; border-top: 3px dashed var(--line); background: #fff; }
+.cp-stub::before, .cp-stub::after { content: ""; position: absolute; top: -16px; width: 28px; height: 28px; border-radius: 50%; background: #e3f3ff; border: 3px solid var(--line); }
+.cp-stub::before { left: -17px; } .cp-stub::after { right: -17px; }
+.coupon.ready .cp-stub { background: var(--gold); }
+.cp-use { display: inline-block; margin: 0 0 6px; padding: 2px 14px; border: 3px solid var(--play); color: var(--play); border-radius: 8px; font: 400 26px "Black Han Sans", sans-serif; transform: rotate(-4deg); background: #fff; }
+.cp-lock { margin: 0 0 4px; font: 400 24px "Black Han Sans", sans-serif; color: #9fb0c9; letter-spacing: .1em; }
+.cp-stub .t-nick { margin: 4px 0 0; font-weight: 900; }
+.cp-stub .t-clock { margin: 8px auto; font: 900 clamp(22px, 6vw, 28px) "Noto Sans KR", sans-serif; font-variant-numeric: tabular-nums; background: var(--ink); color: var(--gold); border-radius: 12px; padding: 4px 12px; display: inline-block; }
+.cp-stub .t-word { margin: 0; }
+.cp-stub .t-help { margin: 8px 0 0; font-size: 14px; color: var(--ink); }
+@media (min-width: 640px) {
+  .coupon { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); }
+  .cp-stub { border-top: 0; border-left: 3px dashed var(--line); display: flex; flex-direction: column; justify-content: center; }
+  .cp-stub::before { top: -17px; left: -16px; } .cp-stub::after { top: auto; bottom: -17px; right: auto; left: -16px; }
+}
+/* 첫 화면 쿠폰함 카드도 쿠폰처럼 */
+.pass-card { background: #fffaf0; border-style: solid; position: relative; }
+.pc-title { color: var(--play); }
+/* 웹앱 예시 앱 링크 */
+.ex-apps { display: grid; gap: 8px; margin-bottom: 8px; }
+.ex-app { display: grid; gap: 2px; padding: 12px 14px; border: 2.5px solid var(--line); border-radius: 14px; background: #fff; box-shadow: 0 3px 0 var(--line); text-decoration: none; }
+.ex-app b { font-size: 16px; } .ex-app span { font-size: 13px; color: var(--soft); } .ex-app em { font-style: normal; font-weight: 900; color: var(--play); font-size: 14px; }
+@media (min-width: 640px) { .ex-apps { grid-template-columns: 1fr 1fr; } }
+.pbox-t { max-height: 46vh; overflow-y: auto; }

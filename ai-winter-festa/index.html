@@ -8,21 +8,21 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
 <canvas id="snow" aria-hidden="true"></canvas>
 
 <header class="top">
   <a href="#home" class="logo">AI WINTER FESTA</a>
-  <a href="#passport" class="pass-chip" id="passChip">여권 0/2</a>
+  <a href="#passport" class="pass-chip" id="passChip">쿠폰 0/2</a>
 </header>
 
 <main id="app">
   <!-- 홈 -->
   <section class="view" id="v-home">
     <div class="map" id="map">
-      <img src="img/map.jpg" width="1024" height="1536" alt="눈 덮인 우리 학교 축제장 지도: 가운데 소원트리, 왼쪽 위 웹앱 부스, 오른쪽 위 공부 부스, 왼쪽 아래 엽서 공방, 오른쪽 아래 간식차">
+      <img src="img/map.jpg?v=2" width="1024" height="1536" alt="눈 덮인 우리 학교 축제장 지도: 가운데 소원트리, 왼쪽 위 웹앱 부스, 오른쪽 위 공부 부스, 왼쪽 아래 엽서 공방, 오른쪽 아래 츄러스 간식차, 아래 계단">
       <div class="map-title">
         <p class="pill" id="schoolName"></p>
         <h1>AI 윈터 페스타</h1>
@@ -37,7 +37,7 @@
 
     <a class="pass-card" href="#passport" id="homePass">
       <div>
-        <p class="pc-title">나의 페스타 여권</p>
+        <p class="pc-title">나의 쿠폰함</p>
         <p class="pc-sub" id="homePassSub"></p>
       </div>
       <div class="pc-stamps" id="homeStamps"></div>
@@ -50,16 +50,16 @@
       <ol>
         <li><b>AI 앱 준비</b>내 폰에 있는 AI 앱이면 뭐든 OK! (챗GPT, 제미나이, 뤼튼, 클로바X 등) 이 사이트가 AI에게 보낼 말을 만들어 주면, 복사해서 내 앱에 붙여 넣어요.</li>
         <li><b>체험하기</b>학교를 바꾸는 웹앱을 설계하고, 공부 앱을 써 보고, 고마운 사람에게 엽서를 전해요.</li>
-        <li><b>도장 모으기</b>체험을 끝내면 여권에 도장이 찍혀요. <span id="needText"></span></li>
-        <li><b>이용권 받기</b>여권의 '이용권 화면'을 <span class="desk"></span>께 보여 주면 WINTER CAFE 이용권을 받아요.</li>
-        <li><b>WINTER CAFE</b>행사 마지막 날 간식차에서 이용권을 간식으로 바꿔요.</li>
+        <li><b>도장 모으기</b>체험을 끝내면 WINTER CAFE 쿠폰에 도장이 찍혀요. <span id="needText"></span></li>
+        <li><b>쿠폰 받기</b>쿠폰함의 '사용 가능' 쿠폰을 <span class="desk"></span>께 보여 주면 실물 쿠폰을 받아요.</li>
+        <li><b>WINTER CAFE</b>간식차에서 쿠폰을 츄러스 등 간식으로 바꿔요.</li>
       </ol>
     </div>
     <p class="rule-note">AI에게는 <b>실명, 학교 이름, 연락처, 사는 곳</b>을 적지 않아요. AI 앱마다 정해진 이용 나이 기준이 있으니 지켜 주세요.</p>
-    <p class="foot">여권, 학번, 결과물은 이 휴대전화에만 저장돼요. 이름은 받지 않아요. <a href="#teacher">선생님용 안내</a></p>
+    <p class="foot">쿠폰함, 학번, 결과물은 이 휴대전화에만 저장돼요. 이름은 받지 않아요. <a href="#teacher">선생님용 안내</a></p>
   </section>
 
-  <!-- 여권 -->
+  <!-- 쿠폰함 -->
   <section class="view" id="v-passport">
     <a href="#home" class="back">← 처음으로</a>
     <div id="passportBody"></div>
@@ -84,6 +84,13 @@
     <a href="#home" class="back">← 처음으로</a>
     <div class="exp-head"><p class="tag" style="color:#0e8f66">THANK YOU</p><h2>마음을 그리는 감사 엽서</h2><p>우리 학교 <b>마음으로 전하는 카드방</b>에서 올해 고마웠던 사람에게 카드를 써서 우체통에 넣어요. 그림은 AI와 같이, 편지는 내 말로.</p></div>
     <div class="panel narrow" id="thanksBox"></div>
+  </section>
+
+  <!-- 종이에서 튀어나와 (내 그림 발판 게임) -->
+  <section class="view" id="v-paper">
+    <a href="#home" class="back">← 처음으로</a>
+    <div class="exp-head"><p class="tag" style="color:#1f7fbf">PAPER POP</p><h2>종이에서 튀어나와!</h2><p>종이에 <b>내가 직접 그린</b> 주인공·적·모을 것을 휴대폰으로 찍어 올리면, 그 그림으로 옆으로 달리며 발판을 뛰는 게임이 돼요.</p></div>
+    <div class="panel narrow" id="paperBox"></div>
   </section>
 
   <!-- 소원트리 -->
@@ -114,9 +121,9 @@
       <p>오늘의 암호</p>
       <p class="today-word" id="todayWord"></p>
       <ol>
-        <li>학생이 보여 주는 <b>이용권 화면</b>에서 네 가지를 확인해 주세요.
-          <ul><li>이용권의 <b>학번</b>이 이미 이용권을 받은 학생이 아닌지(명렬표)</li><li>시계의 <b>초가 움직이는지</b>(멈춰 있으면 캡처 화면이에요)</li><li><b>오늘의 암호</b>가 위와 같은지</li><li>도장이 <b>2개 이상</b>인지</li></ul></li>
-        <li>명렬표의 그 학번에 체크하고 실물 이용권을 한 장 주세요. 한 사람에게 한 장이에요.</li>
+        <li>학생이 보여 주는 <b>쿠폰 화면</b>에서 네 가지를 확인해 주세요.
+          <ul><li>쿠폰의 <b>학번</b>이 이미 쿠폰을 받은 학생이 아닌지(명렬표)</li><li>시계의 <b>초가 움직이는지</b>(멈춰 있으면 캡처 화면이에요)</li><li><b>오늘의 암호</b>가 위와 같은지</li><li>도장이 <b>2개 이상</b>인지</li></ul></li>
+        <li>명렬표의 그 학번에 체크하고 실물 쿠폰을 한 장 주세요. 한 사람에게 한 장이에요.</li>
         <li>휴대전화가 없는 학생은 공용 태블릿으로 체험하고 똑같이 확인받으면 돼요. AI 앱을 쓸 수 없는 학생은 친구와 짝을 지어 친구의 AI로 함께 하면 돼요.</li>
       </ol>
       <p class="hint" id="cafeNote"></p>
@@ -129,7 +136,7 @@
     <p class="pill">입장권</p>
     <h2>AI 윈터 페스타에<br>입장하기</h2>
     <label>학번 4자리 <input id="gateSid" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="예) 1307" required></label>
-    <p class="hint">1학년 3반 7번이면 1307. 이용권을 받을 때 학번을 확인해요.</p>
+    <p class="hint">1학년 3반 7번이면 1307. 쿠폰을 받을 때 학번을 확인해요.</p>
     <p class="gate-err" id="gateErr" role="alert"></p>
     <button class="btn gold wide">입장하기</button>
     <p class="hint">학번은 이 휴대전화에만 저장돼요. <a href="#teacher">선생님용 안내</a></p>
@@ -139,8 +146,8 @@
 <div class="toast" id="toast" role="status"></div>
 <canvas id="fx" aria-hidden="true"></canvas>
 
-<script src="config.js?v=2"></script>
-<script src="data.js?v=3"></script>
-<script src="app.js?v=4"></script>
+<script src="config.js?v=3"></script>
+<script src="data.js?v=5"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>

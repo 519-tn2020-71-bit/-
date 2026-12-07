@@ -4,12 +4,13 @@ window.FESTA = {
   title: '2026 AI WINTER FESTA',
   slogan: 'AI로 만나는 새로운 나, 새로운 세상',
   period: '체험 12. 14.(월) ~ 12. 17.(목) · WINTER CAFE 12. 18.(금)', // 예시 날짜
-  ticketDesk: '제1교무실 미래교육부 한예지 선생님', // 이용권 화면을 보여 주고 실물 이용권을 받는 곳
-  need: 2,          // 이용권을 받으려면 완료해야 하는 체험 수
+  ticketDesk: '제1교무실 미래교육부 한예지 선생님', // 쿠폰 화면을 보여 주고 실물 쿠폰을 받는 곳
+  need: 2,          // 쿠폰을 쓰려면 모아야 하는 도장 수
+  cafeMenu: '츄러스 등 간식 1개', // 쿠폰으로 바꿔 주는 것
   cafeLimit: 200,   // 준비한 간식 수(안내 문구에 사용)
 
   /* 완료 화면에 나오는 '오늘의 암호'. 날짜를 지정하지 않으면 아래 목록에서 날짜별로 자동으로 고릅니다.
-     이용권을 내주는 선생님은 #teacher 화면에서 오늘의 암호를 확인할 수 있습니다. */
+     쿠폰을 내주는 선생님은 #teacher 화면에서 오늘의 암호를 확인할 수 있습니다. */
   dailyWords: { /* '2026-12-14': '눈사람' */ },
   wordPool: ['눈사람', '붕어빵', '목도리', '털장갑', '군고구마', '코코아', '오로라', '펭귄', '눈꽃', '호빵', '썰매', '벙어리장갑'],
 
@@ -21,5 +22,8 @@ window.FESTA = {
   appDesignUrl: '',
 
   /* '기출 자기주도 앱 체험판' 주소 */
-  studyUrl: 'https://gichul-demo.jihan10.workers.dev/'
+  studyUrl: 'https://gichul-demo.jihan10.workers.dev/',
+
+  /* '종이에서 튀어나와!'(내 그림으로 하는 발판 게임) 주소. 한 판 끝나면 게임이 알려 와서 도장이 저절로 찍혀요. */
+  paperUrl: 'https://paper-pop-game.jihan10.workers.dev/'
 };

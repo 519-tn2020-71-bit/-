@@ -53,7 +53,7 @@
     S.stamps[id] = Date.now();
     save();
     const n = stampCount();
-    toast(n === F.need ? `도장 쾅! 이용권 받을 준비 완료 (${n}/${F.need})` : `도장 쾅! 여권 ${Math.min(n, F.need)}/${F.need}`);
+    toast(n === F.need ? `도장 쾅! WINTER CAFE 쿠폰 사용 가능 (${n}/${F.need})` : `도장 쾅! 쿠폰 ${Math.min(n, F.need)}/${F.need}`);
     refreshChrome();
   }
 
@@ -81,12 +81,12 @@
   /* ───────── 공통 화면 ───────── */
   function refreshChrome() {
     const n = stampCount();
-    $('#passChip').textContent = ready() ? '이용권 준비 완료' : `여권 ${n}/${F.need}`;
+    $('#passChip').textContent = ready() ? '쿠폰 사용 가능' : `쿠폰 ${n}/${F.need}`;
     $('#passChip').classList.toggle('done', ready());
     $('#homePassSub').textContent = ready()
-      ? `이용권 화면을 ${F.ticketDesk}께 보여 주세요 →`
-      : `체험 ${F.need}개를 완료하면 WINTER CAFE 이용권! (${Math.min(n, F.need)}/${F.need})`;
-    $('#homeStamps').innerHTML = Array.from({ length: F.need }, (_, i) => `<span class="st ${i < n ? 'on' : ''}">${i < n ? '쾅' : ''}</span>`).join('');
+      ? `WINTER CAFE 쿠폰을 쓸 수 있어요. ${F.ticketDesk}께 보여 주세요 →`
+      : `도장 ${F.need}개를 모으면 WINTER CAFE 쿠폰(${F.cafeMenu})! (${Math.min(n, F.need)}/${F.need})`;
+    $('#homeStamps').innerHTML = Array.from({ length: F.need }, (_, i) => `<span class="st ${i < n ? 'on' : ''}">${i < n ? 'OK' : ''}</span>`).join('');
   }
 
   function renderHome() {
@@ -94,13 +94,13 @@
     $('#slogan').textContent = F.slogan;
     $$('.desk').forEach((el) => { el.textContent = F.ticketDesk; });
     $('#period').innerHTML = String(F.period).split(' · ').map(esc).join('<br>');
-    $('#needText').textContent = `${F.need}개를 모으면 이용권을 받을 수 있어요.`;
+    $('#needText').textContent = `${F.need}개를 모으면 쿠폰을 쓸 수 있어요.`;
     /* 지도 위 이름표: 끝낸 부스는 노랗게 켜지고 도장 표시 */
     $('#pins').innerHTML = EXPERIENCES.filter((x) => x.pin).map((x, i) => {
       const got = S.stamps[x.id];
       return `<a class="pin ${got ? 'got' : ''}" href="#${x.id}" style="left:${x.pin.x}%;top:${x.pin.y}%;--d:${i * 0.3}s;--z:${x.color}">
         <b>${got ? '✓' : i + 1}</b>${esc(x.pin.label)}</a>`;
-    }).join('') + `<a class="pin cafe ${ready() ? 'got' : ''}" href="#passport" style="left:79%;top:65%;--d:1.2s"><b>☕</b>WINTER CAFE</a>`;
+    }).join('') + `<a class="pin cafe ${ready() ? 'got' : ''}" href="#passport" style="left:80%;top:62%;--d:1.2s"><b>☕</b>WINTER CAFE</a>`;
     /* 지도 아래 부스 목록(지도가 작게 보일 때, 화면 읽기 프로그램용) */
     $('#expGrid').innerHTML = EXPERIENCES.map((x, i) => {
       const got = S.stamps[x.id];
@@ -122,39 +122,43 @@
     setTimeout(() => { location.hash = p.getAttribute('href'); map.classList.remove('zoom'); }, 420);
   });
 
-  /* ───────── 여권과 이용권 ───────── */
+  /* ───────── 쿠폰함: 체험 도장을 모으면 WINTER CAFE 쿠폰 ───────── */
   let clockT;
   function renderPassport() {
     clearInterval(clockT);
     const n = stampCount();
-    const stamps = STAMPABLE.map((e) => {
-            const got = S.stamps[e.id];
-      return `<a class="p-stamp ${got ? 'on' : ''}" href="#${e.id}" style="--z:${e.color}">
-        <span class="ring">${got ? 'DONE' : e.name.split(' ')[0]}</span><span class="p-name">${esc(e.title)}</span></a>`;
+    const ok = ready();
+    const slots = STAMPABLE.map((e) => {
+      const got = S.stamps[e.id];
+      return `<a class="cp-slot ${got ? 'on' : ''}" href="#${e.id}" style="--z:${e.color}">
+        <span class="cp-ink">${got ? esc(e.lit.word) : ''}</span><span class="cp-name">${esc(e.pin ? e.pin.label : e.title)}</span></a>`;
     }).join('');
-    const got = STAMPABLE.filter((e) => S.stamps[e.id]);
-    const dex = `<h3 class="sub-h">알고 보니 AI는 ${got.length}/${STAMPABLE.length}</h3><p class="hint">게임을 끝낼 때마다 AI의 비밀 카드가 하나씩 모여요.</p>
-      <div class="dex">${STAMPABLE.map((e) => S.stamps[e.id]
-        ? `<div class="dex-card on"><b>${esc(e.lit.word)}</b><p>${esc(e.lit.text)}</p><span>${esc(e.title)}</span></div>`
-        : `<a class="dex-card" href="#${e.id}"><b>?</b><p>${esc(e.title)}에서 얻을 수 있어요</p></a>`).join('')}</div>`;
-    let ticket;
-    if (ready()) {
-      ticket = `<div class="ticket">
-        <div class="t-snow" aria-hidden="true">${'<i></i>'.repeat(14)}</div>
-        <p class="t-top">${esc(F.title)}</p>
-        <p class="t-main">WINTER CAFE<br>이용권 발급 대상</p>
+    const coupon = `<div class="coupon ${ok ? 'ready' : ''}">
+      <div class="cp-main">
+        <p class="cp-top"><span>${esc(F.title)}</span><span>1인 1매</span></p>
+        <p class="cp-title">WINTER CAFE<br>쿠폰</p>
+        <p class="cp-rule">도장 <b>${F.need}개</b>를 모으면 <b>${esc(F.cafeMenu)}</b>로 바꿔 드려요</p>
+        <div class="cp-slots">${slots}</div>
+        <p class="cp-count">${ok ? `도장 ${n}개 · 쿠폰을 쓸 수 있어요!` : `도장 ${n}/${F.need} · ${F.need - n}개 더 모으면 쓸 수 있어요`}</p>
+      </div>
+      <div class="cp-stub">${ok ? `
+        <p class="cp-use">사용 가능</p>
         <p class="t-nick" id="tNick"></p>
         <p class="t-clock" id="tClock"></p>
         <p class="t-word">오늘의 암호 <b>${esc(todayWord())}</b></p>
-        <p class="t-help">이 화면을 <b>${esc(F.ticketDesk)}</b>께 보여 주세요. 실물 이용권 1장을 받을 수 있어요.</p>
+        <p class="t-help">이 화면을 <b>${esc(F.ticketDesk)}</b>께 보여 주면 실물 쿠폰 1장을 받아요.</p>`
+        : `<p class="cp-lock">잠김</p><p class="t-help">도장 ${F.need}개를 모으면 이 칸이 열려요. 어느 체험이든 괜찮아요.</p>`}
       </div>
-      <form class="nick-form" id="nickForm"><label>이용권에 표시할 닉네임 <input id="nickIn" maxlength="10" value="${esc(S.nick)}" placeholder="예) 눈송이"></label><button class="btn">저장</button></form>`;
-    } else {
-      ticket = `<div class="ticket off"><p class="t-main">이용권까지<br>도장 ${F.need - n}개 남았어요</p><p class="t-help">아래에서 아직 안 한 체험을 골라 보세요. 어떤 체험이든 ${F.need}개면 돼요.</p></div>`;
-    }
-    $('#passportBody').innerHTML = `<div class="exp-head"><h2>나의 페스타 여권</h2><p>${S.sid ? `${esc(S.sid)} · ${sidText(S.sid)} · ` : ''}도장 ${n}개 · 이용권 조건 ${F.need}개</p></div>${ticket}<div class="p-grid">${stamps}</div>${dex}<button type="button" class="linkbtn" id="sidChange">학번이 틀렸나요? 학번 다시 넣기</button>`;
+    </div>`;
+    const got = STAMPABLE.filter((e) => S.stamps[e.id]);
+    const dex = `<h3 class="sub-h">알고 보니 AI는 ${got.length}/${STAMPABLE.length}</h3><p class="hint">체험을 끝낼 때마다 AI의 비밀 카드가 하나씩 모여요.</p>
+      <div class="dex">${STAMPABLE.map((e) => S.stamps[e.id]
+        ? `<div class="dex-card on"><b>${esc(e.lit.word)}</b><p>${esc(e.lit.text)}</p><span>${esc(e.title)}</span></div>`
+        : `<a class="dex-card" href="#${e.id}"><b>?</b><p>${esc(e.title)}에서 얻을 수 있어요</p></a>`).join('')}</div>`;
+    const nick = ok ? `<form class="nick-form" id="nickForm"><label>쿠폰에 표시할 닉네임 <input id="nickIn" maxlength="10" value="${esc(S.nick)}" placeholder="예) 눈송이"></label><button class="btn">저장</button></form>` : '';
+    $('#passportBody').innerHTML = `<div class="exp-head"><h2>나의 쿠폰함</h2><p>${S.sid ? `${esc(S.sid)} · ${sidText(S.sid)} · ` : ''}도장 ${n}개</p></div>${coupon}${nick}${dex}<button type="button" class="linkbtn" id="sidChange">학번이 틀렸나요? 학번 다시 넣기</button>`;
     $('#sidChange').onclick = () => { $('#gateSid').value = S.sid || ''; showGate(true); };
-    if (ready()) {
+    if (ok) {
       const tick = () => {
         const d = new Date();
         $('#tClock').textContent = `${d.getMonth() + 1}월 ${d.getDate()}일 ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`;
@@ -239,7 +243,8 @@
   /* 설계 팀: 요구사항 카드만 보고 담당마다 자기 몫을 낸다 */
   function teamOut() {
     const core = valOf('core'), data = valOf('data'), priv = valOf('privacy'), users = valOf('users');
-    const screens = [`첫 화면: ${core[0]} 단추가 바로 보여요`, ...core.slice(1).map((c) => `${c} 화면`)];
+    const first = txtOf('first');
+    const screens = [`첫 화면: 한가운데에 ${first || core[0]}, 그 아래 ${core[0]} 단추`, ...core.slice(1).map((c) => `${c} 화면`)];
     if (!isNone(data)) screens.push('내 기록 보기 화면');
     const keep = isNone(data)
       ? ['남길 기록이 없어서 저장하지 않아요. 새로 고침하면 처음부터 시작해요.']
@@ -260,6 +265,14 @@
   function appPrompt(P) {
     const T = teamOut();
     const core = valOf('core');
+    const look = valOf('look');
+    const lookRules = (Array.isArray(look) ? look : [look]).map((l) => ({
+      '상태에 따라 색이 바뀌어요(초록·노랑·빨강)': '상태를 초록(여유)·노랑(보통)·빨강(붐빔/급함) 세 가지로 나누고, 색과 함께 글자(예: "여유")도 꼭 써 줘. 색맹인 친구도 알 수 있게.',
+      '아주 큰 글씨와 숫자': '가장 중요한 숫자·글자는 화면 폭의 1/4쯤 되게 아주 크게(최소 48px), 나머지 글자도 16px 이상.',
+      '그림·아이콘으로 한눈에': '기능마다 아이콘(이모지나 간단한 SVG)을 붙여 글을 안 읽어도 알 수 있게.',
+      '남은 시간·D-day 표시': '마감까지 남은 시간을 "D-3", "2시간 남음"처럼 크게 보이고, 가까울수록 위에 오게.',
+      '깔끔하고 차분한 색': '흰 바탕에 강조색 하나만 쓰고, 그림자·그라데이션은 쓰지 마.',
+    }[l] || `${l}`));
     return `너는 고등학생과 함께 웹앱을 만드는 개발 도우미야. 아래 설계서대로 HTML 파일 하나로 돌아가는 첫 판을 만들어 줘.
 
 [설계서]
@@ -267,23 +280,34 @@
 - 해결할 문제: ${valOf('goal')}
 - 쓰는 사람: ${txtOf('users')} / 쓰는 장면: ${txtOf('scene')}
 - 꼭 있어야 할 기능: ${core.map((c, i) => `${i + 1}) ${c}`).join(' ')}
-- 화면: ${T.screens.map((s, i) => `${i + 1}. ${s}`).join(' / ')}
+- 화면: ${T.screens.map((x, i) => `${i + 1}. ${x}`).join(' / ')}
 - 남길 기록: ${T.keep.join(' ')}
 - 개인정보: ${txtOf('privacy')}
-- 분위기: ${txtOf('look')}
+
+[첫 화면 — 가장 중요]
+- 앱을 열자마자, 스크롤하지 않아도 화면 한가운데에 "${txtOf('first')}"이(가) 크게 보여야 해. 메뉴나 설명보다 먼저.
+- 그 바로 아래에 "${core[0]}" 단추를 엄지로 누르기 쉬운 크기(높이 56px 이상)로.
+- 처음 쓰는 사람도 3초 안에 무엇을 하는 앱인지 알 수 있게, 맨 위에 앱 이름과 한 줄 설명.
+
+[꼭 들어갈 모양]
+${lookRules.map((r) => `- ${r}`).join('\n')}
+- 휴대폰 세로 화면(폭 375px) 기준. 옆으로 밀리는 곳이 없게.
+- 색은 CSS 변수(:root에 --main 등)로 정해서 나중에 한 곳만 바꾸면 되게.
 
 [만드는 방법]
 1. 이해한 내용을 세 줄로 요약한 뒤 바로 만들어. 질문 때문에 시작을 미루지 마.
 2. HTML·CSS·자바스크립트를 파일 하나에 담고, 서버 없이 돌아가게 해 줘.
-3. 휴대폰 화면에 맞게, 글자는 크고 단추는 누르기 쉽게.
-4. 예시 데이터를 미리 넣어 바로 눌러 볼 수 있게 해 줘. 진짜 이름·학번·연락처는 넣지 마.
+3. 예시 데이터를 미리 넣어 바로 눌러 볼 수 있게 해 줘. 진짜 이름·학번·연락처는 넣지 마.
+4. 남길 기록은 localStorage에 저장해서 새로 고침해도 남게.
 5. 미리보기(캔버스, 아티팩트)가 되면 바로 보여 줘.
 6. 다 만들면 "이렇게 고쳐 볼 수 있어요"를 세 가지만 제안해 줘. 내가 말하면 한 번에 하나씩 고쳐 줘.
 
 [다 만든 뒤 점검해서 알려 줘]
+- 첫 화면을 열자마자 "${txtOf('first')}"이(가) 보이는가?
 ${T.review.map((r) => `- ${r}`).join('\n')}`;
   }
 
+  const exLinks = () => `<div class="ex-apps">${D.examples.map((x) => `<a class="ex-app" href="${x.url}" target="_blank" rel="noopener"><b>${esc(x.name)}</b><span>${esc(x.note)}</span><em>예시 앱 열기 ↗</em></a>`).join("")}</div>`;
   const specCard = (P) => `<div class="spec"><p class="spec-t">요구사항 카드 <small>${D.slots.filter((s) => P.a[s.id]).length}/${D.slots.length}칸</small></p><ul>${D.slots.map((s, i) => {
     const x = P.a[s.id], now = P.stage === 'interview' && i === P.qi;
     return `<li class="${x ? 'fill' : ''}${now ? ' now' : ''}"><span class="tk">${x ? '✓' : now ? '?' : ''}</span><div><b>${esc(s.label)}</b><p>${x ? esc(txtOf(s.id)) : now ? '지금 묻는 중' : '아직 비어 있어요'}${x && x.auto ? ' <em class="badge">기본값</em>' : ''}</p></div></li>`;
@@ -359,7 +383,7 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
     }
     if (P.stage === 'confirm') {
       box.innerHTML = `${bar}${iv('img/av_edu.webp', '확인', '내가 정한 것을 정리했어요. 고칠 곳은 눌러서 바꿔요.')}
-        <ul class="fixes">${D.slots.map((s, i) => `<li><button type="button" class="fix" data-i="${i}"><b>${esc(s.label)}</b><span>${esc(txtOf(s.id))}${P.a[s.id].auto ? ' <em class="badge">기본값</em>' : ''}</span><em>고치기</em></button></li>`).join('')}</ul>
+        <ul class="fixes">${D.slots.map((s, i) => `<li><button type="button" class="fix" data-i="${i}"><b>${esc(s.label)}</b><span>${esc(txtOf(s.id)) || '아직 비어 있어요'}${P.a[s.id] && P.a[s.id].auto ? ' <em class="badge">기본값</em>' : ''}</span><em>고치기</em></button></li>`).join('')}</ul>
         <label>앱 이름 짓기 <input id="apName" maxlength="16" placeholder="예) 급식 줄 신호등" value="${esc(P.name)}"></label>
         ${nav(true, '다음: 설계 팀 회의')}`;
       $('.fixes').onclick = (e) => { const b = e.target.closest('.fix'); if (b) { P.name = $('#apName').value; P.qi = Number(b.dataset.i); P.back = true; go('interview'); } };
@@ -387,6 +411,7 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
       const checks = ['AI가 앱 화면을 만들어 줬다', '기능 1이 눌러 보면 작동한다', '하나를 더 고쳐 봤다'];
       box.innerHTML = `${bar}<p class="q-label">1. 이 지시문을 내 AI에게 보내요</p>${sendBox(appPrompt(P), '바로 쓰는 지시문 (설계서 포함)')}
         <p class="hint">코드를 화면으로 보여 주는 AI(미리보기, 캔버스 기능이 있는 앱)에서 하면 바로 써 볼 수 있어요. 안 되면 설계 카드만 만들어도 괜찮아요.</p>
+        <p class="q-label">이런 첫 판이 나와요 (예시 앱)</p>${exLinks()}
         <p class="q-label">2. 마음에 안 드는 점은 딱 하나씩 고쳐요</p>
         ${sendBox('[고치고 싶은 점 하나]만 고쳐 줘. 다른 부분은 그대로 둬.', '고칠 때 쓰는 말', '복사하기', '복사 완료! [ ] 부분을 바꿔서 보내세요')}
         <p class="q-label">3. 해 본 것에 체크해요</p>
@@ -399,6 +424,8 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
     }
     box.innerHTML = `<div id="apCard"><p class="thinking">설계 카드 만드는 중…</p></div>
       <p class="hint">카드 이미지를 저장해서 친구들과 나눠 보세요. 만든 앱 화면을 함께 보여 주면 더 좋아요.</p>
+      <p class="q-label">내 설계서 지시문 전체</p>${sendBox(appPrompt(P), "집에서 다시 만들 때 이 지시문을 그대로 보내요")}
+      <p class="q-label">예시 앱 보기</p>${exLinks()}
       ${F.appDesignUrl ? `<a class="btn wide" href="${esc(F.appDesignUrl)}" target="_blank" rel="noopener">더 제대로 만들어 보고 싶다면: 웹앱 설계 도우미</a>` : ''}
       ${aha('pitch')}
       <div class="row"><button type="button" class="btn" id="apEdit">고쳐 쓰기</button><button type="button" class="btn" id="apNew">새 앱 설계하기</button></div>`;
@@ -410,7 +437,7 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
   async function appCard(P) {
     try {
       const T = teamOut();
-      const rows = [['해결할 문제', valOf('goal')], ['쓰는 사람 · 장면', `${txtOf('users')} · ${txtOf('scene')}`], ['꼭 있어야 할 기능', valOf('core').map((x, i) => `${i + 1}) ${x}`).join('  ')], ['화면', T.screens.map((x, i) => `${i + 1}. ${x}`).join('  ')]];
+      const rows = [['해결할 문제', valOf('goal')], ['첫 화면 한가운데', txtOf('first')], ['꼭 있어야 할 기능', valOf('core').map((x, i) => `${i + 1}) ${x}`).join('  ')], ['꼭 들어갈 모양', txtOf('look')]];
       await fontsFor(P.name + rows.flat().join('') + '우리 학교를 바꾸는 웹앱 설계 카드 직접 만들어 봤어요 APP' + F.title + F.school);
       const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H;
       const g = c.getContext('2d');
@@ -488,6 +515,43 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
   });
   window.addEventListener('hashchange', () => studyBig(false));
 
+  /* ───────── 종이에서 튀어나와 (내 그림 발판 게임, 사이트 안의 창으로) ─────────
+     게임은 그림을 세 칸 모두 올려야 시작되고, 한 판이 끝나면(골인·게임 끝) {from:'paper-pop', ev:'done'}을 알려 온다 → 도장. */
+  function paperBig(on) {
+    const w = $('#ppWrap');
+    if (!w) return;
+    w.classList.toggle('big', on);
+    document.body.classList.toggle('noscroll', on);
+    $('#ppBig').textContent = on ? '작게 보기' : '크게 보기';
+  }
+  function paintPaper() {
+    const el = $('#ppEnd');
+    if (el) el.innerHTML = S.stamps.paper ? `<p class="hint"><b>한 판을 끝내 도장을 받았어요!</b> 다시 해도 괜찮아요.</p>${aha('paper')}` : '<p class="hint">한 판을 끝내면(골인이든 게임 끝이든) 도장이 저절로 찍혀요.</p>';
+  }
+  function paperRender() {
+    const box = $('#paperBox');
+    if ($('#ppFrame')) { paintPaper(); return; }   // 창을 다시 만들면 게임이 처음부터 열리므로 그대로 둔다
+    box.innerHTML = `<ol class="rules-ol">
+        <li>부스의 그림 카드에 <b>주인공, 적, 모을 것</b>을 굵은 펜으로 테두리를 닫아 그려요.</li>
+        <li>아래 창에서 <b>그림 넣고 시작</b> → 칸마다 <b>사진 찍기</b>. 세 칸 모두 내 그림이어야 출발할 수 있어요.</li>
+        <li>◀ ▶로 달리고 <b>점프</b>로 뛰어요. 적은 위에서 밟고, 오른쪽 끝 깃발까지! 화면이 좁으면 <b>크게 보기</b>.</li>
+      </ol>
+      ${F.paperUrl ? `<div class="frame-wrap" id="ppWrap"><div class="frame-bar"><span>종이에서 튀어나와!</span><button type="button" class="btn" id="ppBig">크게 보기</button></div>
+        <iframe id="ppFrame" src="${esc(F.paperUrl)}" title="종이에서 튀어나와" allow="camera; fullscreen"></iframe></div>
+        <p class="hint"><a href="${esc(F.paperUrl)}" target="_blank" rel="noopener">창이 안 보이면 새 탭에서 열기</a> (새 탭에서 하면 도장이 찍히지 않으니 부스 선생님께 보여 주세요)</p>` : '<p class="warn bad">게임 주소가 아직 설정되지 않았어요. 선생님께 알려 주세요.</p>'}
+      <div id="ppEnd"></div>`;
+    if ($('#ppBig')) $('#ppBig').onclick = () => paperBig(!$('#ppWrap').classList.contains('big'));
+    paintPaper();
+  }
+  window.addEventListener('message', (e) => {
+    if (!F.paperUrl || !e.data || e.data.from !== 'paper-pop' || e.data.ev !== 'done') return;
+    let origin; try { origin = new URL(F.paperUrl).origin; } catch (err) { return; }
+    if (e.origin !== origin) return;
+    stamp('paper');   // 크게 보기는 그대로 두어 결과 화면·명예의 전당을 볼 수 있게(도장 알림은 창 위에 뜸)
+    paintPaper();
+  });
+  window.addEventListener('hashchange', () => paperBig(false));
+
   /* ───────── 감사 엽서 (마음을 그리는 AI 공방으로 연결) ───────── */
   /* 감사 엽서: 학교 "마음으로 전하는 카드방"(마음카드방 앱)을 이 사이트 안의 창으로 연다.
      그 앱은 우리 사이트에 알려 주지 않으므로 도장은 학생이 어떻게 전했는지 눌러 받는다. */
@@ -499,32 +563,50 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
     $('#thBig').textContent = on ? '작게 보기' : '크게 보기';
   }
   window.addEventListener('hashchange', () => thanksBig(false));
+  /* 카드방 서버에 학번으로 묻는다: 우체통에 넣은 카드가 있으면 도장(학생이 누르기만 해서는 찍히지 않음) */
+  let thanksPaint = () => {};
+  async function thanksCheck(byHand) {
+    if (S.stamps.thanks || !S.sid || !F.thanksUrl) return;
+    const msg = $('#thMsg');
+    try {
+      const r = await fetch(new URL(`api/festa?sid=${encodeURIComponent(S.sid)}`, F.thanksUrl), { cache: 'no-store' }).then((x) => x.json());
+      if (r.done) { stamp('thanks'); if (msg) delete msg.dataset.keep; }
+      else if (byHand && msg) { msg.dataset.keep = 1; msg.textContent = `학번 ${S.sid}으로 우체통에 넣은 카드가 아직 없어요. 카드방에서 같은 학번으로 넣었는지 확인해 주세요.`; }
+    } catch (e) {
+      if (byHand && msg) { msg.dataset.keep = 1; msg.textContent = '카드방에 연결하지 못했어요. 잠시 뒤에 다시 눌러 주세요.'; }
+    }
+    thanksPaint();
+  }
+  window.addEventListener('message', (e) => {
+    if (!F.thanksUrl || e.origin !== new URL(F.thanksUrl).origin || !e.data || e.data.from !== 'maeum') return;
+    if (e.data.sid && e.data.sid !== S.sid) toast(`카드방 학번(${e.data.sid})이 페스타 학번(${S.sid})과 달라요`);
+    setTimeout(() => thanksCheck(false), 600);
+  });
   function thanksRender() {
     const box = $('#thanksBox');
-    const how = ['선생님 우편함으로 보냈어요', '친구 우체통으로 보냈어요', '인쇄해서 직접 전할게요'];
     const paint = () => {
       const done = S.stamps.thanks;
-      $('#thHow').innerHTML = how.map((h) => `<button type="button" class="pk ${done && S.thanksHow === h ? 'on' : ''}" data-h="${h}">✔ ${h}</button>`).join('');
-      $('#thMsg').textContent = done ? '도장을 받았어요. 카드는 받는 사람에게 닿아야 완성이에요!' : '카드를 우체통에 넣은 뒤에 눌러 주세요.';
+      $('#thHow').innerHTML = done ? '' : '<button type="button" class="btn gold wide" id="thCheck">우체통에 넣었어요 · 도장 받기</button>';
+      if (!$('#thMsg').dataset.keep) $('#thMsg').textContent = done ? `도장을 받았어요. 카드는 받는 사람에게 닿아야 완성이에요!` : `카드방이 학번 ${S.sid || ''}으로 넣은 카드를 확인하면 도장이 찍혀요.`;
       $('#thAha').innerHTML = done ? aha('thanks') : '';
-      $$('#thHow .pk').forEach((b) => b.addEventListener('click', () => { S.thanksHow = b.dataset.h; save(); stamp('thanks'); paint(); }));
+      if ($('#thCheck')) $('#thCheck').onclick = () => thanksCheck(true);
     };
-    if ($('#thFrame')) { paint(); return; }   // 창을 다시 만들면 카드방이 처음부터 열리므로 그대로 둔다
+    thanksPaint = paint;
+    if ($('#thFrame')) { paint(); thanksCheck(false); return; }   // 창을 다시 만들면 카드방이 처음부터 열리므로 그대로 둔다
     box.innerHTML = `<ol class="rules-ol">
         <li>아래 창에서 <b>학번</b>을 넣고 카드방에 들어가요. 화면이 좁으면 <b>크게 보기</b>를 눌러요.</li>
         <li>고마운 사람을 고르고, AI가 묻는 말에 답하며 그 순간을 떠올려요. 앞면 그림은 AI와 같이, 편지는 <b>내 말로 직접</b> 써요.</li>
         <li><b>우체통에 넣으면</b> 선생님께는 선생님 우편함으로, 친구에게는 친구 우체통으로 바로 가요. 원하면 인쇄해서 줄 수도 있어요.</li>
-        <li>이 화면 아래에서 어떻게 전했는지 누르면 도장이 찍혀요.</li>
+        <li>카드방이 <b>내 학번</b>으로 우체통에 넣은 카드를 확인하면 쿠폰에 도장이 찍혀요. 창 안에서 넣으면 저절로, 따로 넣었으면 아래 단추를 눌러요.</li>
       </ol>
       ${F.thanksUrl ? `<div class="frame-wrap" id="thWrap"><div class="frame-bar"><span>마음으로 전하는 카드방</span><button type="button" class="btn" id="thBig">크게 보기</button></div>
         <iframe id="thFrame" src="${esc(F.thanksUrl)}" title="마음으로 전하는 카드방" allow="web-share; clipboard-write"></iframe></div>
         <p class="hint"><a href="${esc(F.thanksUrl)}" target="_blank" rel="noopener">창이 안 보이면 새 탭에서 열기</a></p>` : '<p class="warn bad">카드방 주소가 아직 설정되지 않았어요. 선생님께 알려 주세요.</p>'}
-      <p class="q-label">카드를 어떻게 전했나요?</p>
-      <div class="pick col" id="thHow"></div>
+      <div id="thHow" style="margin-top:14px"></div>
       <p class="hint" id="thMsg"></p>
       <div id="thAha"></div>`;
     if ($('#thBig')) $('#thBig').onclick = () => thanksBig(!$('#thWrap').classList.contains('big'));
-    paint();
+    paint(); thanksCheck(false);
   }
 
   /* ───────── 소원트리 ───────── */
@@ -621,13 +703,14 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
   /* ───────── 이동 ───────── */
   function route() {
     const r = (location.hash || '#home').slice(1);
-    const known = ['home', 'passport', 'pitch', 'study', 'thanks', 'tree', 'teacher'];
+    const known = ['home', 'passport', 'pitch', 'study', 'thanks', 'tree', 'paper', 'teacher'];
     const view = known.includes(r) ? r : 'home';
     $$('.view').forEach((v) => v.classList.toggle('on', v.id === `v-${view}`));
     clearInterval(clockT);
     if (view === 'home') renderHome();
     if (view === 'passport') renderPassport();
     if (view === 'study') studyRender();
+    if (view === 'paper') paperRender();
     if (view === 'pitch') pitchRender();
     if (view === 'thanks') thanksRender();
     if (view === 'tree') { renderOrnPickers(); drawTree(false); }
