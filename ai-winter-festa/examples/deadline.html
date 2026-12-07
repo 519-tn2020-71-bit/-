@@ -4,68 +4,141 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>수행평가 마감 알리미 (예시 앱)</title>
-<!-- AI WINTER FESTA '우리 학교를 바꾸는 웹앱' 예시: 설계서의 "첫 화면에 마감이 가까운 순서 목록 + D-day"를 따른 첫 판.
-     기록은 이 휴대폰(localStorage)에만. 예시 데이터로 바로 눌러 볼 수 있다. -->
+<!-- AI WINTER FESTA '우리 학교를 바꾸는 웹앱' 예시: 설계서의 "첫 화면에 가장 가까운 마감 D-day"를 따른 첫 판에
+     AI 추천에서 고른 '달력으로 한눈에 보기'·'휴대폰 달력에 넣어 알림 받기'·'오늘 할 일 알림'을 더한 판(2026-12-07).
+     서버 없이 돈다: 기록은 이 휴대폰(localStorage)에만, 알림은 .ics 파일(휴대폰 달력이 하루 전에 알려 줌)과 앱을 열었을 때의 화면 알림. -->
 <style>
-  :root { --main: #3b5bdb; --hot: #e03131; --ink: #1d2433; --bg: #f5f6fa; }
+  :root { --main: #3b5bdb; --hot: #e03131; --ink: #1d2433; --bg: #f5f6fa; --soft: #5b6475; }
   * { box-sizing: border-box; }
   body { margin: 0; font-family: "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; background: var(--bg); color: var(--ink); }
   header { padding: 16px 20px 4px; }
   h1 { margin: 0; font-size: 22px; }
-  header p { margin: 4px 0 0; color: #5b6475; font-size: 14px; }
+  header p { margin: 4px 0 0; color: var(--soft); font-size: 14px; }
+  .alert { display: none; margin: 12px 20px 0; padding: 12px 14px; border-radius: 14px; background: #ffe3e3; color: #a61e1e; font-weight: 700; font-size: 15px; }
+  .alert.on { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+  .alert button { border: 0; border-radius: 10px; padding: 8px 10px; background: var(--hot); color: #fff; font-weight: 800; white-space: nowrap; }
   .next { margin: 14px 20px; padding: 18px; border-radius: 20px; background: var(--main); color: #fff; }
   .next small { opacity: .85; font-size: 14px; }
   .next b { display: block; font-size: 56px; line-height: 1.05; margin: 4px 0; }
   .next span { font-size: 18px; font-weight: 700; }
   .next.hot { background: var(--hot); }
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; margin: 0 20px 10px; border: 2px solid var(--ink); border-radius: 12px; overflow: hidden; }
+  .tabs button { border: 0; min-height: 44px; background: #fff; font-size: 16px; font-weight: 800; color: var(--soft); }
+  .tabs button.on { background: var(--ink); color: #fff; }
   ul { list-style: none; margin: 0 20px; padding: 0; }
-  li { display: grid; grid-template-columns: 64px 1fr auto; gap: 10px; align-items: center; padding: 12px 14px; background: #fff; border-radius: 14px; margin-bottom: 8px; }
+  li { display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 4px 10px; align-items: center; padding: 12px 14px; background: #fff; border-radius: 14px; margin-bottom: 8px; border-left: 6px solid var(--c, var(--main)); }
   .d { font-size: 22px; font-weight: 900; color: var(--main); }
   .d.hot { color: var(--hot); }
-  li p { margin: 0; font-weight: 700; } li small { color: #5b6475; }
-  li button { border: 0; background: #edf0f7; border-radius: 10px; padding: 10px 12px; font-weight: 700; cursor: pointer; }
+  li p { margin: 0; font-weight: 700; } li small { color: var(--soft); }
+  .acts { grid-column: 1 / -1; display: flex; gap: 6px; justify-content: flex-end; }
+  .acts button { border: 0; background: #edf0f7; border-radius: 10px; padding: 9px 11px; font-weight: 700; font-size: 14px; cursor: pointer; }
   li.done { opacity: .45; } li.done p { text-decoration: line-through; }
+  .cal { margin: 0 20px; background: #fff; border-radius: 16px; padding: 12px; }
+  .cal-h { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .cal-h b { font-size: 18px; }
+  .cal-h button { border: 0; background: #edf0f7; border-radius: 10px; width: 40px; height: 36px; font-size: 18px; }
+  .grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+  .grid .w { text-align: center; font-size: 12px; color: var(--soft); padding: 2px 0; }
+  .grid .c { min-height: 58px; border-radius: 8px; background: #f5f6fa; padding: 3px; font-size: 12px; overflow: hidden; }
+  .grid .c.out { background: transparent; }
+  .grid .c.today { outline: 2px solid var(--main); }
+  .grid .c em { font-style: normal; font-weight: 700; }
+  .grid .c i { display: block; margin-top: 2px; padding: 1px 3px; border-radius: 4px; background: var(--c, var(--main)); color: #fff; font-style: normal; font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 16px 20px; }
-  form input { min-width: 0; width: 100%; min-height: 48px; padding: 0 12px; border: 1px solid #ccd2e0; border-radius: 12px; font-size: 16px; }
+  form input, form select { min-width: 0; width: 100%; min-height: 48px; padding: 0 12px; border: 1px solid #ccd2e0; border-radius: 12px; font-size: 16px; background: #fff; }
   form input[name=t] { grid-column: 1 / -1; }
   form button { grid-column: 1 / -1; min-height: 56px; border: 0; border-radius: 14px; background: var(--main); color: #fff; font-size: 17px; font-weight: 800; }
-  .note { margin: 0 20px 24px; padding: 12px 14px; border-radius: 12px; background: #fff7d6; font-size: 13px; }
+  .note { margin: 0 20px 24px; padding: 12px 14px; border-radius: 12px; background: #fff7d6; font-size: 13px; line-height: 1.6; }
 </style>
 </head>
 <body>
 <header>
   <h1>수행평가 마감 알리미</h1>
-  <p>과목마다 다른 마감을 가까운 순서로 모아 봐요.</p>
+  <p>과목마다 다른 마감을 가까운 순서로, 달력으로 모아 봐요.</p>
 </header>
+<div class="alert" id="alert"><span id="alertTxt"></span><button id="notiBtn" type="button">알림 켜기</button></div>
 <div class="next" id="next"></div>
+<div class="tabs" role="tablist"><button type="button" data-v="list" class="on">목록</button><button type="button" data-v="cal">달력</button></div>
 <ul id="list"></ul>
+<div class="cal" id="cal" hidden></div>
 <form id="add">
   <input name="t" placeholder="무엇을 내나요? 예) 국어 독서 감상문" required maxlength="30">
-  <input name="s" placeholder="과목" maxlength="8">
-  <input name="d" type="date" required>
+  <select name="s" aria-label="과목"><option>국어</option><option>수학</option><option>영어</option><option>과학</option><option>사회</option><option>기타</option></select>
+  <input name="d" type="date" required aria-label="마감 날짜">
   <button>마감 더하기</button>
 </form>
-<p class="note">예시 앱이에요. 기록은 이 휴대폰에만 남아요.</p>
+<p class="note">예시 앱이에요. 기록은 이 휴대폰에만 남아요.<br>[달력에 넣기]를 누르면 받은 파일을 휴대폰 달력에 넣을 수 있어요. 그러면 앱을 닫아도 달력이 <b>마감 하루 전 저녁 7시</b>에 알려 줘요.</p>
 <script>
   const KEY = 'deadline-list';
-  const day = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+  const COLOR = { 국어: '#e8590c', 수학: '#3b5bdb', 영어: '#2b8a3e', 과학: '#7048e8', 사회: '#c2255c', 기타: '#495057' };
+  const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const day = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return iso(d); };
   let items = JSON.parse(localStorage.getItem(KEY) || 'null') || [
-    { t: '국어 독서 감상문', s: '국어', d: day(2) }, { t: '과학 실험 보고서', s: '과학', d: day(5) }, { t: '영어 말하기 영상', s: '영어', d: day(9) },
+    { t: '국어 독서 감상문', s: '국어', d: day(1) }, { t: '과학 실험 보고서', s: '과학', d: day(5) }, { t: '영어 말하기 영상', s: '영어', d: day(9) }, { t: '수학 탐구 보고서', s: '수학', d: day(12) },
   ];
+  let view = 'list';
+  const month = new Date(); month.setDate(1);
   const dd = (d) => Math.round((new Date(d + 'T00:00') - new Date(new Date().toDateString())) / 864e5);
   const lab = (n) => (n === 0 ? 'D-day' : n > 0 ? `D-${n}` : `D+${-n}`);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const col = (x) => COLOR[x.s] || COLOR.기타;
+
   function draw() {
-    items.sort((a, b) => (a.done - b.done) || a.d.localeCompare(b.d));
+    items.sort((a, b) => (!!a.done - !!b.done) || a.d.localeCompare(b.d));
     localStorage.setItem(KEY, JSON.stringify(items));
-    const first = items.find((x) => !x.done);
+    const open = items.filter((x) => !x.done), first = open[0];
     const nx = document.getElementById('next');
     nx.className = 'next' + (first && dd(first.d) <= 2 ? ' hot' : '');
-    nx.innerHTML = first ? `<small>가장 가까운 마감</small><b>${lab(dd(first.d))}</b><span>${first.t}</span>` : '<small>남은 마감이 없어요</small><b>OK</b>';
-    document.getElementById('list').innerHTML = items.map((x, i) => `<li class="${x.done ? 'done' : ''}"><span class="d ${dd(x.d) <= 2 ? 'hot' : ''}">${lab(dd(x.d))}</span><div><p>${x.t}</p><small>${x.s || ''} · ${x.d.slice(5).replace('-', '. ')}.</small></div><button data-i="${i}">${x.done ? '되돌리기' : '냈어요'}</button></li>`).join('');
+    nx.innerHTML = first ? `<small>가장 가까운 마감</small><b>${lab(dd(first.d))}</b><span>${esc(first.t)}</span>` : '<small>남은 마감이 없어요</small><b>OK</b>';
+    // 오늘·내일 마감이 있으면 맨 위 빨간 띠
+    const soon = open.filter((x) => dd(x.d) >= 0 && dd(x.d) <= 1);
+    document.getElementById('alert').classList.toggle('on', soon.length > 0);
+    document.getElementById('alertTxt').textContent = soon.length ? `오늘·내일 마감 ${soon.length}개: ${soon.map((x) => x.t).join(', ')}` : '';
+    document.getElementById('notiBtn').hidden = !('Notification' in window) || Notification.permission === 'granted';
+    document.getElementById('list').hidden = view !== 'list';
+    document.getElementById('cal').hidden = view !== 'cal';
+    document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.v === view));
+    document.getElementById('list').innerHTML = items.map((x, i) => `<li class="${x.done ? 'done' : ''}" style="--c:${col(x)}"><span class="d ${dd(x.d) <= 2 ? 'hot' : ''}">${lab(dd(x.d))}</span><div><p>${esc(x.t)}</p><small>${esc(x.s || '')} · ${x.d.slice(5).replace('-', '. ')}.</small></div>
+      <div class="acts"><button type="button" data-ics="${i}">달력에 넣기</button><button type="button" data-i="${i}">${x.done ? '되돌리기' : '냈어요'}</button></div></li>`).join('');
+    drawCal();
   }
-  document.getElementById('list').onclick = (e) => { const i = e.target.dataset.i; if (i == null) return; items[i].done = !items[i].done; draw(); };
-  document.getElementById('add').onsubmit = (e) => { e.preventDefault(); const f = e.target; items.push({ t: f.t.value.trim(), s: f.s.value.trim(), d: f.d.value }); f.reset(); draw(); };
-  draw();
+  function drawCal() {
+    const y = month.getFullYear(), m = month.getMonth(), start = new Date(y, m, 1).getDay(), last = new Date(y, m + 1, 0).getDate(), today = iso(new Date());
+    let h = `<div class="cal-h"><button type="button" data-m="-1" aria-label="지난달">‹</button><b>${y}년 ${m + 1}월</b><button type="button" data-m="1" aria-label="다음 달">›</button></div><div class="grid">`;
+    h += ['일', '월', '화', '수', '목', '금', '토'].map((w) => `<div class="w">${w}</div>`).join('');
+    for (let i = 0; i < start; i++) h += '<div class="c out"></div>';
+    for (let d = 1; d <= last; d++) {
+      const k = iso(new Date(y, m, d)), on = items.filter((x) => x.d === k && !x.done);
+      h += `<div class="c ${k === today ? 'today' : ''}"><em>${d}</em>${on.map((x) => `<i style="--c:${col(x)}">${esc(x.s)} ${esc(x.t.replace(x.s, '').trim())}</i>`).join('')}</div>`;
+    }
+    document.getElementById('cal').innerHTML = h + '</div>';
+  }
+  // 휴대폰 달력에 넣는 .ics 파일: 마감 날 하루 종일 일정 + 하루 전 저녁 7시 알림
+  function ics(x) {
+    const d = x.d.replace(/-/g, ''), next = iso(new Date(new Date(x.d + 'T00:00').getTime() + 864e5)).replace(/-/g, '');
+    const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+    const body = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//deadline-example//KO', 'BEGIN:VEVENT', `UID:${d}-${Math.random().toString(36).slice(2)}@deadline`, `DTSTAMP:${stamp}`,
+      `DTSTART;VALUE=DATE:${d}`, `DTEND;VALUE=DATE:${next}`, `SUMMARY:[마감] ${x.t}`, 'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:내일 마감: ${x.t}`, 'TRIGGER:-PT5H', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([body], { type: 'text/calendar' }));
+    a.download = `마감-${x.t}.ics`;
+    a.click();
+  }
+  function notifySoon() {
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    const soon = items.filter((x) => !x.done && dd(x.d) >= 0 && dd(x.d) <= 1);
+    if (soon.length) new Notification('곧 마감이에요', { body: soon.map((x) => `${lab(dd(x.d))} ${x.t}`).join('\n') });
+  }
+  document.getElementById('list').onclick = (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.ics != null) return ics(items[b.dataset.ics]);
+    items[b.dataset.i].done = !items[b.dataset.i].done; draw();
+  };
+  document.getElementById('cal').onclick = (e) => { const b = e.target.closest('[data-m]'); if (!b) return; month.setMonth(month.getMonth() + Number(b.dataset.m)); drawCal(); };
+  document.querySelector('.tabs').onclick = (e) => { const b = e.target.closest('[data-v]'); if (!b) return; view = b.dataset.v; draw(); };
+  document.getElementById('notiBtn').onclick = async () => { await Notification.requestPermission(); draw(); notifySoon(); };
+  document.getElementById('add').onsubmit = (e) => { e.preventDefault(); const f = e.target; items.push({ t: f.t.value.trim(), s: f.s.value, d: f.d.value }); f.reset(); draw(); };
+  draw(); notifySoon();
 </script>
 </body>
 </html>

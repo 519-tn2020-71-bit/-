@@ -599,3 +599,14 @@ body.gated { overflow: hidden; }
 .ex-app b { font-size: 16px; } .ex-app span { font-size: 13px; color: var(--soft); } .ex-app em { font-style: normal; font-weight: 900; color: var(--play); font-size: 14px; }
 @media (min-width: 640px) { .ex-apps { grid-template-columns: 1fr 1fr; } }
 .pbox-t { max-height: 46vh; overflow-y: auto; }
+
+/* 웹앱 설계: AI 추천(2026-12-07) */
+.steps.six { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.steps.six li { font-size: 10.5px; letter-spacing: -.02em; }
+.sug { display: grid; gap: 10px; margin: 14px 0 6px; }
+.sug-i { display: grid; gap: 4px; text-align: left; padding: 14px 16px; border: 2px solid var(--line); border-radius: 16px; background: var(--card, #fff); color: var(--ink); font: inherit; cursor: pointer; }
+.sug-i b { font-size: 17px; }
+.sug-i span { font-size: 14px; }
+.sug-i small { font-size: 13px; color: var(--soft); line-height: 1.5; }
+.sug-i.on { border-color: var(--ink); background: #fff6d8; box-shadow: 0 3px 0 var(--ink); }
+@media (min-width: 640px) { .sug { grid-template-columns: 1fr 1fr; } }

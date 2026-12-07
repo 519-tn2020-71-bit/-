@@ -245,6 +245,7 @@
     const core = valOf('core'), data = valOf('data'), priv = valOf('privacy'), users = valOf('users');
     const first = txtOf('first');
     const screens = [`첫 화면: 한가운데에 ${first || core[0]}, 그 아래 ${core[0]} 단추`, ...core.slice(1).map((c) => `${c} 화면`)];
+    for (const x of AP().extra || []) screens.push(`${x.t}(${x.how})`);
     if (!isNone(data)) screens.push('내 기록 보기 화면');
     const keep = isNone(data)
       ? ['남길 기록이 없어서 저장하지 않아요. 새로 고침하면 처음부터 시작해요.']
@@ -279,7 +280,8 @@
 - 앱 이름: ${P.name}
 - 해결할 문제: ${valOf('goal')}
 - 쓰는 사람: ${txtOf('users')} / 쓰는 장면: ${txtOf('scene')}
-- 꼭 있어야 할 기능: ${core.map((c, i) => `${i + 1}) ${c}`).join(' ')}
+- 꼭 있어야 할 기능: ${core.map((c, i) => `${i + 1}) ${c}`).join(' ')}${(P.extra || []).length ? `
+- 더 넣을 기능(AI 추천에서 내가 고른 것): ${P.extra.map((x) => `${x.t} — ${x.how}`).join(' / ')}` : ''}
 - 화면: ${T.screens.map((x, i) => `${i + 1}. ${x}`).join(' / ')}
 - 남길 기록: ${T.keep.join(' ')}
 - 개인정보: ${txtOf('privacy')}
@@ -300,13 +302,29 @@ ${lookRules.map((r) => `- ${r}`).join('\n')}
 3. 예시 데이터를 미리 넣어 바로 눌러 볼 수 있게 해 줘. 진짜 이름·학번·연락처는 넣지 마.
 4. 남길 기록은 localStorage에 저장해서 새로 고침해도 남게.
 5. 미리보기(캔버스, 아티팩트)가 되면 바로 보여 줘.
-6. 다 만들면 "이렇게 고쳐 볼 수 있어요"를 세 가지만 제안해 줘. 내가 말하면 한 번에 하나씩 고쳐 줘.
+6. 더 넣을 기능은 꼭 있어야 할 기능이 되는 것을 확인한 뒤에 하나씩 더해. 알림은 앱을 열어 두었을 때 화면 알림, 또는 .ics 파일로 휴대폰 달력에 넣는 방법으로(서버 없이 되는 방법).
+7. 다 만들면 "이렇게 고쳐 볼 수 있어요"를 세 가지만 제안해 줘. 내가 말하면 한 번에 하나씩 고쳐 줘.
 
 [다 만든 뒤 점검해서 알려 줘]
 - 첫 화면을 열자마자 "${txtOf('first')}"이(가) 보이는가?
 ${T.review.map((r) => `- ${r}`).join('\n')}`;
   }
 
+  /* AI 기능 추천: 축제 Worker의 /api/suggest. 안 되면 data.js의 낱말 추천 */
+  async function loadSuggest(P) {
+    const design = { name: P.name, goal: valOf('goal'), users: txtOf('users'), scene: txtOf('scene'), core: valOf('core'), first: txtOf('first'), look: txtOf('look'), data: txtOf('data') };
+    let items = null, ai = false;
+    try {
+      const r = await fetch('api/suggest', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sid: S.sid, design }) }).then((x) => x.json());
+      if (r && Array.isArray(r.items) && r.items.length) { items = r.items; ai = true; }
+    } catch (e) {}
+    if (!items) {
+      const hay = [design.goal, design.core.join(' '), design.first, design.name].join(' ');
+      items = (D.suggest.find((g) => g.k.test(hay)) || D.suggest[D.suggest.length - 1]).items;
+    }
+    P.sug = { items, ai };
+    save();
+  }
   const exLinks = () => `<div class="ex-apps">${D.examples.map((x) => `<a class="ex-app" href="${x.url}" target="_blank" rel="noopener"><b>${esc(x.name)}</b><span>${esc(x.note)}</span><em>예시 앱 열기 ↗</em></a>`).join("")}</div>`;
   const specCard = (P) => `<div class="spec"><p class="spec-t">요구사항 카드 <small>${D.slots.filter((s) => P.a[s.id]).length}/${D.slots.length}칸</small></p><ul>${D.slots.map((s, i) => {
     const x = P.a[s.id], now = P.stage === 'interview' && i === P.qi;
@@ -316,9 +334,9 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
 
   function pitchRender() {
     const P = AP(), box = $('#pitchBox');
-    const steps = ['interview', 'confirm', 'team', 'build', 'done'];
+    const steps = ['interview', 'confirm', 'idea', 'team', 'build', 'done'];
     const si = steps.indexOf(P.stage);
-    const bar = `<ol class="steps five">${['인터뷰', '확인', '설계 팀', '만들기', '설계 카드'].map((t, i) => `<li class="${i < si ? 'did' : i === si ? 'now' : ''}">${t}</li>`).join('')}</ol>`;
+    const bar = `<ol class="steps six">${['인터뷰', '확인', 'AI 추천', '설계 팀', '만들기', '설계 카드'].map((t, i) => `<li class="${i < si ? 'did' : i === si ? 'now' : ''}">${t}</li>`).join('')}</ol>`;
     const nav = (back, nextLabel) => `<div class="row">${back ? '<button type="button" class="btn" id="apBack">이전</button>' : ''}<button type="button" class="btn gold" id="apNext">${nextLabel}</button></div>`;
     const go = (st) => { P.stage = st; save(); pitchRender(); window.scrollTo(0, 0); };
 
@@ -386,24 +404,47 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
         <ul class="fixes">${D.slots.map((s, i) => `<li><button type="button" class="fix" data-i="${i}"><b>${esc(s.label)}</b><span>${esc(txtOf(s.id)) || '아직 비어 있어요'}${P.a[s.id] && P.a[s.id].auto ? ' <em class="badge">기본값</em>' : ''}</span><em>고치기</em></button></li>`).join('')}</ul>
         <label>앱 이름 짓기 <input id="apName" maxlength="16" placeholder="예) 급식 줄 신호등" value="${esc(P.name)}"></label>
         ${nav(true, '다음: 설계 팀 회의')}`;
-      $('.fixes').onclick = (e) => { const b = e.target.closest('.fix'); if (b) { P.name = $('#apName').value; P.qi = Number(b.dataset.i); P.back = true; go('interview'); } };
+      $('.fixes').onclick = (e) => { const b = e.target.closest('.fix'); if (b) { P.name = $('#apName').value; P.qi = Number(b.dataset.i); P.back = true; P.sug = null; P.extra = []; go('interview'); } };
       $('#apBack').onclick = () => { P.name = $('#apName').value; P.qi = D.slots.length - 1; go('interview'); };
       $('#apNext').onclick = () => {
         const v = $('#apName').value.trim();
         if (v.length < 2) { toast('앱 이름을 지어 주세요'); return; }
         if (bad(v)) { toast('바른 말로 써 주세요'); return; }
-        P.name = v; go('team');
+        P.name = v; go('idea');
       };
       return;
     }
+    if (P.stage === 'idea') {
+      const ex = P.extra || (P.extra = []);
+      const has = (t) => ex.some((x) => x.t === t);
+      const list = P.sug && P.sug.items;
+      box.innerHTML = `${bar}${iv('img/av_edu.webp', 'AI 추천', list ? (P.sug.ai ? 'AI가 내 설계서를 읽고 이 앱을 더 쓰고 싶게 만들 기능을 추천했어요. 마음에 드는 것을 2개까지 골라요.' : '이런 앱에 자주 넣는 기능이에요. 마음에 드는 것을 2개까지 골라요.') : '내 설계서를 AI에게 보여 주고, 더 넣으면 좋을 기능을 추천받아요.')}
+        ${list ? `<div class="sug">${list.map((x, i) => `<button type="button" class="sug-i ${has(x.t) ? 'on' : ''}" data-i="${i}"><b>${has(x.t) ? '☑' : '☐'} ${esc(x.t)}</b><span>${esc(x.why)}</span><small>${esc(x.how)}</small></button>`).join('')}</div>
+          <p class="hint">${ex.length}/2개 골랐어요. 고른 기능은 설계서와 지시문에 '더 넣을 기능'으로 들어가요. 안 골라도 돼요.</p>` : '<p class="thinking" id="sugWait">AI가 설계서를 읽는 중…</p>'}
+        ${nav(true, ex.length ? '다음: 설계 팀 회의' : '추천 없이 다음으로')}`;
+      $('#apBack').onclick = () => go('confirm');
+      $('#apNext').onclick = () => go('team');
+      const sg = $('.sug');
+      if (sg) sg.onclick = (e) => {
+        const b = e.target.closest('.sug-i'); if (!b) return;
+        const x = list[Number(b.dataset.i)];
+        if (has(x.t)) P.extra = ex.filter((y) => y.t !== x.t);
+        else if (ex.length >= 2) { toast('2개까지 고를 수 있어요'); return; }
+        else P.extra = [...ex, x];
+        save(); pitchRender();
+      };
+      if (!list) loadSuggest(P).then(() => { if (AP() === P && P.stage === 'idea') pitchRender(); });
+      return;
+    }
     if (P.stage === 'team') {
+      P.extra = P.extra || [];
       const T = teamOut();
       const rows = [['screens', T.screens], ['data', T.keep], ['review', T.review], ['lead', T.lead]];
       box.innerHTML = `${bar}<p class="q-label">설계 팀이 요구사항 카드를 나눠 맡았어요</p>
         <div class="team">${rows.map(([id, out], i) => { const r = D.team[id]; return `<div class="role" style="--d:${i * 0.45}s"><img src="${r.img}" alt="" width="52" height="52"><div><p class="role-n"><b>${r.name}</b> <small>${r.job}</small></p><ul>${out.map((o) => `<li>${esc(o)}</li>`).join('')}</ul></div></div>`; }).join('')}</div>
         <p class="hint">설계 팀은 대화 전체가 아니라 요구사항 카드만 보고 일해요. 이 체험에서는 정해진 규칙으로 정리하고, 선생님들이 쓰는 웹앱 설계 도우미에서는 담당마다 AI가 맡아요.</p>
         ${nav(true, '다음: AI로 만들기')}`;
-      $('#apBack').onclick = () => go('confirm');
+      $('#apBack').onclick = () => go('idea');
       $('#apNext').onclick = () => go('build');
       return;
     }
@@ -437,7 +478,7 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
   async function appCard(P) {
     try {
       const T = teamOut();
-      const rows = [['해결할 문제', valOf('goal')], ['첫 화면 한가운데', txtOf('first')], ['꼭 있어야 할 기능', valOf('core').map((x, i) => `${i + 1}) ${x}`).join('  ')], ['꼭 들어갈 모양', txtOf('look')]];
+      const rows = [['해결할 문제', valOf('goal')], ['첫 화면 한가운데', txtOf('first')], ['꼭 있어야 할 기능', valOf('core').map((x, i) => `${i + 1}) ${x}`).join('  ')], ['꼭 들어갈 모양', txtOf('look')], ...((P.extra || []).length ? [['더 넣을 기능(AI 추천)', P.extra.map((x) => x.t).join(', ')]] : [])];
       await fontsFor(P.name + rows.flat().join('') + '우리 학교를 바꾸는 웹앱 설계 카드 직접 만들어 봤어요 APP' + F.title + F.school);
       const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H;
       const g = c.getContext('2d');
