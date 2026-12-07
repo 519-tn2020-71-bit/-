@@ -14,5 +14,9 @@ window.FESTA = {
 
   /* 우리 학교 바꾸기 제안을 받을 제출 양식 주소(예: 학생회 구글 설문).
      비워 두면 학생에게 카드 이미지를 학생회 제안함에 전하라고 안내합니다. */
-  pitchUrl: ''
+  pitchUrl: '',
+
+  /* 감사 엽서 체험에서 여는 '마음을 그리는 AI 공방' 주소.
+     학생이 열 수 있도록 공방을 공유(링크 공개)한 뒤 그 주소를 넣어 주세요. */
+  thanksUrl: 'https://claude.ai/artifact/M6EakWF1JXwWnnXAThqPcD'
 };

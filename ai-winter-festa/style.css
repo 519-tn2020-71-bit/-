@@ -338,3 +338,5 @@ textarea:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 .steps li.now { border-color: var(--gold); color: var(--ink); font-weight: 900; }
 .lbl-s { display: block; font-weight: 500; font-size: 13px; color: var(--soft); }
 #ptCard, #thCard { margin-bottom: 6px; }
+.rules-ol { margin: 0 0 16px; padding-left: 20px; font-size: 15px; }
+.rules-ol li { margin-bottom: 6px; }

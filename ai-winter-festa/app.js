@@ -381,86 +381,26 @@
     } catch (e) { return null; }
   }
 
-  /* ───────── AI 감사카드 ───────── */
-  const TH = { to: 'teacher', theme: 'snow', stage: 'write', name: '', m: ['', '', ''], msg: '', from: '' };
+  /* ───────── 감사 엽서 (마음을 그리는 AI 공방으로 연결) ───────── */
   function thanksRender() {
     const box = $('#thanksBox');
-    if (TH.stage === 'write') {
-      box.innerHTML = `<fieldset><legend>누구에게 전할까요?</legend><div class="pick" id="thTo"></div></fieldset>
-        <label>카드에 쓸 호칭 <input id="thName" maxlength="15" placeholder="예) 2반 담임 선생님, 지민이에게" value="${esc(TH.name)}"></label>
-        <p class="q-label">내 말로 기억 꺼내기</p>
-        <label>고마웠던 그 순간 <textarea id="thM0" rows="2" maxlength="120" placeholder="예) 시험 망쳤을 때 복도에서 '다음이 있잖아' 해 주셨던 날">${esc(TH.m[0])}</textarea></label>
-        <label>그때 내 마음 <input id="thM1" maxlength="60" placeholder="예) 혼날 줄 알았는데 울컥했어요" value="${esc(TH.m[1])}"></label>
-        <label>앞으로 바라는 것, 하고 싶은 말 <input id="thM2" maxlength="60" placeholder="예) 내년에도 건강하세요" value="${esc(TH.m[2])}"></label>
-        <button type="button" class="btn gold wide" id="thNext">다음: AI로 다듬기</button>`;
-      chipRow($('#thTo'), THANKS.to, (t) => t.id === TH.to, (id) => { TH.to = id; $$('#thTo .pk').forEach((b) => b.classList.toggle('on', b.dataset.id === id)); });
-      $('#thNext').onclick = () => {
-        TH.name = $('#thName').value.trim(); TH.m = ['#thM0', '#thM1', '#thM2'].map((s) => $(s).value.trim());
-        if (!TH.name) { toast('호칭을 써 주세요'); return; }
-        if (TH.m[0].length < 8 || TH.m.some((x) => !x)) { toast('기억 세 칸을 채워 주세요. 첫 칸은 조금 더 자세히!'); return; }
-        if (bad(TH.name + TH.m.join(''))) { toast('바른 말로 써 주세요'); return; }
-        if (!TH.msg) TH.msg = `${TH.m[0]}. ${TH.m[1]}. ${TH.m[2]}.`.replace(/\.\./g, '.');
-        TH.stage = 'polish'; thanksRender();
-      };
-      return;
-    }
-    if (TH.stage === 'polish') {
-      const who = THANKS.to.find((t) => t.id === TH.to).label;
-      const q = `고마운 ${who}께 드릴 감사 카드 문장을 다듬어 줘. 조건: 내 말투를 살릴 것, 과장하거나 없는 내용을 지어내지 말 것, 고등학생다운 자연스러운 말로, 4문장 이내. 내 기억: ① ${TH.m[0]} ② ${TH.m[1]} ③ ${TH.m[2]}`;
-      box.innerHTML = `<p class="q-label">1. AI에게 문장 다듬기를 부탁해요</p>${sendBox(q)}
-        <p class="hint">이름은 AI에게 보내지 않았어요. 호칭은 카드에만 들어가요.</p>
-        <p class="q-label">2. 마음에 드는 문장으로 카드 글을 완성해요</p>
-        <textarea id="thMsg" rows="5" maxlength="220">${esc(TH.msg)}</textarea>
-        <p class="hint">AI가 내 기억에 없는 말을 지어냈다면 지워 주세요. 내가 실제로 한 말처럼 읽혀야 진심이 전해져요.</p>
-        <fieldset><legend>카드 디자인</legend><div class="pick" id="thTheme"></div></fieldset>
-        <label>보내는 사람 <input id="thFrom" maxlength="12" placeholder="예) 3학년 2반 ○○ 올림" value="${esc(TH.from || S.nick || '')}"></label>
-        <div class="row"><button type="button" class="btn" id="thBack">이전</button><button type="button" class="btn gold" id="thMake">카드 만들기</button></div>`;
-      chipRow($('#thTheme'), THANKS.themes, (t) => t.id === TH.theme, (id) => { TH.theme = id; $$('#thTheme .pk').forEach((b) => b.classList.toggle('on', b.dataset.id === id)); });
-      $('#thBack').onclick = () => { TH.msg = $('#thMsg').value; TH.stage = 'write'; thanksRender(); };
-      $('#thMake').onclick = () => {
-        TH.msg = $('#thMsg').value.trim(); TH.from = $('#thFrom').value.trim();
-        if (TH.msg.length < 15) { toast('카드 글을 조금 더 써 주세요'); return; }
-        if (!TH.from) { toast('보내는 사람을 써 주세요'); return; }
-        if (bad(TH.msg + TH.from)) { toast('바른 말로 써 주세요'); return; }
-        TH.stage = 'card'; thanksRender();
-      };
-      return;
-    }
-    box.innerHTML = `<div id="thCard"><p class="thinking">카드 만드는 중…</p></div>
-      <p class="q-label">어떻게 전할까요?</p>
-      <div class="pick" id="thHow">${['직접 보여 드리기', '이미지로 보내기', '손글씨로 옮겨 쓰기'].map((h) => `<button type="button" class="pk" data-h="${h}">${h}</button>`).join('')}</div>
-      <p class="hint" id="thHowMsg">카드는 전해야 완성이에요. 행사 기간 안에 꼭 전해 보세요!</p>
-      ${aha('thanks')}
-      <div class="row"><button type="button" class="btn" id="thEdit">고쳐 쓰기</button><button type="button" class="btn" id="thNew">다른 사람에게 쓰기</button></div>`;
+    const done = S.stamps.thanks;
+    box.innerHTML = `<ol class="rules-ol">
+        <li>아래 버튼으로 <b>마음을 그리는 AI 공방</b>을 열어요.</li>
+        <li>고마운 사람과의 장면을 떠올리고, 그림은 AI와 함께, 편지는 내 말로 써서 엽서를 완성해요.</li>
+        <li>완성한 엽서를 제출하고, 받는 사람에게 <b>꼭 전해요.</b></li>
+        <li>이 화면으로 돌아와 아래 확인을 누르면 도장이 찍혀요.</li>
+      </ol>
+      ${F.thanksUrl ? `<a class="btn gold wide" href="${esc(F.thanksUrl)}" target="_blank" rel="noopener">마음을 그리는 AI 공방 열기</a>` : '<p class="warn bad">공방 주소가 아직 설정되지 않았어요. 선생님께 알려 주세요.</p>'}
+      <p class="q-label">엽서를 완성했나요?</p>
+      <div class="pick" id="thHow">${['직접 전할게요', '이미지로 보낼게요', '손글씨로 옮겨 쓸게요'].map((h) => `<button type="button" class="pk ${done && S.thanksHow === h ? 'on' : ''}" data-h="${h}">✔ 완성! ${h}</button>`).join('')}</div>
+      <p class="hint" id="thMsg">${done ? '도장을 받았어요. 엽서는 전해야 완성이에요!' : '공방에서 엽서를 제출한 뒤에 눌러 주세요.'}</p>
+      ${done ? aha('thanks') : ''}`;
     $$('#thHow .pk').forEach((b) => b.addEventListener('click', () => {
-      $$('#thHow .pk').forEach((x) => x.classList.toggle('on', x === b));
-      $('#thHowMsg').textContent = b.dataset.h === '손글씨로 옮겨 쓰기' ? '손글씨는 AI가 대신할 수 없는 선물이에요. 카드 글을 보고 옮겨 써 보세요.' : `좋아요! "${b.dataset.h}"로 전하기로 약속했어요.`;
+      S.thanksHow = b.dataset.h; save();
       stamp('thanks');
+      thanksRender();
     }));
-    $('#thEdit').onclick = () => { TH.stage = 'polish'; thanksRender(); };
-    $('#thNew').onclick = () => { Object.assign(TH, { stage: 'write', name: '', m: ['', '', ''], msg: '' }); thanksRender(); };
-    thanksCard().then((img) => { const el = $('#thCard'); if (el) el.innerHTML = imgBlock(img, `${TH.name}께 드리는 감사 카드`, `감사카드-${TH.name}`); });
-  }
-  async function thanksCard() {
-    try {
-      const th = THANKS.themes.find((t) => t.id === TH.theme);
-      await fontsFor(TH.name + TH.msg + TH.from + 'Thank you 고맙습니다' + F.title + F.school);
-      const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H;
-      const g = c.getContext('2d');
-      const grd = g.createLinearGradient(0, 0, 0, H); grd.addColorStop(0, th.bg[0]); grd.addColorStop(1, th.bg[1]);
-      g.fillStyle = grd; g.fillRect(0, 0, W, H);
-      for (let i = 0; i < 70; i++) { g.fillStyle = `rgba(255,255,255,${0.15 + (i % 4) / 8})`; g.beginPath(); g.arc((i * 211) % W, (i * 137) % H, 2 + (i % 3), 0, 7); g.fill(); }
-      g.fillStyle = th.paper; g.beginPath(); g.roundRect(100, 160, W - 200, H - 320, 30); g.fill();
-      g.textAlign = 'center'; g.fillStyle = th.accent; g.font = '400 64px "Black Han Sans"'; g.fillText('THANK YOU', W / 2, 290);
-      g.fillStyle = th.ink; g.font = '700 42px "Noto Sans KR"'; g.fillText(`${TH.name}께`, W / 2, 380);
-      g.font = '500 36px "Noto Sans KR"';
-      const lines = TH.msg.split('\n').flatMap((p) => wrapLines(g, p, W - 320)).slice(0, 13);
-      let y = 470 + Math.max(0, (13 - lines.length) * 18);
-      for (const l of lines) { g.fillText(l, W / 2, y); y += 56; }
-      g.textAlign = 'right'; g.font = '700 34px "Noto Sans KR"'; g.fillText(TH.from, W - 170, H - 230);
-      g.textAlign = 'center'; g.fillStyle = 'rgba(255,255,255,.8)'; g.font = '700 24px "Noto Sans KR"'; g.fillText(`${F.school} · ${F.title}`, W / 2, H - 80);
-      return c.toDataURL('image/png');
-    } catch (e) { return null; }
   }
 
   /* ───────── 소원트리 ───────── */

@@ -5,7 +5,7 @@ window.EXPERIENCES = [
     lit: { word: '판별', text: 'AI 판별기도 자주 틀려요. 가장 확실한 건 원래 출처와 원래 연락처로 직접 확인하는 거예요.' } },
   { id: 'pitch', kind: 'stamp', name: 'SCHOOL PITCH', color: '#ffc857', title: '우리 학교 바꾸기 제안', sub: '불편한 점 하나를 AI와 함께 해결책으로 다듬어 학생회에 진짜로 제안해요', time: '10분',
     lit: { word: '제안', text: 'AI는 아이디어를 넓혀 주고 반대 의견을 미리 보여 줘요. 무엇을 고를지는 우리가 정해요.' } },
-  { id: 'thanks', kind: 'stamp', name: 'THANK YOU', color: '#7fe3c9', title: 'AI 감사카드', sub: '고마운 사람과의 기억을 내 말로 적고, AI로 다듬어 카드로 전해요', time: '6분',
+  { id: 'thanks', kind: 'stamp', name: 'THANK YOU', color: '#7fe3c9', title: '마음을 그리는 감사 엽서', sub: '고마운 사람에게 줄 엽서를 AI 공방에서 만들어 전해요. 그림은 AI와 같이, 편지는 내가', time: '6분',
     lit: { word: '진심', text: 'AI는 문장을 다듬을 뿐이에요. 카드를 특별하게 만드는 건 나만 아는 그 순간의 기억이에요.' } },
   { id: 'tree', kind: 'stamp', name: 'TOGETHER', color: '#b4a6ff', title: '디지털 소원트리', sub: '내 새해 소원을 장식으로 달아 함께 트리 완성', time: '2분',
     lit: { word: '함께', text: '모두가 쓰는 공간에는 필터가 필요해요. 이 트리에도 바르지 않은 말을 거르는 필터가 있어요.' } }
@@ -148,19 +148,6 @@ window.PITCH = {
     people: '전학 온 친구들이 처음에 학교 지리나 규칙을 물어볼 곳이 없어요.',
     etc: '우리 학교에서 바뀌었으면 하는 점을 써 주세요.'
   }
-};
-
-/* ───── AI 감사카드 ───── */
-window.THANKS = {
-  to: [
-    { id: 'teacher', label: '선생님' }, { id: 'friend', label: '친구' }, { id: 'family', label: '가족' },
-    { id: 'cook', label: '조리사님' }, { id: 'staff', label: '지킴이·환경 선생님' }, { id: 'other', label: '그 밖의 고마운 분' }
-  ],
-  themes: [
-    { id: 'snow', label: '눈 내리는 밤', bg: ['#13234a', '#0b1426'], paper: '#f7f3ea', ink: '#22304d', accent: '#ffc857' },
-    { id: 'cocoa', label: '따뜻한 코코아', bg: ['#6b3e26', '#2e1a10'], paper: '#fff6ea', ink: '#4a2a18', accent: '#ff9a6b' },
-    { id: 'mint', label: '민트 겨울', bg: ['#1f6f6a', '#0d3533'], paper: '#f1fbf8', ink: '#0d3533', accent: '#2bb39a' }
-  ]
 };
 
 window.SAMPLE_WISHES = [
