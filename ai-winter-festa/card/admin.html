@@ -1,0 +1,545 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>카드방 관리 — 마음 우체국</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Nanum+Pen+Script&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="style.css?v=15">
+<style>
+.wrap{max-width:1040px}
+.tabs{display:flex;gap:4px;border-bottom:2px solid var(--ink);margin:14px 0 16px}
+.tabs button{border:1px solid var(--kraft);border-bottom:0;background:var(--paper-2);padding:8px 16px;border-radius:6px 6px 0 0;cursor:pointer;font-weight:700}
+.tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.stat{background:var(--paper-2);border:1px solid var(--line);border-radius:4px;padding:10px 12px}
+.stat b{display:block;font-family:var(--serif);font-size:1.7rem;line-height:1.2}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.qcard{background:#fff;border:2px solid var(--line);border-radius:4px;padding:6px;cursor:pointer;position:relative}
+.qcard.on{border-color:var(--red)}
+.qcard img{width:100%;aspect-ratio:3/4;object-fit:cover;display:block;background:var(--paper)}
+.qcard div{font-size:.8rem;padding-top:4px}
+.qcard .chk{position:absolute;top:10px;left:10px;width:24px;height:24px;border-radius:50%;background:#fff;border:2px solid var(--red);display:grid;place-items:center;color:#fff;font-weight:700}
+.qcard.on .chk{background:var(--red)}
+table{width:100%;border-collapse:collapse;font-size:.92rem;background:var(--paper-2)}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left}
+th{background:var(--paper);font-weight:700}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.bar .btn{width:auto;display:inline-block;padding:9px 16px;font-size:.92rem}
+.bar input{border:1px solid var(--kraft);border-radius:4px;padding:8px 10px;background:var(--paper-2)}
+.dist{display:flex;gap:4px;align-items:flex-end;height:90px}
+.dist div{flex:1;background:var(--red);border-radius:2px 2px 0 0;position:relative;min-height:2px}
+.dist div span{position:absolute;top:-18px;left:0;right:0;text-align:center;font-size:.75rem}
+.distlab{display:flex;gap:4px}.distlab span{flex:1;text-align:center;font-size:.75rem;color:var(--ink-2)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.answers{max-height:420px;overflow:auto;background:var(--paper-2);border:1px solid var(--line);padding:4px 12px}
+.answers p{margin:8px 0;border-bottom:1px dashed var(--line);padding-bottom:8px}
+.hbar{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:.88rem}.hbar span:first-child{flex:0 0 46%}.hbar i{display:block;height:14px;background:var(--red);border-radius:2px}
+#scales td,#scales th{font-size:.86rem}.seg{display:flex;height:16px;border-radius:2px;overflow:hidden;min-width:220px}.seg i{display:block}
+.wc{background:#fff;border:2px solid var(--line);border-radius:4px;padding:8px}.wc img{width:100%;aspect-ratio:3/4;object-fit:cover}.wc p{white-space:pre-wrap;font-size:.86rem;margin:6px 0;max-height:160px;overflow:auto}
+.wc.wait{border-color:var(--red)}.wc.hide{opacity:.5}
+.badge{display:inline-block;font-size:.72rem;font-weight:800;padding:1px 7px;border-radius:8px;background:var(--soft);margin-right:3px}
+.badge.both{background:var(--ink);color:#fff}.badge.up{background:var(--red-l);color:var(--red-d)}
+/* 인쇄 틀: 화면 밖에 두고(안쪽 글 크기를 재려고) 인쇄할 때만 보인다 */
+#print{position:absolute;left:-10000px;top:0}
+.psheet{width:297mm;height:210mm;display:flex;page-break-after:always;break-after:page;background:#fff;overflow:hidden}
+.half{width:148.5mm;height:210mm;position:relative}
+.inr{padding:20mm 17mm 18mm 15mm}
+.inp{display:flex;align-items:center;justify-content:center}
+.inp .inimg{width:140mm;height:186.67mm;display:block} /* 3:4 카드 그림을 반쪽(148.5×210mm) 가운데에 */
+.inl{display:flex;align-items:flex-end;justify-content:center;padding-bottom:16mm;color:#9a958e;font-size:7.5pt;font-family:var(--sans)}
+/* 결과 보고(A4 세로). 화면에서 고쳐 쓴 뒤 그대로 인쇄한다 */
+.rep{width:210mm;min-height:297mm;background:#fff;padding:12mm 15mm 10mm;font-size:9pt;line-height:1.48;color:#1d1d1f;box-sizing:border-box}
+.rep h2{margin:3.5mm 0 1.5mm!important}
+.rep .rtag{font-size:8pt;font-weight:800;color:var(--red);letter-spacing:.14em}
+.rep h1{font-size:17pt;margin:2mm 0 1mm;letter-spacing:-.02em}
+.rep .meta{color:#6b6b70;font-size:8.6pt;border-bottom:1.5px solid #1d1d1f;padding-bottom:3mm;margin-bottom:4mm}
+.rep h2{font-size:11pt;margin:5mm 0 2mm;color:#1d1d1f}
+.rep h2 em{font-style:normal;color:var(--red);margin-right:2mm}
+.rep .kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:2.5mm}
+.rep .kpi div{background:#f6f3ee;border-radius:2.5mm;padding:2.5mm 3mm}
+.rep .kpi b{display:block;font-size:15pt;line-height:1.2}
+.rep .kpi span{font-size:7.8pt;color:#6b6b70}
+.rep table{width:100%;border-collapse:collapse;background:none;font-size:8.8pt}
+.rep th,.rep td{border-bottom:.3mm solid #e4ded5;padding:1.3mm 1.5mm;text-align:left;font-weight:400}
+.rep th{background:#f6f3ee;font-weight:700}
+.rep td.num{text-align:right;white-space:nowrap}
+.rep .bar2{display:inline-block;height:2.4mm;background:var(--red);border-radius:1mm;vertical-align:middle;margin-right:1.5mm}
+.rep ul{margin:1mm 0;padding-left:5mm}
+.rep li{margin:.8mm 0}
+.rep .q{background:#f6f3ee;border-radius:2mm;padding:2mm 3mm;margin:1.5mm 0}
+.rep .fill{color:#9a958e}
+.rep .two{display:grid;grid-template-columns:1fr 1fr;gap:5mm}
+#repView{transform:scale(.8);transform-origin:0 0;box-shadow:var(--shadow);outline:none}
+#repWrap{overflow:auto;max-height:75vh;background:var(--soft);padding:12px;border-radius:12px}
+@media print{
+  body{background:#fff!important}
+  body>*:not(#print){display:none!important}
+  #print{position:static}
+  .back{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:0 18mm 22mm;color:#5b6470;font-family:var(--serif);text-align:center}
+  .back .pm{width:22mm;height:22mm;border:1.2px solid #c8322b;border-radius:50%;color:#c8322b;display:grid;place-items:center;font-size:7.5pt;line-height:1.2;transform:rotate(-12deg);margin-bottom:8mm}
+  .back p{margin:1mm 0;font-size:8.5pt}
+  .front{padding:10mm 10mm 9mm;display:flex;flex-direction:column}
+  .front img{width:100%;flex:1;object-fit:cover;min-height:0}
+  .front small{display:block;text-align:center;font-size:7.5pt;color:#5b6470;padding-top:3mm;font-family:var(--sans)}
+  .tsheet{width:297mm;height:210mm;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,1fr);gap:0;page-break-after:always;break-after:page;padding:8mm}
+  .tk{border:1px dashed #999;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--serif)}
+  .tk b{font-size:20pt;color:#c8322b}
+  .tk span{font-size:8pt;color:#5b6470}
+  /* 선생님 PIN 쪽지: A4 가로에 9장 */
+  .pinsheet{width:297mm;height:210mm;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);page-break-after:always;break-after:page;padding:7mm}
+  .ps{border:1px dashed #999;display:grid;grid-template-columns:1fr 27mm;gap:3mm;align-items:center;padding:4mm 5mm;font-family:var(--sans)}
+  .ps .ev{font-size:7.5pt;color:#c8322b;font-weight:800;letter-spacing:.1em}
+  .ps .nm{font-size:13pt;font-weight:800;margin:1mm 0}
+  .ps .pn{font-size:19pt;font-weight:900;letter-spacing:.18em;color:#1d1d1f}
+  .ps .hw{font-size:7pt;color:#5b6470;line-height:1.4;margin-top:1mm}
+  .ps svg{width:27mm;height:27mm;display:block}
+  .ps .ad{font-size:6.5pt;color:#5b6470;word-break:break-all;text-align:center}
+}
+</style>
+<style id="pageSize">@media print{@page{size:A4 landscape;margin:0}}</style>
+</head>
+<body>
+<div class="airmail"></div>
+<main class="wrap">
+  <h1 style="font-size:1.5rem">카드방 관리 <span class="small" style="font-family:var(--sans);font-weight:400">마음으로 전하는 카드방</span></h1>
+  <div id="login" class="mt">
+    <div class="bar"><input id="pw" type="password" placeholder="관리 비밀번호"><button class="btn" id="enter">들어가기</button></div>
+    <div id="err" class="err"></div>
+  </div>
+  <div id="main" class="hide">
+    <div id="mockinfo" class="mockbar hide" style="border-radius:4px">연습 모드: OpenRouter 키가 없어 AI 대신 정해 둔 질문과 연습 그림이 나와요</div>
+    <div class="stats mt" id="stats"></div>
+    <nav class="tabs" id="tabs">
+      <button data-t="queue" class="on">출력 대기</button>
+      <button data-t="tickets">교환권</button>
+      <button data-t="wall">마음 게시판 <span id="wallBadge"></span></button>
+      <button data-t="teach">선생님 우편함</button>
+      <button data-t="survey">설문·통계</button>
+      <button data-t="report">결과 보고</button>
+      <button data-t="set">설정</button>
+    </nav>
+    <section id="t-queue">
+      <div class="bar">
+        <button class="btn" id="printSel">고른 카드 인쇄</button>
+        <button class="btn sub" id="selFront">앞면만 카드 모두</button>
+        <button class="btn sub" id="selBoth">앞뒤 카드 모두</button>
+        <button class="btn sub" id="selNone">고르기 풀기</button>
+        <button class="btn sub" id="markDone">인쇄 끝 표시</button>
+        <button class="btn sub" id="reload">새로고침</button>
+      </div>
+      <p class="small" style="margin:-4px 0 12px">A4 가로 한 장 = 카드 한 장(반으로 접으면 오른쪽이 앞면). <b>앞면만</b> 카드는 한 면 인쇄, <b>앞뒤</b> 카드는 <b>양면 인쇄 · 짧은 쪽으로 넘기기</b>로 인쇄하세요(처음엔 한 장으로 시험). 두 종류는 따로 골라 인쇄해요. 인쇄 끝 표시를 하면 서버의 그림과 글이 지워져요.</p>
+      <div class="grid" id="queue"></div>
+      <h3 class="mt2">받아 갈 카드 <span class="small" id="readyN"></span></h3>
+      <div class="bar mt"><a class="btn sub" href="queue" target="_blank" style="text-decoration:none">대기 화면 열기</a><span class="small">카드방 모니터에 띄우면 접수 번호만 보여요. 학생에게 카드를 건네면 [받아 감]을 누르세요.</span></div>
+      <div id="readyList" class="readyl"></div>
+    </section>
+    <section id="t-tickets" class="hide">
+      <div class="bar">
+        <input id="find" placeholder="학번 또는 교환권 번호" style="width:200px">
+        <button class="btn sub" id="ticketSheet">교환권 용지 인쇄</button>
+        <input id="tFrom" type="number" value="1" style="width:80px"> ~ <input id="tTo" type="number" value="400" style="width:80px">
+        <span class="small">학생 휴대폰의 번호와 같은 번호의 종이 교환권을 주고 '지급'을 누르세요.</span>
+      </div>
+      <table><thead><tr><th>교환권</th><th>학번</th><th>카드</th><th>AI 질문/그림</th><th>지급</th><th>참여</th></tr></thead><tbody id="people"></tbody></table>
+    </section>
+    <section id="t-wall" class="hide">
+      <div class="bar"><a class="btn sub" href="wall" target="_blank" style="text-decoration:none">게시판 열기</a><button class="btn" id="wallAll">확인 대기 모두 올리기</button><span class="small">학생이 게시판에 올리기로 한 카드예요. '올리기'를 눌러야 모두에게 보여요. 보내기 전에 욕설·비방은 걸러지지만, 올리기 전에 한 번 훑어봐 주세요.</span></div>
+      <div class="grid" id="wallList" style="grid-template-columns:repeat(auto-fill,minmax(230px,1fr))"></div>
+      <h3 class="mt2" style="font-size:1rem">보내기 전에 걸러 낸 것</h3>
+      <p class="small">욕설·비방으로 보내지 못한 시도예요(글 전체는 남기지 않아요). 같은 학번이 여러 번 보이면 확인해 [참여 취소]를 할 수 있어요.</p>
+      <table class="mt"><thead><tr><th>학번</th><th>시각</th><th>까닭</th><th>걸린 말</th></tr></thead><tbody id="scrRows"></tbody></table>
+    </section>
+    <section id="t-teach" class="hide">
+      <p class="small" style="margin:0 0 10px">학생이 '선생님께 바로 보내기'를 고르면 명단의 선생님 우편함(<a href="t" target="_blank">/card/t</a>)으로 카드가 가요. 선생님은 이름과 PIN 6자리로 들어오세요. 이 화면에서는 받은 카드 수만 보이고 글은 보이지 않아요. 명단에 한 분이라도 있어야 학생 화면에 이 방법이 나타나요.</p>
+      <div class="two">
+        <div><h3>명단 더하기</h3>
+          <textarea id="tPaste" style="width:100%;min-height:130px;margin-top:6px" placeholder="한 줄에 한 분: 이름, 과목·담임&#10;홍길동, 국어 · 1학년 3반 담임&#10;김영희, 수학"></textarea>
+          <div class="bar mt"><button class="btn" id="tAdd">명단에 더하기</button><span class="small">엑셀에서 두 칸(이름·설명)을 그대로 붙여 넣어도 돼요. 이미 있는 분은 건너뛰고, 새 분은 PIN이 바로 만들어져요.</span></div></div>
+        <div><h3>쪽지와 문제 카드</h3>
+          <div class="bar mt"><button class="btn sub" id="tSlips">PIN 쪽지 인쇄 (보이는 분 모두)</button></div>
+          <p class="small">A4 가로 한 장에 9장. 우편함 주소 QR이 함께 찍혀요(주소는 설정의 'QR 주소'를 따름).</p>
+          <div class="bar mt"><input id="tWho" type="number" placeholder="카드 번호" style="width:120px"><button class="btn sub" id="tWhoBtn">보낸 학생 찾기</button></div>
+          <p class="small" id="tWhoOut">선생님이나 학생이 걱정되는 카드의 번호를 알려 주시면 여기서 보낸 학번을 찾을 수 있어요.</p>
+          <div class="bar mt"><input id="bReset" inputmode="numeric" maxlength="4" placeholder="학번" style="width:120px"><button class="btn sub" id="bResetBtn">학생 우체통 PIN 풀기</button></div>
+          <p class="small" id="bResetOut">학생이 우체통 PIN을 잊었거나 다른 사람이 먼저 정해 버렸을 때. 풀면 그 학생이 다음에 들어올 때 새로 정해요(받은 카드는 그대로).</p></div>
+      </div>
+      <table class="mt2"><thead><tr><th>이름</th><th>과목·담임</th><th>PIN</th><th>받은 카드 (새)</th><th>마지막 접속</th><th></th></tr></thead><tbody id="tRows"></tbody></table>
+    </section>
+    <section id="t-survey" class="hide">
+      <div class="bar"><button class="btn sub" id="csv">CSV 내려받기</button><span class="small">학번·설문·과정 숫자만 들어 있어요(카드 글은 저장하지 않음).</span></div>
+      <div class="stats" id="proc"></div>
+      <h3 class="mt2">5단계 문항 (1 전혀 아니다 ~ 5 매우 그렇다)</h3>
+      <table id="scales" class="mt"></table>
+      <div class="two mt2">
+        <div id="choices"></div>
+        <div><h3>받는 사람</h3><div id="kinds" class="mt small"></div></div>
+      </div>
+      <h3 class="mt2">서술 답</h3>
+      <div class="bar mt" id="txtChips"></div>
+      <div class="answers" id="texts"></div>
+    </section>
+    <section id="t-report" class="hide">
+      <div class="bar"><button class="btn sub" id="repMake">숫자 다시 채우기</button><button class="btn" id="repPrint">A4로 인쇄·PDF 저장</button>
+        <span class="small">숫자는 지금까지 모인 기록에서 채워요. 회색 글은 선생님이 고쳐 쓰는 자리예요. 아래 종이를 눌러 바로 고칠 수 있어요(새로 채우면 고친 것은 사라짐).</span></div>
+      <div id="repWrap"><div id="repView" class="rep" contenteditable="true"></div></div>
+    </section>
+    <section id="t-set" class="hide">
+      <table style="max-width:560px">
+        <tr><th>카드방 열기</th><td><label><input type="checkbox" id="sOpen"> 학생이 들어올 수 있음</label></td></tr>
+        <tr><th>참여 학년</th><td><input id="sGrades" placeholder="1,2"></td></tr>
+        <tr><th>학년마다 반 수</th><td><input id="sClasses" inputmode="numeric" placeholder="7" style="width:5em"> <span class="small">'반 친구들'에게 보낼 때 고르는 반</span></td></tr>
+        <tr><th>마음 게시판</th><td><label><input type="checkbox" id="sWall"> 선생님이 확인한 뒤에 올리기</label></td></tr>
+        <tr><th>하루 그림 한도</th><td><input id="sDay" type="number"> 장 (비용 안전장치)</td></tr>
+        <tr><th>행사 이름</th><td><input id="sEvent" style="width:100%"></td></tr>
+        <tr><th>학교 이름</th><td><input id="sSchool"></td></tr>
+        <tr><th>카드방 날짜</th><td><input id="sDates" style="width:100%"></td></tr>
+        <tr><th>카드방 장소</th><td><input id="sPlace" style="width:100%"></td></tr>
+        <tr><th>간식차</th><td><input id="sTruck" style="width:100%"></td></tr>
+        <tr><th>문의·교환권·인쇄 카드 받는 곳</th><td><input id="sContact" style="width:100%" placeholder="예: 제1교무실 ○○부 ○○○ 선생님"></td></tr>
+        <tr><th>포스터 QR 주소</th><td><input id="sUrl" style="width:100%" placeholder="비우면 지금 주소"></td></tr>
+      </table>
+      <button class="btn mt" id="saveSet" style="max-width:200px">저장</button>
+      <div class="bar mt2"><a class="btn sub" href="poster" target="_blank" style="text-decoration:none">홍보 포스터(A3) 열기</a><span class="small">날짜·장소·간식차·QR 주소는 포스터와 결과 보고에 들어가요.</span></div>
+      <h3 class="mt2">날짜별 사용량</h3>
+      <table style="max-width:560px"><thead><tr><th>날짜</th><th>AI 질문</th><th>맞춤법 확인</th><th>그림</th></tr></thead><tbody id="usage"></tbody></table>
+    </section>
+  </div>
+</main>
+<div id="print"></div>
+<script src="cardface.js?v=2"></script>
+<script type="module">
+import { ITEMS } from './survey.js?v=6';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+let PW = sessionStorage.getItem('maeum_pw') || '';
+let SUM = null, CARDS = [], PEOPLE = [], SEL = new Set();
+const pad = n => String(n).padStart(3, '0');
+const t = ms => ms ? new Date(ms).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+
+async function A(path, data, q = '') {
+  const r = await fetch('api/a/' + path + q, { method: data ? 'POST' : 'GET', headers: { 'x-pass': PW, 'content-type': 'application/json' }, body: data ? JSON.stringify(data) : undefined });
+  const j = await r.json();
+  if (r.status === 401) { sessionStorage.removeItem('maeum_pw'); $('#main').classList.add('hide'); $('#login').classList.remove('hide'); }
+  if (!r.ok) throw new Error(j.error || '오류');
+  return j;
+}
+
+async function enter() {
+  PW = $('#pw').value || PW;
+  try { await summary(); sessionStorage.setItem('maeum_pw', PW); $('#login').classList.add('hide'); $('#main').classList.remove('hide'); queue(); }
+  catch (e) { $('#err').textContent = e.message; }
+}
+$('#enter').onclick = enter; $('#pw').onkeydown = e => { if (e.key === 'Enter') enter(); };
+if (PW) enter();
+
+async function summary() {
+  SUM = await A('summary');
+  $('#mockinfo').classList.toggle('hide', !SUM.mock);
+  $('#wallBadge').textContent = SUM.wallWait ? '(' + SUM.wallWait + ')' : '';
+  const today = SUM.usage[0] || {};
+  $('#stats').innerHTML = [['출력 대기', SUM.wait], ['게시판 확인 대기', SUM.wallWait], ['교환권 발급 / 지급', `${SUM.issued} / ${SUM.given}${SUM.canceled ? ` · 취소 ${SUM.canceled}` : ''}`], ['오늘 그림 / 한도', `${today.images || 0} / ${SUM.settings.dayImages}`]]
+    .map(([a, b]) => `<div class="stat"><span class="small">${a}</span><b>${b}</b></div>`).join('');
+}
+
+$('#tabs').onclick = e => {
+  const k = e.target.dataset.t; if (!k) return;
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === k));
+  ['queue', 'tickets', 'wall', 'teach', 'survey', 'report', 'set'].forEach(x => $('#t-' + x).classList.toggle('hide', x !== k));
+  ({ queue, tickets, wall, teach, survey, report: () => { if (!$('#repView').innerHTML.trim()) makeReport(); }, set: setting })[k]();
+};
+// 인쇄 방향: 카드·교환권은 A4 가로, 결과 보고는 A4 세로
+function printAs(size) {
+  $('#pageSize').textContent = `@media print{@page{size:A4 ${size};margin:0}}`;
+  window.print();
+}
+
+// 출력 대기
+async function queue() {
+  const r = await A('queue', null, '?img=1'); CARDS = r.cards; SEL = new Set([...SEL].filter(id => CARDS.some(c => c.id === id)));
+  $('#queue').innerHTML = CARDS.length ? CARDS.map(c => `<div class="qcard ${SEL.has(c.id) ? 'on' : ''}" data-id="${c.id}"><span class="chk">✓</span><img src="${c.image}" alt=""><div>
+    <span class="badge ${mode(c)}">${mode(c) === 'both' ? '앞뒤' : '앞면만'}</span>${c.src === 'upload' ? '<span class="badge up">직접 올린 그림</span>' : ''}<br>
+    <b>#${c.id}</b> ${esc(c.sid)} · ${esc(c.sender)}<br><span class="small">${esc(c.to_kind)} · ${t(c.created_at)}</span></div></div>`).join('')
+    : '<p class="small">출력을 기다리는 카드가 없어요.</p>';
+  summary(); ready();
+}
+// 받아 갈 카드: 인쇄는 끝났고 아직 학생에게 건네지 않은 것
+async function ready() {
+  const r = (await A('ready')).cards;
+  $('#readyN').textContent = r.length + '장';
+  $('#readyList').innerHTML = r.length ? `<table><thead><tr><th>접수 번호</th><th>학번</th><th>보내는 사람</th><th>방식</th><th>인쇄</th><th></th></tr></thead><tbody>${r.map(c => `<tr><td><b>${c.id}</b></td><td>${esc(c.sid)}</td><td>${esc(c.sender)}</td><td>${c.mode === 'both' ? '앞뒤' : '앞면만'}</td><td>${t(c.printed_at)}</td><td><button class="chip on" data-take="${c.id}">받아 감</button></td></tr>`).join('')}</tbody></table>`
+    : '<p class="small">받아 갈 카드가 없어요.</p>';
+}
+$('#readyList').onclick = async e => { const id = e.target.dataset.take; if (!id) return; await A('taken', { ids: [+id] }); ready(); };
+const mode = c => c.mode === 'both' ? 'both' : 'front';   // 예전 카드(mode 없음)는 앞면만
+$('#queue').onclick = e => { const c = e.target.closest('.qcard'); if (!c) return; const id = +c.dataset.id; SEL.has(id) ? SEL.delete(id) : SEL.add(id); c.classList.toggle('on'); };
+$('#selFront').onclick = () => { SEL = new Set(CARDS.filter(c => mode(c) === 'front').map(c => c.id)); queue(); };
+$('#selBoth').onclick = () => { SEL = new Set(CARDS.filter(c => mode(c) === 'both').map(c => c.id)); queue(); };
+$('#selNone').onclick = () => { SEL.clear(); queue(); };
+$('#reload').onclick = queue;
+$('#printSel').onclick = async () => {
+  const list = CARDS.filter(c => SEL.has(c.id)); if (!list.length) return alert('인쇄할 카드를 골라 주세요.');
+  const kinds = new Set(list.map(mode));
+  if (kinds.size > 1) return alert('앞면만 카드와 앞뒤 카드는 인쇄 방식이 달라요. 위의 [앞면만 카드 모두]나 [앞뒤 카드 모두]로 따로 골라 인쇄해 주세요.');
+  const both = kinds.has('both'), s = SUM.settings;
+  const who = c => c.src === 'upload' ? `그림과 글: ${esc(c.sender)}이(가) 직접 만듦` : `그림: 생성형 AI가 그림 · 글: ${esc(c.sender)}이(가) 직접 씀`;
+  const small = c => c.src === 'upload' ? `그림·글: ${esc(c.sender)}` : `그림: 생성형 AI · 글: ${esc(c.sender)}`;
+  // 바깥 면: [뒷표지 | 앞면]. 앞뒤 카드는 그 뒤에 안쪽 면: [빈 곳 | 글] (짧은 쪽으로 넘기면 글이 뒷표지 뒤, 펼친 오른쪽에 온다)
+  $('#print').innerHTML = list.map(c => `<div class="psheet">
+    <div class="half back"><div class="pm">${esc(s.school.replace('등학교', ''))}<br>마음<br>우체국</div><p>${esc(s.event)}</p><p>${who(c)}</p><p>${esc(s.school)} AI·디지털 활용 선도학교 · 2026</p></div>
+    <div class="half front"><img src="${c.image}" alt=""><small>${small(c)}</small></div></div>
+    ${both ? `<div class="psheet" data-in="${c.id}"><div class="half inl">${esc(s.event)}</div><div class="half inr"></div></div>` : ''}`).join('');
+  // 안쪽 면은 학생 미리보기·선생님 우편함과 같은 그리기(cardface.js)로 그린 그림을 넣는다.
+  // 한 장이면 펼친 오른쪽, 두 장이면 펼친 왼쪽(첫째 장)·오른쪽(둘째 장).
+  if (both) for (const c of list) {
+    const K = await CardFace.build({ body: c.body || '', credit: c.src === 'upload' ? `그림·글: ${c.sender}` : `그림: 생성형 AI · 글: ${c.sender}`, paper: '#fff' });
+    const sh = document.querySelector(`#print [data-in="${c.id}"]`), img = cv => `<img class="inimg" alt="" src="${cv.toDataURL('image/png')}">`;
+    if (K.pages.length > 1) { sh.children[0].className = 'half inp'; sh.children[0].innerHTML = img(K.pages[0]); sh.children[1].className = 'half inp'; sh.children[1].innerHTML = img(K.pages[1]); }
+    else { sh.children[1].className = 'half inp'; sh.children[1].innerHTML = img(K.pages[0]); }
+  }
+  await Promise.all([...document.querySelectorAll('#print img')].map(i => i.complete ? 0 : new Promise(r => i.onload = i.onerror = r)));
+  printAs('landscape');
+};
+$('#markDone').onclick = async () => {
+  if (!SEL.size) return alert('인쇄 끝 표시할 카드를 골라 주세요.');
+  if (!confirm(`${SEL.size}장을 인쇄 끝으로 표시할까요? 서버에서 그림과 글이 지워져 다시 인쇄할 수 없어요.`)) return;
+  await A('printed', { ids: [...SEL] }); SEL.clear(); queue();
+};
+
+// 교환권
+async function tickets() {
+  PEOPLE = (await A('people')).people; drawPeople(); summary();
+}
+function drawPeople() {
+  const f = $('#find').value.trim();
+  const list = PEOPLE.filter(p => !f || p.sid.includes(f) || (p.ticket && pad(p.ticket).includes(f.padStart(Math.min(3, f.length), '0'))));
+  $('#people').innerHTML = list.map(p => `<tr style="${p.canceled_at ? 'background:#fde4e1' : ''}"><td><b style="${p.canceled_at ? 'text-decoration:line-through' : ''}">${p.ticket ? 'No. ' + pad(p.ticket) : '<span class="small">아직 없음</span>'}</b></td><td>${esc(p.sid)}</td><td>${p.cards}</td><td>${p.ask_n} / ${p.draw_n}</td>
+    <td>${p.canceled_at ? '<span class="small">무효</span>' : p.ticket ? (p.given_at ? `${t(p.given_at)} <button class="chip" data-undo="${p.sid}">지급 취소</button>` : `<button class="chip on" data-give="${p.sid}">지급</button>`) : ''}</td>
+    <td>${p.canceled_at ? `<b style="color:var(--red-d)">참여 취소</b> <span class="small">${t(p.canceled_at)}${p.cancel_note ? ' · ' + esc(p.cancel_note) : ''}</span> <button class="chip" data-uncancel="${p.sid}">되돌리기</button>`
+      : `<button class="chip" data-cancel="${p.sid}">참여 취소</button>`}</td></tr>`).join('');
+}
+$('#find').oninput = drawPeople;
+// 참여 취소: 교환권 무효 + 게시판 글 숨김 + 인쇄 전 카드 빼기 + 선생님 우편함 카드 지우기
+async function cancelSid(sid) {
+  const note = prompt(`${sid} 학생의 참여를 취소할까요?\n\n· 교환권이 무효가 되고 새 카드를 만들 수 없어요\n· 마음 게시판 글은 숨겨져요\n· 인쇄 전 카드는 대기에서 빠지고 그림·글이 지워져요\n· 선생님 우편함에 보낸 카드는 지워져요(되살릴 수 없음)\n\n사유를 적어 주세요(관리 화면에만 보여요).`, '적절하지 않은 표현');
+  if (note === null) return false;
+  const r = await A('cancel', { sid, note });
+  alert(`참여를 취소했어요. 숨긴 게시판 글 ${r.wall}개, 대기에서 뺀 카드 ${r.cards}장, 지운 우편함 카드 ${r.mail}장.`);
+  return true;
+}
+$('#people').onclick = async e => {
+  const d = e.target.dataset, g = d.give, u = d.undo;
+  if (g) await A('give', { sid: g });
+  else if (u) { if (!confirm('교환권 지급을 취소할까요?')) return; await A('give', { sid: u, undo: 1 }); }
+  else if (d.cancel) { if (!await cancelSid(d.cancel)) return; }
+  else if (d.uncancel) { if (!confirm(`${d.uncancel} 학생의 참여 취소를 되돌릴까요? 교환권이 다시 살아나요. 이미 지운 카드는 돌아오지 않아요.`)) return; await A('cancel', { sid: d.uncancel, undo: 1 }); }
+  else return;
+  tickets();
+};
+// ---------- 선생님 우편함 ----------
+let TEACH = [];
+async function teach() {
+  TEACH = (await A('teachers')).teachers;
+  $('#tRows').innerHTML = TEACH.length ? TEACH.map(x => `<tr style="${x.hidden ? 'opacity:.45' : ''}"><td><b>${esc(x.name)}</b></td><td>${esc(x.info)}</td><td style="letter-spacing:.1em">${esc(x.pin)}</td>
+    <td>${x.n}${x.unread ? ` (${x.unread})` : ''}</td><td class="small">${x.seen_at ? t(x.seen_at) : '아직'}</td>
+    <td style="white-space:nowrap"><button class="chip" data-ta="edit" data-id="${x.id}">고치기</button> <button class="chip" data-ta="pin" data-id="${x.id}">PIN 새로</button>
+      <button class="chip" data-ta="${x.hidden ? 'show' : 'hide'}" data-id="${x.id}">${x.hidden ? '다시 보이기' : '숨기기'}</button>${x.n ? '' : ` <button class="chip" data-ta="del" data-id="${x.id}">지우기</button>`}</td></tr>`).join('')
+    : '<tr><td colspan="6" class="small">아직 명단이 없어요. 위에 붙여 넣어 주세요.</td></tr>';
+}
+$('#tAdd').onclick = async () => {
+  const text = $('#tPaste').value.trim(); if (!text) return;
+  try { const r = await A('tadd', { text }); $('#tPaste').value = ''; alert(`${r.added}분을 더했어요.`); teach(); } catch (e) { alert(e.message); }
+};
+$('#tRows').onclick = async e => {
+  const b = e.target.closest('[data-ta]'); if (!b) return;
+  const act = b.dataset.ta, id = +b.dataset.id, x = TEACH.find(y => y.id === id);
+  const data = { id, act };
+  if (act === 'pin' && !confirm(`${x.name} 선생님의 PIN을 새로 만들까요? 예전 PIN과 이미 들어와 계신 기기는 더 쓸 수 없어요.`)) return;
+  if (act === 'hide' && !confirm(`${x.name} 선생님을 숨길까요? 학생 명단에서 빠지고 우편함에도 들어올 수 없어요(받은 카드는 남음).`)) return;
+  if (act === 'del' && !confirm(`${x.name} 선생님을 명단에서 지울까요?`)) return;
+  if (act === 'edit') {
+    const name = prompt('이름', x.name); if (name === null) return;
+    const info = prompt('과목·담임', x.info || ''); if (info === null) return;
+    Object.assign(data, { name, info });
+  }
+  try { await A('tset', data); teach(); } catch (er) { alert(er.message); }
+};
+$('#tWhoBtn').onclick = async () => {
+  const id = +$('#tWho').value; if (!id) return;
+  const c = (await A('mailwho', null, '?id=' + id)).card;
+  $('#tWhoOut').innerHTML = c ? `카드 ${c.id}: 학번 <b>${esc(c.sid)}</b> · From. ${esc(c.sender)} · ${t(c.created_at)}${c.tname ? ` · 받은 분 ${esc(c.tname)}` : ''}${c.to_sid ? ` · 받은 학생 ${esc(c.to_sid)}` : ''}${c.to_class ? ` · 받은 반 ${esc(c.to_class[0])}학년 ${+c.to_class.slice(1)}반` : ''} <button class="chip" id="tWhoCancel" data-sid="${esc(c.sid)}">이 학생 참여 취소</button>` : '그런 번호의 카드가 없어요.';
+};
+$('#bResetBtn').onclick = async () => {
+  const sid = $('#bReset').value.trim(); if (!/^\d{4}$/.test(sid)) return alert('학번 네 자리를 넣어 주세요.');
+  if (!confirm(sid + ' 학생의 우체통 PIN을 풀까요? 학생 본인인지 확인한 뒤에 풀어 주세요.')) return;
+  try { const r = await A('boxreset', { sid }); $('#bResetOut').textContent = r.changed ? `${sid}: PIN을 풀었어요. 학생이 다음에 들어올 때 새로 정해요. (받은 카드 ${r.mail}장)` : `${sid}: 아직 우체통을 연 적이 없는 학번이에요.`; } catch (er) { alert(er.message); }
+};
+$('#tWhoOut').onclick = async e => { if (e.target.id !== 'tWhoCancel') return; if (await cancelSid(e.target.dataset.sid)) teach(); };
+// QR은 이 화면에서 만든다(주소를 바깥 QR 서비스에 보내지 않음)
+function loadQR() {
+  return window.qrcode ? Promise.resolve() : new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js'; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+}
+function qrSVG(text) {
+  const q = qrcode(0, 'M'); q.addData(text); q.make();
+  const n = q.getModuleCount(); let p = '';
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) p += `M${c} ${r}h1v1h-1z`;
+  return `<svg viewBox="-2 -2 ${n + 4} ${n + 4}" shape-rendering="crispEdges"><rect x="-2" y="-2" width="${n + 4}" height="${n + 4}" fill="#fff"/><path d="${p}" fill="#1d1d1f"/></svg>`;
+}
+$('#tSlips').onclick = async () => {
+  if (!TEACH.length) await teach();
+  const list = TEACH.filter(x => !x.hidden && x.pin); if (!list.length) return alert('인쇄할 선생님이 없어요.');
+  try { await loadQR(); } catch (e) { return alert('QR 도구를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'); }
+  const s = SUM.settings, base = (s.url || new URL('./', location.href).href).replace(/\/+$/, ''), addr = base + '/t', qr = qrSVG(addr);
+  let html = '';
+  for (let i = 0; i < list.length; i += 9) html += `<div class="pinsheet">${list.slice(i, i + 9).map(x => `<div class="ps"><div>
+    <div class="ev">${esc(s.event)} · 선생님 카드 우편함</div><div class="nm">${esc(x.name)} 선생님</div><div class="pn">${esc(x.pin)}</div>
+    <div class="hw">QR을 찍고 이름과 이 PIN을 넣으면 학생들이 보낸 카드를 볼 수 있어요. PIN은 남에게 보여 주지 마세요.</div></div>
+    <div>${qr}<div class="ad">${esc(addr.replace(/^https?:\/\//, ''))}</div></div></div>`).join('')}</div>`;
+  $('#print').innerHTML = html; printAs('landscape');
+};
+$('#ticketSheet').onclick = () => {
+  const a = Math.max(1, +$('#tFrom').value), b = Math.min(a + 999, +$('#tTo').value); const s = SUM.settings;
+  const nums = []; for (let i = a; i <= b; i++) nums.push(i);
+  let html = ''; for (let i = 0; i < nums.length; i += 16) html += `<div class="tsheet">${nums.slice(i, i + 16).map(n => `<div class="tk"><span>${esc(s.event)}</span><span>마음 간식 교환권</span><b>No. ${pad(n)}</b><span>${esc(s.school)} · 1인 1매</span></div>`).join('')}</div>`;
+  $('#print').innerHTML = html; printAs('landscape');
+};
+
+// 마음 게시판
+async function wall() {
+  const r = await A('wall');
+  A('screened').then(x => { $('#scrRows').innerHTML = x.list.map(s => `<tr><td>${esc(s.sid)}</td><td>${new Date(s.at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</td><td>${esc(s.reason)}</td><td>${esc(s.hit)}</td></tr>`).join('') || '<tr><td colspan="4" class="small">아직 없어요.</td></tr>'; }).catch(() => {});
+  const lab = { wait: '확인 대기', show: '올라감', hide: '숨김' };
+  $('#wallList').innerHTML = r.cards.map(c => `<div class="wc ${c.status}"><img src="${c.thumb}" alt=""><p>${esc(c.text)}</p>
+    <div class="small">From. ${esc(c.who)} · ${esc(c.sid)} · <b>${lab[c.status]}</b></div>
+    <div class="bar" style="margin:6px 0 0">${c.status !== 'show' ? `<button class="btn" data-w="${c.id}" data-s="show">올리기</button>` : ''}${c.status !== 'hide' ? `<button class="btn sub" data-w="${c.id}" data-s="hide">숨기기</button>` : ''}</div></div>`).join('') || '<p class="small">아직 없어요.</p>';
+  summary();
+}
+$('#wallAll').onclick = async () => {
+  const n = document.querySelectorAll('#wallList .wc.wait').length; if (!n) return alert('확인 대기 중인 글이 없어요.');
+  if (!confirm(`확인 대기 ${n}장을 모두 게시판에 올릴까요? 올린 뒤에도 하나씩 숨길 수 있어요.`)) return;
+  const r = await A('wallall', {}); alert(r.n + '장을 올렸어요.'); wall();
+};
+$('#wallList').onclick = async e => { const b = e.target.closest('[data-w]'); if (!b) return; await A('wallset', { id: +b.dataset.w, status: b.dataset.s }); wall(); };
+
+// 설문
+// 고르기 문항(한 개·여럿)의 보기별 수. 보이지 않은 문항(앞 답 때문에)은 답한 사람만 센다.
+const TXTS = ITEMS.filter(i => i.type === 'text'), CHO = ITEMS.filter(i => i.type === 'one' || i.type === 'multi');
+const short = t => t.replace(/\s*\((모두 고르기|선택)\)/, '').replace(/(을|를) 모두 골라 주세요$|\?$/, '');
+const countOf = (rows, it) => { const c = {}; let n = 0; rows.forEach(r => { const v = r.data[it.k]; const a = Array.isArray(v) ? v : v ? [v] : []; if (a.length) n++; a.forEach(o => c[o] = (c[o] || 0) + 1); }); return { c, n }; };
+let SV = [], TXT = TXTS[0].k;
+async function survey() {
+  SV = (await A('survey')).rows;
+  const n = SV.length, avg = f => n ? (SV.reduce((a, r) => a + (+f(r) || 0), 0) / n).toFixed(1) : '-';
+  $('#proc').innerHTML = [['설문 응답', n + '명'], ['평균 되묻기 횟수', avg(r => r.rounds) + '번'], ['평균 덧붙인 글자', avg(r => r.added) + '자'], ['평균 그린 그림', avg(r => r.draws) + '장']]
+    .map(([a, b]) => `<div class="stat"><span class="small">${a}</span><b>${b}</b></div>`).join('');
+  const C = ['#e8d9c2', '#e9b9a9', '#d98a7a', '#c8322b', '#8f1f1b'];
+  $('#scales').innerHTML = '<tr><th>문항</th><th>응답 분포</th><th>평균</th><th>4·5 비율</th></tr>' + ITEMS.filter(i => i.type === 'scale').map(it => {
+    const c = [0, 0, 0, 0, 0]; SV.forEach(r => { const v = r.data[it.k]; if (v >= 1) c[v - 1]++; });
+    const tot = c.reduce((a, b) => a + b, 0) || 1, m = (c.reduce((a, b, i) => a + b * (i + 1), 0) / tot).toFixed(2);
+    return `<tr><td>${esc(it.t)}</td><td><div class="seg" title="${c.join(' / ')}">${c.map((x, i) => `<i style="width:${x / tot * 100}%;background:${C[i]}"></i>`).join('')}</div></td><td><b>${n ? m : '-'}</b></td><td>${n ? Math.round((c[3] + c[4]) / tot * 100) + '%' : '-'}</td></tr>`;
+  }).join('');
+  $('#choices').innerHTML = CHO.map(it => { const { c, n: m } = countOf(SV, it), mx = Math.max(1, ...Object.values(c));
+    return `<h3 class="mt2">${esc(short(it.t))} <span class="small">(답 ${m}명)</span></h3><div class="mt">${it.opts.map(o => `<div class="hbar"><span>${esc(o)}</span><i style="width:${(c[o] || 0) / mx * 50}%"></i><b>${c[o] || 0}</b></div>`).join('')}</div>`; }).join('');
+  $('#txtChips').innerHTML = TXTS.map(it => `<button class="chip ${it.k === TXT ? 'on' : ''}" data-c="${it.k}">${esc(short(it.t).slice(0, 22))}</button>`).join('');
+  document.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { TXT = b.dataset.c; document.querySelectorAll('[data-c]').forEach(x => x.classList.toggle('on', x === b)); drawTexts(); });
+  drawTexts();
+  // 카드 합계는 결과 보고와 같은 묶음 숫자에서(전에는 목록 60장까지만 셌음)
+  const R = await A('report'), sum = f => R.cards.filter(f).reduce((a, c) => a + c.n, 0);
+  const k = {}; R.cards.forEach(c => k[c.to_kind || '기타'] = (k[c.to_kind || '기타'] || 0) + c.n);
+  $('#kinds').innerHTML = (Object.entries(k).sort((a, b) => b[1] - a[1]).map(([a, b]) => `${esc(a)} ${b}장`).join(' · ') || '아직 없음')
+    + `<h3 class="mt2" style="font-size:1rem;color:var(--ink)">전하는 방법</h3>앞면만 인쇄 ${sum(c => c.mode === 'front')}장 · 앞뒤 인쇄 ${sum(c => c.mode === 'both')}장 · 인쇄 안 함 ${sum(c => c.mode === 'none')}장 · 선생님 우편함으로 ${sum(c => c.mailed)}장
+    <h3 class="mt2" style="font-size:1rem;color:var(--ink)">앞면 그림</h3>AI가 그림 ${sum(c => c.src === 'ai')}장 · 직접 올림 ${sum(c => c.src === 'upload')}장`;
+}
+
+// 결과 보고(A4 한 장): 숫자는 기록에서, 회색 글은 교사가 고쳐 쓰는 자리
+async function makeReport() {
+  const R = await A('report'), rows = (await A('survey')).rows, s = R.settings, n = rows.length;
+  const total = R.cards.reduce((a, c) => a + c.n, 0), sum = f => R.cards.filter(f).reduce((a, c) => a + c.n, 0);
+  const pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '-';
+  const avg = f => n ? (rows.reduce((a, r) => a + (+f(r) || 0), 0) / n).toFixed(1) : '-';
+  const byG = Object.fromEntries(R.byGrade.map(x => [x.g, x.n]));
+  const kinds = {}; R.cards.forEach(c => kinds[c.to_kind || '기타'] = (kinds[c.to_kind || '기타'] || 0) + c.n);
+  const kmax = Math.max(1, ...Object.values(kinds));
+  const scale = ITEMS.filter(i => i.type === 'scale').map(it => {
+    const v = rows.map(r => r.data[it.k]).filter(x => x >= 1);
+    const m = v.length ? (v.reduce((a, b) => a + b, 0) / v.length).toFixed(2) : '-';
+    return `<tr><td>${esc(it.t)}</td><td class="num">${m}</td><td class="num">${pct(v.filter(x => x >= 4).length, v.length)}</td><td class="num">${v.length}</td></tr>`;
+  }).join('');
+  // 고르기 문항: 많이 고른 순서로 한 줄씩(비율은 그 문항에 답한 사람 가운데)
+  const choLine = it => { const { c, n: m } = countOf(rows, it); return `<tr><td>${esc(short(it.t))}<br><span style="color:#9a958e">답 ${m}명</span></td><td>${it.opts.filter(o => c[o]).sort((a, b) => c[b] - c[a]).map(o => `${esc(o)} <b>${pct(c[o], m)}</b>`).join(' · ') || '아직 없음'}</td></tr>`; };
+  // 학생 목소리: 너무 짧거나 긴 것은 빼고 고른다(교사가 바꿔 넣을 수 있음)
+  const pick = (k, m) => [...new Set(rows.map(r => String(r.data[k] || '').trim()))].filter(x => x.length >= 15 && x.length <= 110).sort((a, b) => b.length - a.length).slice(0, m);
+  const voice = [...new Set([...pick('clsWhat', 1), ...pick('progHow', 2), ...pick('want', 2)])].slice(0, 4);
+  const day = d => d ? d.slice(5).replace('-', '. ') + '.' : '';
+  $('#repView').innerHTML = `
+  <div class="rtag">${esc(s.school)} · AI·디지털 활용 선도학교</div>
+  <h1>2026 「${esc(s.event)}」 운영 결과</h1>
+  <div class="meta">카드방 ${esc(s.dates)} · ${esc(s.place)} &nbsp;|&nbsp; 간식차 ${esc(s.truck)} &nbsp;|&nbsp; 기록 ${day(R.usage.first)} ~ ${day(R.usage.last)} &nbsp;|&nbsp; 대상 ${esc(s.grades.split(',').join('·'))}학년</div>
+  <h2><em>Ⅰ</em>참여</h2>
+  <div class="kpi">
+    <div><b>${R.people}명</b><span>카드를 쓴 학생 (${Object.entries(byG).map(([g, x]) => `${g}학년 ${x}`).join(' · ') || '-'})</span></div>
+    <div><b>${total}장</b><span>완성한 카드</span></div>
+    <div><b>${R.tickets.issued} / ${R.tickets.given}</b><span>교환권 발급 / 지급</span></div>
+    <div><b>${R.wall}장</b><span>마음 게시판(전체 선생님께)</span></div>
+  </div>
+  <div class="two">
+  <div><h2><em>Ⅱ</em>받는 사람</h2><table>${Object.entries(kinds).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([a, b]) => `<tr><td>${esc(a)}</td><td><span class="bar2" style="width:${b / kmax * 30}mm"></span>${b}장</td></tr>`).join('') || '<tr><td>아직 없음</td></tr>'}
+    ${Object.keys(kinds).length > 5 ? `<tr><td>그 밖</td><td>${Object.entries(kinds).sort((a, b) => b[1] - a[1]).slice(5).reduce((a, [, b]) => a + b, 0)}장</td></tr>` : ''}</table></div>
+  <div><h2><em>Ⅲ</em>AI를 쓴 방식</h2><table>
+    <tr><td>AI가 한 되묻기(질문 받기)</td><td class="num">${R.usage.asks || 0}번 · 1인 평균 ${avg(r => r.rounds)}번</td></tr>
+    <tr><td>질문을 보고 덧붙인 글자</td><td class="num">1인 평균 ${avg(r => r.added)}자</td></tr>
+    <tr><td>맞춤법 '자리만' 확인</td><td class="num">${R.usage.spells || 0}번</td></tr>
+    <tr><td>앞면: AI 그림 / 직접 그림·사진</td><td class="num">${sum(c => c.src === 'ai')} / ${sum(c => c.src === 'upload')}장</td></tr>
+    <tr><td>인쇄: 앞면만 / 앞뒤 / 인쇄 안 함</td><td class="num">${sum(c => c.mode === 'front')} / ${sum(c => c.mode === 'both')} / ${sum(c => c.mode === 'none')}장</td></tr>
+    <tr><td>선생님 우편함으로 간 카드</td><td class="num">${sum(c => c.mailed)}장</td></tr>
+  </table></div></div>
+  <h2><em>Ⅳ</em>선도학교 설문 (응답 ${n}명)</h2>
+  <table>${CHO.map(choLine).join('')}</table>
+  <table style="margin-top:2mm"><tr><th>5단계 문항</th><th class="num">평균</th><th class="num">그렇다 이상</th><th class="num">응답</th></tr>${scale}</table>
+  <h2><em>Ⅴ</em>학생 목소리</h2>
+  <div class="two">${voice.map(v => `<div class="q">“${esc(v)}”</div>`).join('') || '<p class="fill">(설문 서술 답에서 골라 넣으세요)</p>'}</div>
+  <h2><em>Ⅵ</em>성과와 다음 해에</h2>
+  <ul><li class="fill">성과: (예) AI가 글을 대신 쓰지 않고 질문만 하게 하여, 학생이 자기 기억을 떠올려 글을 늘림.</li>
+  <li class="fill">아쉬운 점: (교사가 씀)</li><li class="fill">다음 해 계획: (교사가 씀)</li></ul>
+  <p style="font-size:7.6pt;color:#9a958e;margin-top:4mm">숫자는 카드방 웹앱 기록(${new Date().toLocaleDateString('ko-KR')} 기준)에서 자동으로 셈. 학생 이름·카드 글은 넣지 않음.</p>`;
+}
+$('#repMake').onclick = () => { if ($('#repView').innerHTML.trim() && !confirm('숫자를 다시 채우면 고쳐 쓴 글이 사라져요. 계속할까요?')) return; makeReport(); };
+$('#repPrint').onclick = () => {
+  if (!$('#repView').innerHTML.trim()) return;
+  $('#print').innerHTML = `<div class="rep">${$('#repView').innerHTML}</div>`;
+  const rp = $('#print .rep');
+  rp.querySelectorAll('.fill').forEach(x => x.style.color = '#1d1d1f');
+  // 선생님이 글을 많이 덧붙여 A4 한 쪽(297mm ≒ 1123px)을 넘으면 그만큼만 줄여 한 장에 맞춘다
+  rp.style.minHeight = '0';
+  const h = rp.scrollHeight;
+  if (h > 1120) { rp.style.zoom = (1120 / h).toFixed(3); rp.style.width = (210 * h / 1120).toFixed(1) + 'mm'; }
+  printAs('portrait');
+};
+function drawTexts() {
+  const list = SV.filter(r => (r.data[TXT] || '').trim()).reverse();
+  $('#texts').innerHTML = list.map(r => `<p>${esc(r.data[TXT])} <span class="small">(${esc(r.sid)})</span></p>`).join('') || '<p class="small">아직 없음</p>';
+}
+$('#csv').onclick = () => {
+  const head = ['학번', '교환권', ...ITEMS.map(i => i.k + '_' + i.t.slice(0, 18)), '되묻기횟수', '덧붙인글자', '그림수', '응답시각'];
+  const lines = [head, ...SV.map(r => [r.sid, r.ticket || '', ...ITEMS.map(i => Array.isArray(r.data[i.k]) ? r.data[i.k].join('; ') : (r.data[i.k] ?? '')), r.rounds, r.added, r.draws, new Date(r.at).toLocaleString('ko-KR')])]
+    .map(a => a.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(','));
+  const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = '마음카드방_설문.csv'; a.click();
+};
+
+// 설정
+function setting() {
+  const s = SUM.settings;
+  $('#sOpen').checked = !!+s.open; $('#sWall').checked = !!+s.wallApprove; $('#sGrades').value = s.grades; $('#sClasses').value = s.classes || 7; $('#sDay').value = s.dayImages; $('#sEvent').value = s.event; $('#sSchool').value = s.school;
+  $('#sDates').value = s.dates || ''; $('#sPlace').value = s.place || ''; $('#sTruck').value = s.truck || ''; $('#sUrl').value = s.url || ''; $('#sContact').value = s.contact || '';
+  $('#usage').innerHTML = SUM.usage.map(u => `<tr><td>${u.day}</td><td>${u.asks}</td><td>${u.spells || 0}</td><td>${u.images}</td></tr>`).join('');
+}
+$('#saveSet').onclick = async () => {
+  await A('settings', { open: $('#sOpen').checked ? 1 : 0, wallApprove: $('#sWall').checked ? 1 : 0, grades: $('#sGrades').value.replace(/\s/g, ''), classes: String(Math.max(1, Math.min(9, +$('#sClasses').value || 7))), dayImages: +$('#sDay').value || 1200, event: $('#sEvent').value.trim(), school: $('#sSchool').value.trim(),
+    dates: $('#sDates').value.trim(), place: $('#sPlace').value.trim(), truck: $('#sTruck').value.trim(), url: $('#sUrl').value.trim(), contact: $('#sContact').value.trim() });
+  await summary(); alert('저장했어요.');
+};
+</script>
+</body>
+</html>

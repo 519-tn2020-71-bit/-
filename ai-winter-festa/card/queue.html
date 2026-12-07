@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>카드방 대기 화면</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="style.css?v=15">
+<style>
+/* 카드방 모니터에 띄우는 화면: 접수 번호만 보인다(이름·학번 없음). 15초마다 새로 읽는다. */
+body{background:var(--bg);overflow:hidden}
+.top{display:flex;align-items:flex-end;gap:20px;padding:3vh 4vw 1vh}
+.top .tag{font-size:1.4vw;font-weight:800;color:var(--red);letter-spacing:.14em}
+.top h1{font-size:3.4vw;line-height:1.15}
+.top p{margin:0 0 .6vw auto;color:var(--ink-2);font-size:1.3vw;text-align:right}
+.cols{display:grid;grid-template-columns:1.25fr 1fr;gap:2.2vw;padding:1vh 4vw 3vh;height:80vh}
+.col{background:#fff;border-radius:2vw;box-shadow:var(--shadow);padding:2vw;display:flex;flex-direction:column;min-height:0}
+.col h2{font-size:2vw;display:flex;align-items:center;gap:.8vw}
+.col h2 small{font-size:1.2vw;color:var(--ink-2);font-weight:600}
+.dot{width:1.1vw;height:1.1vw;border-radius:50%;background:var(--red)}
+.col.wait .dot{background:#cfc9c1}
+.nums{display:flex;flex-wrap:wrap;gap:1vw;align-content:flex-start;margin-top:1.4vw;overflow:hidden}
+.n{font-weight:900;letter-spacing:-.02em;border-radius:1vw;display:grid;place-items:center}
+.ready .n{font-size:4.6vw;min-width:9vw;padding:.4vw 1.4vw;background:var(--red);color:#fff;animation:pop .6s cubic-bezier(.3,1.5,.5,1) both}
+.ready .n.new{box-shadow:0 0 0 .5vw var(--yellow)}
+.wait .n{font-size:2.6vw;min-width:6vw;padding:.3vw 1vw;background:var(--soft);color:var(--ink)}
+@keyframes pop{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
+.empty{color:var(--ink-2);font-size:1.5vw;margin-top:1.4vw}
+.foot{position:fixed;left:4vw;right:4vw;bottom:1.6vh;display:flex;justify-content:space-between;color:var(--ink-2);font-size:1.1vw}
+#full{border:0;background:none;color:var(--ink-2);font:inherit;cursor:pointer;text-decoration:underline}
+</style>
+</head>
+<body>
+<div class="airmail"></div>
+<header class="top"><div><span class="tag">경포 마음 우체국 · 카드방</span><h1>내 접수 번호를 찾아 주세요</h1></div>
+  <p>접수 번호는 휴대폰 마지막 화면에 있어요.<br>인쇄가 끝나면 휴대폰에도 알려 드려요.</p></header>
+<main class="cols">
+  <section class="col ready"><h2><span class="dot"></span>인쇄 끝 · 받아 가세요 <small id="rc"></small></h2><div class="nums" id="ready"></div></section>
+  <section class="col wait"><h2><span class="dot"></span>인쇄 기다리는 중 <small id="wc"></small></h2><div class="nums" id="wait"></div></section>
+</main>
+<div class="foot"><span id="ev">마음으로 전하는 카드방</span><span><span id="at"></span> · <button id="full">전체 화면</button></span></div>
+<script>
+let seen = null;
+async function load() {
+  try {
+    const j = await (await fetch('api/board', { cache: 'no-store' })).json();
+    document.getElementById('ev').textContent = j.event;
+    const old = seen; seen = new Set(j.ready);
+    document.getElementById('ready').innerHTML = j.ready.length ? j.ready.map(n => `<span class="n ${old && !old.has(n) ? 'new' : ''}">${n}</span>`).join('') : '<p class="empty">아직 없어요</p>';
+    document.getElementById('wait').innerHTML = j.waiting.length ? j.waiting.slice(0, 60).map(n => `<span class="n">${n}</span>`).join('') + (j.waiting.length > 60 ? `<span class="n">+${j.waiting.length - 60}</span>` : '') : '<p class="empty">기다리는 카드가 없어요</p>';
+    document.getElementById('rc').textContent = j.ready.length + '장';
+    document.getElementById('wc').textContent = j.waiting.length + '장';
+    document.getElementById('at').textContent = new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }) + ' 기준';
+  } catch (e) {}
+}
+load(); setInterval(load, 15000);
+document.getElementById('full').onclick = () => document.documentElement.requestFullscreen?.().catch(() => {});
+</script>
+</body>
+</html>

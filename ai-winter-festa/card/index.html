@@ -1,0 +1,650 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>마음으로 전하는 카드방</title>
+<meta name="theme-color" content="#faf8f5">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Nanum+Pen+Script&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="style.css?v=15">
+<link rel="preload" as="image" href="art/env_open.png"><link rel="preload" as="image" href="art/env_closed.png">
+</head>
+<body>
+<div id="mock" class="mockbar hide">연습 모드: AI 대신 정해 둔 질문과 연습 그림이 나와요</div>
+<div class="airmail"></div>
+<main class="wrap" id="app"></main>
+
+<script src="cardface.js?v=2"></script>
+<script src="opening.js?v=1"></script>
+<script type="module">
+import { SURVEY, SCALE, missing, shown } from './survey.js?v=6';
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const WALL = '전체 선생님';
+// 선생님은 담임·교과·교직원을 나누지 않고 하나로(2026-12-02 교사 의견)
+const CLASSK = '반 친구들';   // 고른 반 학생 모두의 우체통으로
+const KINDS = [WALL, '선생님', '친구', CLASSK, '가족', '선후배'];
+// 쓰기 화면과 보내기 직전에 보이는 경고
+const WARN = `<p class="warn">욕설, 누군가를 놀리거나 상처 주는 말 같은 <b>적절하지 않은 표현</b>이 있으면 <b>참여가 취소</b>되고 페스타 쿠폰 도장도 받을 수 없어요.</p>`;
+const STYLES = [['watercolor', '수채화'], ['pencil', '색연필'], ['print', '판화'], ['paper', '종이 오리기']];
+const STEPS = ['접수', '쓰기', '되묻기', '앞면', '확인', '설문', '발송'];
+const CORNER = { 1: 'stamp4', 2: 'stamp1', 3: 'stamp3', 4: 'stamp2', 5: 'stamp1' };
+const MIN_DRAFT = 15, MIN_ADD = 15;
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+let S = null, busy = false, INFO = {};
+const key = () => 'maeum_' + S.sid;
+const save = () => { try { localStorage.setItem(key(), JSON.stringify(S)); } catch (e) { S.images = S.images.slice(-2); try { localStorage.setItem(key(), JSON.stringify(S)); } catch (_) {} } };
+const chars = t => (t || '').replace(/\s/g, '').length;
+const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
+
+async function api(path, data) {
+  const r = await fetch('api/' + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data || {}) });
+  const j = await r.json().catch(() => ({ error: '연결이 불안정해요. 다시 눌러 주세요.' }));
+  // 쓰는 도중에 참여가 취소되면 바로 안내 화면으로
+  if (j.canceled && S) { S.canceled = true; S.ticket = null; save(); setTimeout(canceledView, 0); }
+  if (!r.ok || j.error) throw new Error(j.error || '문제가 생겼어요.');
+  return j;
+}
+function canceledView() {
+  show(`<section class="sheet" style="text-align:center;padding:28px 20px">
+    <h2 style="font-size:1.3rem;margin:0 0 8px">참여가 취소되었어요</h2>
+    <p class="small" style="margin:0 0 6px">카드에 적절하지 않은 표현이 있는 등의 이유로 이번 카드방 참여가 취소되었어요.</p>
+    <p class="small" style="margin:0">페스타 쿠폰 도장을 받을 수 없고 새 카드도 만들 수 없어요. 궁금한 점은 ${esc(CONTACT())}께 여쭤 주세요.</p>
+  </section>`);
+}
+
+document.addEventListener('pointerdown', e => {
+  const b = e.target.closest('.btn'); if (!b || b.disabled) return;
+  const r = b.getBoundingClientRect(), d = Math.max(r.width, r.height) * 2.2, s = document.createElement('span');
+  s.className = 'ink'; Object.assign(s.style, { width: d + 'px', height: d + 'px', left: e.clientX - r.left - d / 2 + 'px', top: e.clientY - r.top - d / 2 + 'px' });
+  b.appendChild(s); setTimeout(() => s.remove(), 600);
+});
+
+function track(n) { return `<nav class="track" aria-label="진행 단계">${STEPS.map((t, i) => `<span class="${i < n ? 'done' : i === n ? 'on' : ''}"><i>${i < n ? '✓' : i + 1}</i>${t}</span>`).join('')}</nav>`; }
+function sheet(step, inner, inside = true) {
+  const c = CORNER[step];
+  return `${track(step)}<section class="sheet ${inside ? 'inside' : ''}">${c ? `<span class="corner"><img src="art/${c}.png" alt=""></span>` : ''}${inner}</section>`;
+}
+function show(html) { $('#app').innerHTML = html; window.scrollTo(0, 0); }
+function err(m) { const e = $('#err'); if (e) e.textContent = m || ''; }
+
+// ---------- 0. 접수(표지 카드) ----------
+function cover() {
+  show(`
+  <header class="hero"><span class="tag">경포 마음 우체국</span><h1>마음으로<br>전하는 카드방</h1><p class="lead">한 해 동안 고마웠던 사람에게, 카드 한 장</p></header>
+  <div class="stage3d"><div class="fold" id="fold">
+    <div class="in"><p>고마운 마음을<br>담아 볼까요?</p></div>
+    <div class="front"><div class="art" role="img" aria-label="편지 봉투가 날아드는 빨간 우체통"></div>
+      <div class="title">고마워요</div></div>
+  </div></div>
+  <div class="window">
+    <div class="zip" id="zip">${[0, 1, 2, 3].map(i => `<input inputmode="numeric" maxlength="1" aria-label="학번 ${i + 1}번째 자리">`).join('')}</div>
+    <div class="ziplabel">학 번</div>
+    <div id="err" class="err"></div>
+    <button class="btn" id="go">카드 펼치기</button>
+    <a class="btn sub mt boxlink" href="box">내 우체통 열기 · 나에게 온 카드</a>
+    <div class="promise small">
+      <b>약속</b>
+      <ol>
+        <li>글은 내가 써요. AI는 대신 써 주지 않고 <b>질문만</b> 해요.</li>
+        <li>앞면은 AI가 그리거나 내가 그린 그림을 올려요. 누가 그렸는지 카드에 밝혀요.</li>
+        <li>선생님께 쓴 카드는 고른 선생님 우편함으로 바로 가요. 그림으로 저장하거나, 원하면 인쇄도 할 수 있어요(인쇄는 며칠 걸려요).</li>
+      </ol>
+      <p style="margin:6px 0 0">쓴 글은 이 휴대폰에만 남아요. 단, 안쪽 글까지 인쇄하는 카드는 인쇄할 때까지만 서버에 두고, 게시판에 올리기를 고른 카드는 모두가 보는 <a href="wall">마음 게시판</a>에, 친구 학번을 넣은 카드는 그 친구의 <a href="box">우체통</a>에 남아요.</p>
+      <p style="margin:6px 0 0"><b>문의</b> ${esc(CONTACT())}</p>
+      <p style="margin:10px 0 0;text-align:center"><button type="button" class="opagain" id="opAgain">오프닝 다시 보기</button></p>
+    </div>
+  </div>`);
+  $('#opAgain').onclick = () => window.playOpening && playOpening({ dates: INFO.dates });
+  const boxes = $$('#zip input');
+  boxes.forEach((b, i) => {
+    b.addEventListener('input', () => { b.value = b.value.replace(/\D/g, '').slice(-1); if (b.value && boxes[i + 1]) boxes[i + 1].focus(); });
+    b.addEventListener('keydown', e => { if (e.key === 'Backspace' && !b.value && boxes[i - 1]) boxes[i - 1].focus(); if (e.key === 'Enter') $('#go').click(); });
+    b.addEventListener('paste', e => { const t = (e.clipboardData.getData('text') || '').replace(/\D/g, '').slice(0, 4); if (t.length === 4) { e.preventDefault(); boxes.forEach((x, k) => x.value = t[k]); } });
+  });
+  const last = localStorage.getItem('maeum_last');
+  if (last) boxes.forEach((x, k) => x.value = last[k] || '');
+  $('#go').onclick = async () => {
+    const sid = boxes.map(b => b.value).join('');
+    if (busy) return; busy = true; err('');
+    try {
+      const r = await api('start', { sid });
+      localStorage.setItem('maeum_last', sid);
+      const old = JSON.parse(localStorage.getItem('maeum_' + sid) || 'null');
+      S = old && old.v === 3 && old.step < 6 ? old : fresh(sid);
+      Object.assign(S, { askLeft: r.askLeft, drawLeft: r.drawLeft, ticket: r.canceled ? null : r.ticket || S.ticket || null, surveyed: !!r.surveyed, spellLeft: r.spellLeft, canceled: !!r.canceled });
+      save();
+      $('#fold').classList.add('open'); buzz(15);
+      await sleep(REDUCED ? 0 : 1000);
+      r.canceled ? canceledView() : route();
+    } catch (e) { err(e.message); } finally { busy = false; }
+  };
+}
+function fresh(sid) { return { v: 3, sid, step: 1, toKind: '', to: '', draft: '', first: '', base: '', questions: [], allQ: [], round: 0, scene: '', style: 'watercolor', images: [], pick: -1, sender: '', wallMode: 'name', survey: {}, spage: 0, srcTab: 'ai', agree: false, mode: 'none' }; }
+// 지금 고른 앞면이 AI 그림인가(직접 올린 그림이면 false)
+const usedAI = () => !(S.images[S.pick] || {}).up;
+const credit = (im, who) => im && im.up ? `그림·글: ${who}` : `그림: 생성형 AI · 글: ${who}`;
+// 인쇄는 원하는 사람만(며칠 걸림). 선생님께 쓴 카드는 고른 선생님 우편함으로 저절로 가고, 인쇄는 그와 따로 고른다(2026-12-02 교사 의견).
+const MODES = {
+  none: ['인쇄 안 함', '마지막 화면에서 카드를 그림으로 저장할 수 있어요'],
+  front: ['앞면만 인쇄 (며칠 걸려요)', '인쇄한 앞면 안쪽에 손글씨로 옮겨 써요'],
+  both: ['앞·안쪽 모두 인쇄 (며칠 걸려요)', '내가 쓴 글이 안쪽에 인쇄돼요'],
+};
+const mailing = () => canDigital() && S.tid > 0;   // 이번 카드가 선생님 우편함으로 가는가
+// 친구·선후배에게 쓸 때는 학번을 넣으면 그 학생의 우체통(/box)으로 간다
+const STUDENTISH = k => ['친구', '선후배'].includes(k);
+const friendSid = () => STUDENTISH(S.toKind) && /^\d{4}$/.test(S.toSid || '') ? S.toSid : '';
+const classOf = c => `${c[0]}학년 ${+c.slice(1)}반`;
+const toClass = () => S.toKind === CLASSK && /^\d{2}$/.test(S.toClass || '') ? S.toClass : '';
+const CONTACT = () => INFO.contact || '담당 선생님';
+// 디지털로 보내기는 선생님께 쓰는 카드에만(친구·가족은 받을 곳이 없음). 전체 선생님은 마음 게시판으로 간다.
+const TEACHERISH = k => ['선생님', '담임 선생님', '교직원'].includes(k);   // 뒤 둘은 예전에 저장된 화면용
+const canDigital = () => !!INFO.digital && TEACHERISH(S.toKind);
+// 보내는 글과 똑같이 만든다(post()의 body와 같은 꼴)
+const cardBody = () => `To. ${S.to}\n\n${S.draft}\n\nFrom. ${S.sender || '보내는 사람'}`;
+function previewCard() {
+  const im = S.images[S.pick];
+  CardFace.overlay({ front: im ? im.src : null, body: cardBody(), credit: im ? credit(im, S.sender || '보내는 사람') : '', flip: !im,
+    hint: '받는 사람에게 이렇게 보여요' });
+}
+const PVBTN = '<button class="pvbtn" id="pvBtn" type="button">카드로 미리 보기</button>';
+function route() { [cover, write, ask, front, check, survey, done][S ? S.step : 0](); }
+function go(n) { S.step = n; save(); route(); }
+
+// ---------- 1. 쓰기 ----------
+function write() {
+  show(sheet(1, `
+  <div class="head"><h2>먼저, 내 말로 써요</h2><p class="small">잘 쓰려고 하지 않아도 돼요. 떠오르는 대로 두세 문장.</p></div>
+  <div class="to"><label for="to">To.</label><input id="to" maxlength="30" placeholder="받는 사람 (예: 김○○ 선생님)" value="${esc(S.to)}"></div>
+  <div class="chips" id="kinds">${KINDS.map(k => `<button class="chip ${k === WALL ? 'all' : ''} ${S.toKind === k ? 'on' : ''}" data-k="${k}">${k === WALL ? '전체 선생님께' : k}</button>`).join('')}</div>
+  <div class="wallnote ${S.toKind === WALL ? '' : 'hide'}" id="wallnote"><b>전체 선생님께 쓰는 카드</b>는 선생님이 확인한 뒤 모두가 보는 <b>마음 게시판</b>에 올라가요. 이름 대신 'n학년 학생'으로 올릴 수도 있어요.</div>
+  <textarea class="letter mt" id="draft" placeholder="고마웠던 일, 하고 싶었던 말을 써 보세요.">${esc(S.draft)}</textarea>
+  <div class="count"><span>AI에게 보내기 전에 ${MIN_DRAFT}자 이상</span><b id="cnt">0자</b></div>
+  ${WARN}
+  ${spellBox()}
+  ${PVBTN}
+  <div id="err" class="err"></div>
+  <button class="btn mt" id="next">AI에게 되물어 달라고 하기</button>
+  <p class="small" style="text-align:center;margin-bottom:0">AI는 내 글을 고쳐 주지 않아요. 더 '나다운' 글이 되도록 질문해 줘요.</p>
+  <div id="mine"></div>`));
+  bindSpell(); myCards(); $('#pvBtn').onclick = previewCard;
+  const d = $('#draft'), upd = () => { const n = chars(d.value); $('#cnt').textContent = n + '자'; $('#cnt').className = n >= MIN_DRAFT ? 'ok' : ''; S.draft = d.value; save(); };
+  d.oninput = upd; upd();
+  $('#to').oninput = e => { S.to = e.target.value; save(); };
+  $('#kinds').onclick = e => {
+    const k = e.target.dataset.k; if (!k) return;
+    const was = S.toKind; S.toKind = k;
+    $$('.chip').forEach(c => c.classList.toggle('on', c.dataset.k === k));
+    $('#wallnote').classList.toggle('hide', k !== WALL);
+    const t = $('#to'); if (!t.value.trim() || t.value === was || t.value === '선생님들께' || / 친구들$/.test(t.value)) { t.value = k === WALL ? '선생님들께' : k === CLASSK ? classOf(S.toClass || S.sid.slice(0, 2)) + ' 친구들' : k; S.to = t.value; }
+    if (k === CLASSK && !S.toClass) S.toClass = S.sid.slice(0, 2);
+    save();
+  };
+  $('#next').onclick = async () => {
+    if (!S.to.trim()) return err('받는 사람을 써 주세요.');
+    if (!S.toKind) return err('받는 사람이 어떤 분인지 위에서 하나 골라 주세요.');
+    if (chars(S.draft) < MIN_DRAFT) return err(`먼저 ${MIN_DRAFT}자 이상 직접 써 주세요.`);
+    if (!S.first) S.first = S.draft;
+    await getQuestions();
+  };
+}
+async function getQuestions() {
+  if (busy) return; busy = true; err('');
+  const btns = $$('.btn'); btns.forEach(b => b.disabled = true);
+  const wait = document.createElement('div'); wait.className = 'waiting'; wait.innerHTML = '<span class="postmark">되묻는<br>중</span><span>AI가 글을 읽고 있어요</span>';
+  $('#err').after(wait);
+  try {
+    const r = await api('ask', { sid: S.sid, to: S.to, draft: S.draft, round: S.round + 1 });
+    S.questions = r.questions; S.allQ = [...new Set([...(S.allQ || []), ...r.questions])];
+    S.round++; S.askLeft = r.askLeft; S.base = S.draft; buzz(10); go(2);
+  } catch (e) { err(e.message); wait.remove(); btns.forEach(b => b.disabled = false); } finally { busy = false; }
+}
+
+// ---------- 맞춤법 '어디만' ----------
+// AI는 고친 말을 주지 않고, 틀렸을 수 있는 자리만 표시한다. 어떻게 고칠지는 학생이 찾는다.
+function spellBox() {
+  const left = S.spellLeft ?? 5;
+  return `<div class="spell"><button class="spellbtn" id="spellBtn" ${left > 0 ? '' : 'disabled'}>맞춤법 어디만 보기 <span>(${Math.max(0, left)})</span></button><div id="spellOut"></div></div>`;
+}
+function bindSpell() {
+  $('#spellBtn').onclick = async () => {
+    const d = $('#draft'); if (busy) return; busy = true; err('');
+    $('#spellBtn').disabled = true; $('#spellOut').innerHTML = '<p class="small">살펴보는 중…</p>';
+    try {
+      const r = await api('spell', { sid: S.sid, text: d.value });
+      S.spellLeft = r.spellLeft; save();
+      $('#spellBtn').querySelector('span').textContent = `(${Math.max(0, r.spellLeft)})`;
+      if (!r.spots.length) { $('#spellOut').innerHTML = '<p class="spellok">눈에 띄게 틀린 자리는 찾지 못했어요. 그래도 소리 내어 한 번 읽어 보세요.</p>'; return; }
+      // 글을 그대로 보여 주고 자리만 칠한다
+      let h = esc(d.value);
+      r.spots.forEach((s, i) => { h = h.split(esc(s)).join(`\u0001${i}\u0002`); });
+      h = h.replace(/\u0001(\d+)\u0002/g, (_, i) => `<mark>${esc(r.spots[i])}</mark>`);
+      $('#spellOut').innerHTML = `<div class="spellview">${h}</div><p class="small" style="margin:6px 0 0">칠한 곳을 한 번 더 확인해 보세요. 어떻게 고칠지는 스스로 찾아요(사전·친구·선생님). 맞게 쓴 것일 수도 있어요.</p>`;
+    } catch (e) { $('#spellOut').innerHTML = ''; err(e.message); }
+    finally { busy = false; $('#spellBtn').disabled = (S.spellLeft ?? 1) <= 0; }
+  };
+}
+
+// ---------- 내 카드 인쇄 상태 ----------
+const myIds = () => { try { return JSON.parse(localStorage.getItem('maeum_cards_' + S.sid) || '[]'); } catch (e) { return []; } };
+async function cardStatus() {
+  const ids = myIds(); if (!ids.length) return [];
+  try { return (await api('status', { sid: S.sid, ids })).cards; } catch (e) { return []; }
+}
+const mailText = m => m.cls ? (m.gone ? '반 우체통에서 내려졌어요' : m.n ? `<b class="ready">반 친구 ${m.n}명이 읽었어요</b>` : '반 우체통에 들어갔어요 · 아직 아무도 읽지 않았어요') : m.read ? '<b class="ready">받는 사람이 읽었어요</b>' : m.gone ? '받는 사람에게 전해졌어요' : '우편함에 들어갔어요 · 아직 읽지 않았어요';
+const printText = c => c.mode === 'none' ? '' : c.taken ? '인쇄 카드는 받아 갔어요' : c.printed ? `<b class="ready">인쇄 끝! ${esc(CONTACT())}께 받아 가세요</b>` : `인쇄 기다리는 중 (앞에 ${c.ahead}장)`;
+const statusText = c => [c.mail ? mailText(c.mail) : '', printText(c)].filter(Boolean).join(' · ') || '인쇄하지 않는 카드';
+async function myCards() {
+  const list = await cardStatus(), box = $('#mine'); if (!box || !list.length) return;
+  box.innerHTML = `<div class="mine"><b>지난 카드</b>${list.slice(-4).reverse().map(c => `<div>접수 번호 ${c.id} · ${statusText(c)}</div>`).join('')}</div>`;
+}
+
+// ---------- 2. 되묻기 ----------
+function ask() {
+  const added = () => chars(S.draft) - chars(S.base);
+  show(sheet(2, `
+  <div class="head"><h2>AI가 보낸 질문 쪽지</h2><p class="small">하나라도 골라, 답하듯 글에 덧붙여 보세요.</p></div>
+  <div class="notes">${S.questions.map(q => `<div class="note">${esc(q)}</div>`).join('')}</div>
+  <div class="to-line">To. ${esc(S.to)}</div>
+  <textarea class="letter" id="draft">${esc(S.draft)}</textarea>
+  <div class="count"><span>${MIN_ADD}자 이상 덧붙이면 다음으로</span><b id="cnt"></b></div>
+  ${spellBox()}
+  ${PVBTN}
+  <div id="err" class="err"></div>
+  <div class="row mt">
+    <button class="btn sub" id="again" ${S.askLeft > 0 ? '' : 'disabled'}>한 번 더 묻기 (${Math.max(0, S.askLeft)})</button>
+    <button class="btn" id="next">다음: 앞면 그림</button>
+  </div>
+  <button class="btn sub mt" id="back" style="font-weight:400">받는 사람 바꾸기</button>`));
+  const d = $('#draft');
+  const upd = () => { S.draft = d.value; save(); const a = added(); $('#cnt').textContent = (a >= 0 ? '+' : '') + a + '자'; $('#cnt').className = a >= MIN_ADD ? 'ok' : ''; $('#next').disabled = a < MIN_ADD; };
+  d.oninput = upd; upd();
+  bindSpell(); $('#pvBtn').onclick = previewCard;
+  $('#again').onclick = () => { if (chars(S.draft) - chars(S.base) < 5) return err('질문을 보고 조금이라도 고친 뒤에 다시 물어보세요.'); getQuestions(); };
+  $('#next').onclick = () => go(3);
+  $('#back').onclick = () => go(1);
+}
+
+// ---------- 3. 앞면 그림 ----------
+function front() {
+  const tab = S.srcTab || 'ai';
+  show(sheet(3, `
+  <div class="head"><h2>카드 앞면은 어떻게 할까요?</h2><p class="small">AI에게 그려 달라고 하거나, 내가 그린 그림·찍은 사진을 올려요.</p></div>
+  <div class="toggle" id="srcTab"><button data-t="ai" class="${tab === 'ai' ? 'on' : ''}">AI에게 그려 달라기</button><button data-t="up" class="${tab === 'up' ? 'on' : ''}">내 그림·사진 올리기</button></div>
+  <div id="paneAi" class="${tab === 'ai' ? '' : 'hide'}">
+    <p class="small" style="margin:16px 0 0">그 사람과 함께한 장소나 계절, 물건을 말로 그려 보세요.</p>
+    <textarea class="letter" id="scene" style="min-height:118px" placeholder="예: 눈 내리는 운동장 스탠드에 놓인 따뜻한 코코아 두 잔">${esc(S.scene)}</textarea>
+    <div class="styles" id="styles">${STYLES.map(([k, t]) => `<button class="style ${S.style === k ? 'on' : ''}" data-s="${k}"><div class="sw ${k}"></div>${t}</button>`).join('')}</div>
+    <p class="small" style="margin:-4px 0 10px">사람 얼굴은 알아볼 수 없게 작게 그려져요. 그림 안에 글자는 넣지 않아요.</p>
+    <button class="btn" id="draw" ${S.drawLeft > 0 ? '' : 'disabled'}>그려 달라고 하기 (남은 ${Math.max(0, S.drawLeft)}번)</button>
+  </div>
+  <div id="paneUp" class="${tab === 'up' ? '' : 'hide'}">
+    <label class="agree"><input type="checkbox" id="agree" ${S.agree ? 'checked' : ''}><span>내가 직접 그렸거나 찍은 것이에요. 다른 사람 얼굴이 알아보이지 않아요.</span></label>
+    <label class="upbox" id="upbox" for="file"><b>＋ 그림·사진 고르기</b><span class="small">종이에 그린 그림을 찍어 올려도 좋아요. 가운데를 세로 3:4로 잘라요.</span></label>
+    <input type="file" id="file" accept="image/*" class="hide">
+    <p class="small" style="margin:8px 0 0">인터넷에서 가져온 그림은 올리지 않아요. 만든 사람이 따로 있으니까요.</p>
+  </div>
+  <div id="err" class="err"></div>
+  <div id="result"></div>
+  <div class="row mt2">
+    <button class="btn sub" id="back">글로 돌아가기</button>
+    <button class="btn" id="next" ${S.pick >= 0 ? '' : 'disabled'}>다음: 카드 확인</button>
+  </div>`));
+  $('#srcTab').onclick = e => { const t = e.target.dataset.t; if (!t) return; S.srcTab = t; save(); err('');
+    $$('#srcTab button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); $('#paneAi').classList.toggle('hide', t !== 'ai'); $('#paneUp').classList.toggle('hide', t !== 'up'); };
+  $('#scene').oninput = e => { S.scene = e.target.value; save(); };
+  $('#styles').onclick = e => { const b = e.target.closest('.style'); if (!b) return; S.style = b.dataset.s; save(); $$('.style').forEach(x => x.classList.toggle('on', x === b)); };
+  $('#agree').onchange = e => { S.agree = e.target.checked; save(); if (S.agree) err(''); };
+  $('#upbox').onclick = e => { if (!$('#agree').checked) { e.preventDefault(); err('먼저 위의 확인 칸에 표시해 주세요.'); } };
+  $('#file').onchange = upload;
+  $('#back').onclick = () => go(2);
+  $('#next').onclick = () => go(4);
+  $('#draw').onclick = draw;
+  gallery(false);
+}
+async function upload(e) {
+  const f = e.target.files && e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  if (!/^image\//.test(f.type)) return err('그림 파일만 올릴 수 있어요.');
+  err(''); const url = URL.createObjectURL(f);
+  try {
+    const src = await shrink(url, 900, 1200, .85);
+    S.images.push({ src, style: 'upload', up: 1 }); S.pick = S.images.length - 1; save();
+    $('#next').disabled = false; gallery(true); buzz(12);
+  } catch (x) { err('이 파일은 열 수 없어요. 다른 그림을 골라 주세요.'); } finally { URL.revokeObjectURL(url); }
+}
+function gallery(fresh) {
+  const box = $('#result'); if (!box) return;
+  if (!S.images.length) { box.innerHTML = ''; return; }
+  const cur = S.images[S.pick];
+  box.innerHTML = `<div class="stampwrap"><div class="stamp"><img class="${fresh ? 'develop' : ''}" src="${cur.src}" alt="${cur.up ? '내가 올린' : 'AI가 그린'} 카드 앞면"></div></div>
+  <p class="small" style="text-align:center;margin:6px 0 0">${cur.up ? '내가 올린 그림' : 'AI가 그린 그림'}</p>
+  ${S.images.length > 1 ? `<div class="picks">${S.images.map((im, i) => `<button class="${i === S.pick ? 'on' : ''} ${im.up ? 'up' : ''}" data-i="${i}" aria-label="${i + 1}번째 그림 고르기"><img src="${im.src}" alt=""></button>`).join('')}</div><p class="small" style="text-align:center;margin:4px 0 0">마음에 드는 그림을 눌러 고르세요</p>` : ''}`;
+  box.onclick = e => { const b = e.target.closest('[data-i]'); if (!b) return; S.pick = +b.dataset.i; save(); gallery(false); };
+}
+async function draw() {
+  if (busy) return;
+  if (chars(S.scene) < 8) return err('어떤 장면인지 조금 더 자세히 써 주세요.');
+  busy = true; err(''); $('#draw').disabled = true;
+  $('#result').innerHTML = '<div class="waiting"><span class="postmark">그리는<br>중</span><span>그림이 오는 데 10~20초쯤 걸려요</span></div>';
+  try {
+    const r = await api('draw', { sid: S.sid, scene: S.scene, style: S.style });
+    const src = await shrink(r.image, 900, 1200, .85);
+    S.images.push({ src, style: S.style }); S.pick = S.images.length - 1; S.drawLeft = r.drawLeft; save();
+    $('#draw').textContent = `그려 달라고 하기 (남은 ${Math.max(0, S.drawLeft)}번)`; $('#draw').disabled = S.drawLeft <= 0;
+    $('#next').disabled = false; gallery(true); buzz(12);
+  } catch (e) { err(e.message); $('#result').innerHTML = ''; gallery(false); $('#draw').disabled = S.drawLeft <= 0; } finally { busy = false; }
+}
+function shrink(src, W, H, q) {
+  return new Promise((res, rej) => {
+    const im = new Image();
+    im.onload = () => {
+      const c = document.createElement('canvas'); c.width = W; c.height = H;
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
+      const s = Math.max(W / im.width, H / im.height), w = im.width * s, h = im.height * s;
+      g.drawImage(im, (W - w) / 2, (H - h) / 2, w, h); res(c.toDataURL('image/jpeg', q));
+    };
+    im.onerror = () => rej(new Error('그림을 불러오지 못했어요. 다시 그려 주세요.'));
+    im.src = src;
+  });
+}
+
+// ---------- 4. 카드 확인 ----------
+function check() {
+  const im = S.images[S.pick];
+  if (!im) return go(3);
+  const wall = S.toKind === WALL, fmail = STUDENTISH(S.toKind), cmail = S.toKind === CLASSK;
+  if (cmail && !/^\d{2}$/.test(S.toClass || '')) S.toClass = S.sid.slice(0, 2);
+  const GR = String(INFO.grades || '1,2').split(',').filter(Boolean), CN = +INFO.classes || 7;
+  if (!MODES[S.mode]) S.mode = 'none';   // 예전 화면에서 'digital'을 골라 둔 학생
+  const modes = Object.entries(MODES), tmail = canDigital();
+  show(sheet(4, `
+  <div class="head"><h2>이런 카드가 될 거예요</h2><p class="small">카드를 누르면 뒤집혀 안쪽 글이 보여요. 글이 길면 글씨가 작아지고, 더 길면 안쪽이 두 장이 돼요.</p></div>
+  <div class="pvcard" id="pv"></div><div id="pvbar"></div>
+  <label class="field"><span>보내는 사람 (카드에 찍혀요)</span><input id="sender" maxlength="20" placeholder="이름이나 별명" value="${esc(S.sender)}"></label>
+  ${tmail ? `<div class="field tpick" id="tpick"><span>받으실 선생님 · 카드가 선생님 우편함으로 바로 가요</span>
+    <input id="tq" placeholder="이름이나 과목으로 찾기" autocomplete="off">
+    <div class="tlist" id="tlist"><p class="small">명단을 불러오는 중…</p></div>
+    <p class="small" style="margin:6px 0 0">선생님은 이름과 PIN으로 들어와 카드를 보세요. 보낸 사람은 카드에 쓴 이름(From)으로만 보여요.</p></div>` : ''}
+  ${fmail ? `<label class="field"><span>받는 친구 학번 (넣으면 친구 우체통으로 바로 가요)</span><input id="toSid" inputmode="numeric" maxlength="4" placeholder="예: 2107 · 비워 두면 우체통에 넣지 않아요" value="${esc(S.toSid || '')}">
+    <small class="small" style="display:block;margin-top:6px">친구는 <b>마음 카드방 → 내 우체통</b>에서 학번과 자기가 정한 PIN으로 열어 봐요. 친구에게 카드가 갔다고 알려 주세요.</small></label>` : ''}
+  ${cmail ? `<div class="field"><span>받는 반 · 그 반 학생 모두의 우체통에 같은 카드가 들어가요</span>
+    <div class="toggle" id="cg">${GR.map(g => `<button type="button" data-g="${g}" class="${S.toClass[0] === g ? 'on' : ''}">${g}학년</button>`).join('')}</div>
+    <div class="cpick" id="cc">${Array.from({ length: CN }, (_, i) => `<button type="button" data-c="${i + 1}" class="${+S.toClass.slice(1) === i + 1 ? 'on' : ''}">${i + 1}반</button>`).join('')}</div>
+    <small class="small" style="display:block;margin-top:6px"><b id="cname">${classOf(S.toClass)}</b> 학생들은 <b>마음 카드방 → 내 우체통</b>에서 학번과 자기가 정한 PIN으로 열어 봐요. 내 우체통에는 들어가지 않아요.</small></div>` : ''}
+  <div class="field"><span>${tmail || fmail || cmail ? '종이 카드도 필요하면 골라요' : '인쇄할까요?'}</span><div class="modes" id="mode">${modes.map(([k, [a, b]]) =>
+    `<button data-m="${k}" class="${S.mode === k ? 'on' : ''}"><b>${a}</b><small>${b}</small></button>`).join('')}</div>
+    <p class="small" id="modeNote" style="margin:6px 0 0"></p></div>
+  <div class="field"><span>마음 게시판에도 올릴까요?</span><div class="toggle" id="wm">
+    <button data-m="name" class="${S.wallMode === 'name' ? 'on' : ''}">보내는 사람 이름으로</button>
+    <button data-m="anon" class="${S.wallMode === 'anon' ? 'on' : ''}">${esc(S.sid[0])}학년 학생으로</button>
+    <button data-m="off" class="${S.wallMode === 'off' ? 'on' : ''}">올리지 않기</button></div>
+    <p class="small" style="margin:6px 0 0">${wall ? '' : '받는 사람 이름과 글이 함께 올라가요. 둘만 보고 싶은 글이면 [올리지 않기]를 눌러요. '}게시판은 학교 누구나 볼 수 있어요. 선생님이 확인한 뒤에 올라가요.</p></div>
+  ${WARN}
+  <div id="err" class="err"></div>
+  <div class="row mt2"><button class="btn sub" id="back">앞면 다시 고르기</button><button class="btn" id="next">${S.surveyed ? '우체통에 넣기' : '다음: 설문'}</button></div>
+  ${S.surveyed ? '<p class="small" style="text-align:center">설문은 첫 카드 때 답해서 이번에는 건너뛰어요.</p>' : ''}`));
+  const NOTE = { front: `인쇄한 앞면을 ${CONTACT()}께 받아, 안쪽에 내 손으로 옮겨 써서 전해요. 인쇄는 며칠 걸릴 수 있어요(다 되면 알려 드려요).`,
+    both: '안쪽 글도 인쇄돼요. 글씨는 인쇄되지만, 글은 처음부터 내가 쓴 거예요. 인쇄는 며칠 걸릴 수 있어요(다 되면 알려 드려요).',
+    none: cmail ? '종이 카드 없이 반 친구들 우체통으로만 가요. 마지막 화면에서 내 휴대폰에 그림으로 저장할 수도 있어요.' : tmail || fmail ? '종이 카드 없이 우편함으로만 가요(학번을 넣었을 때). 마지막 화면에서 내 휴대폰에 그림으로 저장할 수도 있어요.' : '종이 카드는 없어요. 마지막 화면에서 카드를 그림으로 저장해 메시지로 보내요.' };
+  const modeNote = () => { $('#modeNote').textContent = NOTE[S.mode]; };
+  modeNote();
+  if (tmail) { loadTeachers(); $('#tq').oninput = () => drawTeachers(); $('#tlist').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; S.tid = +b.dataset.t; S.tname = b.dataset.n; save(); drawTeachers(); buzz(6); }; }
+  $('#mode').onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; S.mode = b.dataset.m; save(); $$('#mode button').forEach(x => x.classList.toggle('on', x === b)); modeNote(); buzz(6); };
+  // 보내는 사람을 고치면 카드도 다시 그린다(잠깐 멈춘 뒤)
+  let pvT = 0;
+  const pv = async () => { const was = !!document.querySelector('#pv .cf.flip'); const c = await CardFace.mount($('#pv'), { front: im.src, body: cardBody(), credit: credit(im, S.sender || '보내는 사람'), label: '내 카드 미리 보기' }, $('#pvbar')); if (was) c.flip(); };
+  pv();
+  $('#sender').oninput = e => { S.sender = e.target.value; save(); clearTimeout(pvT); pvT = setTimeout(pv, 500); };
+  if (fmail) $('#toSid').oninput = e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4); S.toSid = e.target.value; save(); };
+  if (cmail) {
+    const pickC = (g, c) => { S.toClass = g + c; save(); $$('#cg button').forEach(x => x.classList.toggle('on', x.dataset.g === g)); $$('#cc button').forEach(x => x.classList.toggle('on', +x.dataset.c === +c)); $('#cname').textContent = classOf(S.toClass);
+      if (/ 친구들$/.test(S.to)) { S.to = classOf(S.toClass) + ' 친구들'; save(); clearTimeout(pvT); pvT = setTimeout(pv, 300); } buzz(6); };
+    $('#cg').onclick = e => { const b = e.target.closest('[data-g]'); if (b) pickC(b.dataset.g, S.toClass.slice(1)); };
+    $('#cc').onclick = e => { const b = e.target.closest('[data-c]'); if (b) pickC(S.toClass[0], String(b.dataset.c)); };
+  }
+  $('#wm').onclick = e => { const m = e.target.dataset.m; if (!m) return; S.wallMode = m; save(); $$('#wm button').forEach(b => b.classList.toggle('on', b.dataset.m === m)); };
+  $('#back').onclick = () => go(3);
+  $('#next').onclick = () => {
+    if (!S.sender.trim()) return err('보내는 사람을 써 주세요.');
+    if (fmail && S.toSid && !/^\d{4}$/.test(S.toSid)) return err('받는 친구 학번은 네 자리로 써 주세요. 넣지 않으려면 칸을 비워요.');
+    if (fmail && S.toSid && S.toSid === S.sid) return err('내 학번에는 보낼 수 없어요. 친구 학번을 확인해 주세요.');
+    if (tmail && S.tid !== -1 && !TLIST.some(t => t.id === S.tid)) { $('#tpick').scrollIntoView({ behavior: 'smooth', block: 'center' }); return err('받으실 선생님을 명단에서 골라 주세요. 명단에 없으면 [명단에 없어요]를 눌러요.'); }
+    if (S.surveyed) return post(); go(5);
+  };
+}
+// 선생님 명단(이름·과목만). 한 번 불러오면 이 화면에서 다시 쓴다.
+let TLIST = [];
+async function loadTeachers() {
+  if (!TLIST.length) { try { TLIST = (await api('teachers', { sid: S.sid })).teachers; } catch (e) { $('#tlist').innerHTML = `<p class="err">${esc(e.message)}</p>`; return; } }
+  drawTeachers();
+}
+function drawTeachers() {
+  const box = $('#tlist'); if (!box) return;
+  const q = ($('#tq').value || '').replace(/\s/g, '');
+  const list = TLIST.filter(t => !q || (t.name + (t.info || '')).replace(/\s/g, '').includes(q));
+  box.innerHTML = list.length ? list.slice(0, 60).map(t => `<button type="button" data-t="${t.id}" data-n="${esc(t.name)}" class="${S.tid === t.id ? 'on' : ''}"><b>${esc(t.name)}</b>${t.info ? `<small>${esc(t.info)}</small>` : ''}</button>`).join('')
+    : '<p class="small">찾는 선생님이 없어요. 이름을 다시 확인해 보세요.</p>';
+  box.innerHTML += `<button type="button" data-t="-1" data-n="" class="${S.tid === -1 ? 'on' : ''}"><b>명단에 없어요</b><small>우편함 없이 인쇄·그림 저장으로 전해요</small></button>`;
+}
+
+// ---------- 5. 설문(4쪽) ----------
+function qHTML(it, n) {
+  const v = S.survey[it.k];
+  let body = '';
+  if (it.type === 'scale') body = `<div class="scale" data-k="${it.k}">${SCALE.map((t, i) => `<button type="button" class="${v === i + 1 ? 'on' : ''}" data-v="${i + 1}"><b>${i + 1}</b>${t}</button>`).join('')}</div>`;
+  if (it.type === 'multi') body = `<div class="opts" data-k="${it.k}" data-multi="1">${it.opts.map(o => `<button type="button" class="opt multi ${(v || []).includes(o) ? 'on' : ''}" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
+  if (it.type === 'one') body = `<div class="opts" data-k="${it.k}">${it.opts.map(o => `<button type="button" class="opt ${v === o ? 'on' : ''}" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
+  if (it.type === 'pickq') { const qs = [...(S.allQ || []), '도움이 된 질문이 없었다']; body = `<div class="opts" data-k="${it.k}">${qs.map(o => `<button type="button" class="opt q ${v === o ? 'on' : ''}" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div>`; }
+  if (it.type === 'text') body = `<textarea class="stext" data-k="${it.k}" maxlength="400" placeholder="${esc(it.ph || '')}" style="min-height:84px;resize:vertical">${esc(v || '')}</textarea>`;
+  return `<fieldset class="sq${shown(it, S.survey) ? '' : ' hide'}" data-q="${it.k}"><legend><em>${n}</em>${esc(it.t)}</legend>${body}</fieldset>`;
+}
+function survey() {
+  const pg = S.spage || 0, ai = usedAI(), vis = s => s.items.filter(it => (ai || !it.ai) && shown(it, S.survey));
+  const sec = { ...SURVEY[pg], items: SURVEY[pg].items.filter(it => ai || !it.ai) };
+  const base = SURVEY.slice(0, pg).reduce((a, s) => a + vis(s).length, 0);
+  show(sheet(5, `
+  <div class="head"><h2>선도학교 설문 ${pg + 1}/${SURVEY.length} · ${esc(sec.sec)}</h2><p class="small">올해 우리 학교 AI 디지털 선도학교 활동을 돌아보는 설문이에요. 답은 내년 활동을 정하는 데 써요. 페스타 쿠폰 도장을 받으려면 필요해요.</p></div>
+  <div class="spages">${SURVEY.map((_, i) => `<span class="${i < pg ? 'done' : i === pg ? 'on' : ''}"></span>`).join('')}</div>
+  ${sec.items.map(it => qHTML(it, 0)).join('')}
+  <div id="err" class="err"></div>
+  <div class="row"><button class="btn sub" id="back">${pg ? '앞 쪽으로' : '카드 확인으로'}</button><button class="btn" id="next">${pg < SURVEY.length - 1 ? '다음 쪽' : '우체통에 넣기'}</button></div>`));
+  const relayout = () => { let n = base; sec.items.forEach(it => { const f = document.querySelector(`[data-q="${it.k}"]`); const on = shown(it, S.survey); f.classList.toggle('hide', !on); if (on) f.querySelector('em').textContent = ++n; }); };
+  relayout();
+  $$('.scale').forEach(sc => sc.onclick = e => { const b = e.target.closest('button'); if (!b) return; S.survey[sc.dataset.k] = +b.dataset.v; save(); sc.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); buzz(6); });
+  $$('.opts').forEach(op => op.onclick = e => {
+    const b = e.target.closest('button'); if (!b) return; const k = op.dataset.k, o = b.dataset.o;
+    if (op.dataset.multi) {
+      const a = new Set(S.survey[k] || []);
+      const nn = (SURVEY.flatMap(s => s.items).find(it => it.k === k) || {}).none;
+      if (a.has(o)) a.delete(o); else { a.add(o); if (nn && o === nn) [...a].forEach(x => x !== o && a.delete(x)); else if (nn) a.delete(nn); }
+      S.survey[k] = [...a]; op.querySelectorAll('button').forEach(x => x.classList.toggle('on', a.has(x.dataset.o)));
+    } else { S.survey[k] = o; op.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); }
+    save(); buzz(6); relayout();
+  });
+  $$('.stext').forEach(t => t.oninput = () => { S.survey[t.dataset.k] = t.value; save(); });
+  $('#back').onclick = () => { if (pg) { S.spage = pg - 1; save(); survey(); } else go(4); };
+  $('#next').onclick = async () => {
+    // 이 쪽 문항만 본다(전에는 앞 쪽 문항이 걸려 이 쪽 빈칸을 놓칠 수 있었음)
+    const m = missing(S.survey, (S.allQ || []).length > 0, ai, sec.items);
+    const left = m && sec.items.find(it => m.startsWith(it.t));
+    if (left) { err('아직 답하지 않은 문항이 있어요: ' + left.t); document.querySelector(`[data-k="${left.k}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+    if (pg < SURVEY.length - 1) { S.spage = pg + 1; save(); return survey(); }
+    await post();
+  };
+}
+async function post() {
+  if (busy) return; busy = true; err(''); $('#next').disabled = true;
+  try {
+    const im = S.images[S.pick];
+    const wall = S.wallMode !== 'off'
+      ? { text: `To. ${S.to}\n\n${S.draft}`, thumb: await shrink(im.src, 360, 480, .78), anon: S.wallMode === 'anon' } : null;
+    const fs2 = friendSid(), tc = !mailing() && !fs2 ? toClass() : '', dg = mailing() || !!fs2 || !!tc;
+    const r = await api('send', {
+      sid: S.sid, sender: S.sender, toKind: S.toKind, style: im.style, src: im.up ? 'upload' : 'ai',
+      // 선생님 우편함에 오래 남으므로 앞면을 알맞은 크기로 줄여 보낸다
+      image: dg ? await shrink(im.src, 900, 1200, .85) : im.src, tid: mailing() ? S.tid : null, toSid: !mailing() && fs2 ? fs2 : null, toClass: tc || null,
+      check: `To. ${S.to}\n\n${S.draft}\n\nFrom. ${S.sender}`,   // 욕설·비방 거르기용(서버는 남기지 않음)
+      mode: S.mode || 'none', body: S.mode === 'both' || dg ? `To. ${S.to}\n\n${S.draft}\n\nFrom. ${S.sender}` : '',
+      survey: S.surveyed ? null : S.survey, hasQuestions: (S.allQ || []).length > 0,
+      meta: { rounds: S.round, added: chars(S.draft) - chars(S.first), draws: S.images.filter(x => !x.up).length }, wall,
+    });
+    S.ticket = r.ticket; S.card = r.card; S.wallSt = r.wall; S.surveyed = true; S.step = 6; S.mailed = !!(r.teacher || r.toSid || r.toClass); if (r.teacher) S.tname = r.teacher + ' 선생님'; if (r.toSid) S.tname = r.toSid + ' 학생'; if (r.toClass) S.tname = classOf(r.toClass) + ' 친구들'; save();
+    try { localStorage.setItem('maeum_cards_' + S.sid, JSON.stringify([...myIds(), r.card].slice(-20))); } catch (e) {}
+    // 페스타 사이트 안의 창으로 열렸으면 알려 준다(페스타가 학번으로 서버에 다시 확인하고 도장)
+    try { if (window.parent !== window) window.parent.postMessage({ from: 'maeum', ev: 'sent', sid: S.sid }, '*'); } catch (e) {}
+    done(true);
+  } catch (e) { err(e.message); $('#next').disabled = false; } finally { busy = false; }
+}
+
+// ---------- 6. 우체통에 넣기 ----------
+let AC = null;
+function sfx(kind) {
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    const t = AC.currentTime, g = AC.createGain(); g.connect(AC.destination);
+    if (kind === 'swish' || kind === 'drop') {
+      const n = Math.floor(AC.sampleRate * (kind === 'drop' ? .35 : .22)), buf = AC.createBuffer(1, n, AC.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+      const s = AC.createBufferSource(), f = AC.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = kind === 'drop' ? 900 : 2200; f.Q.value = .8;
+      s.buffer = buf; s.connect(f); f.connect(g); g.gain.setValueAtTime(.25, t); s.start(t);
+    }
+    if (kind === 'thunk' || kind === 'drop') { const o = AC.createOscillator(), gg = AC.createGain(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(55, t + .18); o.connect(gg); gg.connect(AC.destination); gg.gain.setValueAtTime(.5, t); gg.gain.exponentialRampToValueAtTime(.001, t + .25); o.start(t); o.stop(t + .26); }
+    if (kind === 'ding') [784, 1175].forEach((fq, i) => { const o = AC.createOscillator(), gg = AC.createGain(); o.type = 'triangle'; o.frequency.value = fq; o.connect(gg); gg.connect(AC.destination); gg.gain.setValueAtTime(.0001, t + i * .12); gg.gain.exponentialRampToValueAtTime(.18, t + i * .12 + .02); gg.gain.exponentialRampToValueAtTime(.0001, t + i * .12 + .6); o.start(t + i * .12); o.stop(t + i * .12 + .65); });
+  } catch (e) {}
+}
+const A = (el, kf, o) => el.animate(kf, { fill: 'forwards', easing: 'cubic-bezier(.4,0,.2,1)', ...o }).finished;
+
+function done(anim) {
+  const im = S.images[S.pick] || {};
+  const play = anim && !REDUCED;
+  const wallMsg = S.wallSt === 'wait' ? '<p class="small" style="text-align:center">내 글은 선생님이 확인한 뒤 <a href="wall">마음 게시판</a>에 올라가요.</p>'
+    : S.wallSt === 'show' ? '<p class="small" style="text-align:center">내 글이 <a href="wall">마음 게시판</a>에 올라갔어요.</p>' : '';
+  show(`${track(7)}
+  ${play ? `<div class="drop" id="drop" aria-hidden="true">
+    <div class="glow" id="glow"></div>
+    <div class="box" id="box"><img src="art/postbox.png" alt=""></div>
+    <div class="env" id="env">
+      <img class="eo" src="art/env_open.png" alt="">
+      <div class="mini" id="mini"><img src="${im.src || ''}" alt=""></div>
+      <div class="pocket" id="pocket"><img src="art/env_open.png" alt=""></div>
+      <img class="ec" id="ec" src="art/env_closed.png" alt="">
+      <span class="st" id="st"><img src="art/stamp3.png" alt=""></span>
+      <span class="mk" id="mk">마음<br>우체국</span>
+    </div>
+  </div>` : ''}
+  <div id="after" style="${play ? 'opacity:0' : ''}">
+    <section class="sheet" style="text-align:center;padding-top:20px">
+      <h2 style="font-size:1.35rem">우체통에 넣었어요</h2>
+      <p class="small" style="margin:4px 0 12px">접수 번호 ${esc(S.card)} · ${[S.mailed ? `${esc(S.tname || '')} 우편함으로 보냈어요` : '', { front: '앞면을 인쇄해 드려요(며칠 걸릴 수 있어요)', both: '앞·안쪽을 인쇄해 드려요(며칠 걸릴 수 있어요)', none: S.mailed ? '' : '인쇄하지 않는 카드예요' }[S.mode] || ''].filter(Boolean).join(' · ')}</p>
+      <div class="ticket">
+        <div class="small">AI 윈터 페스타 쿠폰 도장</div>
+        <div class="no">감사 엽서 ✓</div>
+        <div class="small">학번 ${esc(S.sid)} · 페스타 쿠폰함의 '감사 엽서'에서 도장을 받아요.<br>도장 2개를 모으면 WINTER CAFE 간식 쿠폰!</div>
+        ${window.parent !== window ? '' : `<a class="btn sub" style="margin-top:10px" href="../#thanks">페스타 쿠폰함 열기</a>`}
+      </div>
+      ${wallMsg}
+      ${S.mode === 'none' && !S.mailed ? '' : '<div class="pstat" id="pstat">확인하는 중…</div>'}
+    </section>
+    ${S.mode === 'none' ? '' : `<section class="sheet inside mt2">
+      <h3 style="font-size:1.05rem">${S.mode === 'both' ? '카드 안쪽에 인쇄될 내 글' : '카드 안쪽에 옮겨 쓸 내 글'}</h3>
+      <p class="small" style="margin:2px 0 10px">${S.mode === 'both' ? '인쇄한 카드를 받으면 받는 사람에게 직접 전해 주세요. 빈 곳에 한마디를 손으로 더 써도 좋아요.' : '인쇄한 카드를 받으면 이 글을 손글씨로 옮겨 써서 전해 주세요.'}</p>
+      <div class="mytext">To. ${esc(S.to)}\n\n${esc(S.draft)}\n\nFrom. ${esc(S.sender)}</div>
+    </section>`}
+    <section class="sheet mt2 savebox">
+      <h3 style="font-size:1.05rem">${S.mode === 'none' && !S.mailed ? '카드를 그림으로 저장해 보내요' : '내 휴대폰에도 간직하기'}</h3>
+      <p class="small" style="margin:2px 0 12px">앞면과 글을 한 장의 그림으로 만들어요. 서버에는 남지 않아요.</p>
+      <button class="btn" id="saveCard">카드 그림 저장하기</button>
+      <div id="saveOut"></div>
+    </section>
+    <button class="btn sub mt2" id="more">카드 한 장 더 쓰기</button>
+    <p class="small" style="text-align:center"><a href="wall">마음 게시판 보기</a> · <a href="box">내 우체통</a></p>
+  </div>`);
+  $('#more').onclick = () => { const keep = { askLeft: S.askLeft, drawLeft: S.drawLeft, ticket: S.ticket, surveyed: true }; S = Object.assign(fresh(S.sid), keep); save(); write(); };
+  $('#saveCard').onclick = saveCard;
+  // 인쇄 상태: 이 화면에 있는 동안 20초마다 묻는다. 인쇄가 끝나면 알림·진동.
+  if (S.mode !== 'none' || S.mailed) {
+    let was = null;
+    const poll = async () => {
+      const el = $('#pstat'); if (!el) return;   // 다른 화면으로 가면 멈춘다
+      const c = (await cardStatus()).find(x => x.id === S.card);
+      // '인쇄 끝'과 '선생님이 읽음'이 알림 순간
+      const hit = c && ((c.mail && c.mail.read ? 1 : 0) + (c.mode !== 'none' && c.printed ? 2 : 0));
+      if (c) { el.innerHTML = statusText(c); el.classList.toggle('on', !!hit && !c.taken);
+        if (was !== null && hit > was) { buzz([60, 60, 60]); sfx('ding'); } was = hit || 0; }
+      const wait = !c || (c.mail && !c.mail.read && !c.mail.gone) || (c.mode !== 'none' && !c.taken);
+      if (wait) setTimeout(poll, 20000);
+    };
+    poll();
+  }
+  if (play) postAnim();
+}
+// 앞면(왼쪽) + 안쪽 글(오른쪽)을 한 장의 PNG로. 휴대폰이면 공유 창, 아니면 내려받기.
+async function saveCard() {
+  const im = S.images[S.pick]; if (!im) return;
+  const btn = $('#saveCard'); btn.disabled = true;
+  try {
+    const r = await CardFace.saveImage({ front: im.src, body: cardBody(), credit: credit(im, S.sender) }, `마음카드_${S.sid}.png`);
+    if (r.url) $('#saveOut').innerHTML = `<p class="small" style="margin:10px 0 6px">저장이 안 되면 아래 그림을 길게 눌러 '이미지 저장'을 고르세요.</p><img src="${r.url}" alt="저장할 카드 그림" style="width:100%;border-radius:8px;box-shadow:var(--shadow)">`;
+  } catch (e) { $('#saveOut').innerHTML = '<p class="err">그림을 만들지 못했어요. 다시 눌러 주세요.</p>'; } finally { btn.disabled = false; }
+}
+async function postAnim() {
+  const env = $('#env'), mini = $('#mini'), box = $('#box'), drop = $('#drop');
+  const boxImg = box.querySelector('img');
+  await new Promise(r => boxImg.complete ? r() : (boxImg.onload = boxImg.onerror = r));
+  sfx('swish');
+  await A(mini, [{ transform: 'translateY(0) rotate(-6deg)' }, { transform: 'translateY(205px) rotate(0)' }], { duration: 750, easing: 'cubic-bezier(.5,0,.5,1)' });
+  $('#ec').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, fill: 'forwards' });
+  ['.eo', '#mini', '#pocket'].forEach(s => env.querySelector(s).animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: 'forwards' }));
+  await A(env, [{ transform: 'scale(1)' }, { transform: 'scale(1.06,.92)' }, { transform: 'scale(1)' }], { duration: 300 });
+  sfx('thunk'); buzz(18);
+  await A($('#st'), [{ opacity: 0, transform: 'translateY(-40px) rotate(-30deg) scale(1.8)' }, { opacity: 1, transform: 'rotate(8deg) scale(1)' }], { duration: 320, easing: 'cubic-bezier(.3,1.5,.5,1)' });
+  sfx('thunk'); buzz(18);
+  await A($('#mk'), [{ opacity: 0, transform: 'rotate(-30deg) scale(1.6)' }, { opacity: .8, transform: 'rotate(-14deg) scale(1)' }], { duration: 260, easing: 'cubic-bezier(.3,1.5,.5,1)' });
+  // 우체통이 아래에서 쑥 올라온다
+  await A(env, [{ transform: 'none' }, { transform: 'translateY(-130px) scale(.8)' }], { duration: 420 });
+  sfx('swish');
+  await A(box, [{ transform: 'translateY(110%)' }, { transform: 'translateY(-6%)', offset: .8 }, { transform: 'none' }], { duration: 560, easing: 'cubic-bezier(.2,.9,.4,1)' });
+  const dr = drop.getBoundingClientRect(), br = boxImg.getBoundingClientRect(), er = env.getBoundingClientRect();
+  const slotY = br.top + br.height * .29 - dr.top, slotX = br.left + br.width / 2 - dr.left;
+  // 봉투는 지금 translateY(-130px) 상태: 원래 자리 기준으로 바꿔 계산
+  const dx = slotX - (er.left + er.width / 2 - dr.left), dy = slotY - (er.top + er.height / 2 - dr.top) - 130;
+  const glow = $('#glow'); glow.style.top = slotY - 8 + 'px';
+  glow.animate([{ opacity: 0 }, { opacity: .9 }, { opacity: 0 }], { duration: 1300, fill: 'forwards' });
+  sfx('swish');
+  await A(env, [{ transform: 'translateY(-130px) scale(.8)' }, { transform: `translate(${dx * .5}px, ${dy - 90}px) rotate(-12deg) scale(.6)`, offset: .55 }, { transform: `translate(${dx}px, ${dy}px) rotate(0) scale(.36)` }], { duration: 850, easing: 'cubic-bezier(.45,0,.4,1)' });
+  sfx('drop');
+  await A(env, [{ transform: `translate(${dx}px, ${dy}px) scale(.36)`, opacity: 1 }, { transform: `translate(${dx}px, ${dy + 10}px) scale(.33,.02)`, opacity: 0 }], { duration: 260 });
+  buzz([30, 40, 30]);
+  box.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(-5deg)' }, { transform: 'rotate(4deg)' }, { transform: 'rotate(-2deg)' }, { transform: 'rotate(0)' }], { duration: 600 });
+  const colors = ['#e0352b', '#1d1d1f', '#ffd25a', '#f3efe9'];
+  for (let i = 0; i < 26; i++) {
+    const b = document.createElement('span'); b.className = 'bit'; b.style.background = colors[i % 4]; b.style.top = slotY + 'px'; drop.appendChild(b);
+    const ang = (Math.random() * 140 + 20) * Math.PI / 180, sp = 90 + Math.random() * 120, x = Math.cos(ang) * sp * (Math.random() < .5 ? -1 : 1), y = -Math.sin(ang) * sp;
+    b.animate([{ transform: 'translate(-50%,0) rotate(0)', opacity: 1 }, { transform: `translate(calc(-50% + ${x}px), ${y}px) rotate(${Math.random() * 540}deg)`, opacity: 1, offset: .5 }, { transform: `translate(calc(-50% + ${x * 1.3}px), ${y + 220}px) rotate(${Math.random() * 900}deg)`, opacity: 0 }], { duration: 1400 + Math.random() * 500, easing: 'cubic-bezier(.2,.6,.4,1)', fill: 'forwards' });
+  }
+  await sleep(700);
+  sfx('ding');
+  const after = $('#after'); after.style.transition = 'opacity .5s'; after.style.opacity = 1;
+  after.querySelector('.ticket').classList.add('rise');
+  after.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+(async () => {
+  try {
+    INFO = await (await fetch('api/info')).json();
+    if (INFO.mock) $('#mock').classList.remove('hide');
+    if (!INFO.open) { show(`<div class="stage3d"><div class="fold"><div class="front"><div class="art"></div><div class="title"><h1>지금은 카드방이 닫혀 있어요</h1><p class="lead">운영 시간에 다시 와 주세요. · <a href="wall">마음 게시판</a></p></div></div></div></div>`); return; }
+  } catch (e) {}
+  cover();
+  // 오프닝: 창마다 처음 한 번(첫 화면 위에 덮였다가 걷힌다)
+  try { if (window.playOpening && !sessionStorage.getItem('maeum_op')) { sessionStorage.setItem('maeum_op', '1'); playOpening({ dates: INFO.dates }); } } catch (e) {}
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>마음으로 전하는 카드방 — 포스터(A3)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="style.css?v=15">
+<style>
+/* 복도·교실에 붙이는 A3 세로 포스터. 날짜·장소·간식차·QR 주소는 관리 화면 설정에서 읽는다. */
+@page{size:A3 portrait;margin:0}
+body{background:#d9d4cc;margin:0}
+.tools{position:fixed;right:16px;top:16px;display:flex;gap:8px;z-index:5}
+.tools button{border:0;border-radius:12px;padding:10px 16px;font-weight:800;cursor:pointer;background:var(--red);color:#fff}
+.tools button.sub{background:#fff;color:var(--ink)}
+.page{width:297mm;height:420mm;margin:20px auto;background:var(--bg);position:relative;overflow:hidden;box-shadow:0 20px 50px -20px rgba(0,0,0,.4);display:flex;flex-direction:column}
+.air{height:5mm;background:repeating-linear-gradient(135deg,var(--red) 0 9mm,var(--bg) 9mm 13mm,var(--ink) 13mm 22mm,var(--bg) 22mm 26mm)}
+.in{padding:16mm 20mm 0;flex:1;display:flex;flex-direction:column}
+.tag{font-size:15pt;font-weight:800;color:var(--red);letter-spacing:.2em}
+h1{font-size:66pt;line-height:1.08;letter-spacing:-.04em;margin:4mm 0 4mm}
+.lead{font-size:19pt;color:var(--ink-2);margin:0}
+.hero{display:grid;grid-template-columns:1fr 104mm;gap:10mm;align-items:end;margin-top:6mm}
+.card{background:#fff;border-radius:5mm;padding:5mm;box-shadow:0 2mm 0 #ece7e0,0 10mm 22mm -12mm rgba(29,29,31,.35);transform:rotate(2.5deg);justify-self:end;width:96mm}
+.card .art{aspect-ratio:2/3;background:var(--bg) url(art/cover.jpg) 50% 85%/cover;border-radius:2mm}
+.card p{margin:3mm 0 0;text-align:center;font-size:11pt;font-weight:800;letter-spacing:.3em;color:var(--red)}
+.when{display:grid;gap:4mm}
+.when div{background:#fff;border-radius:4mm;padding:5mm 6mm;box-shadow:var(--shadow)}
+.when span{display:block;font-size:11pt;font-weight:800;color:var(--red);letter-spacing:.1em}
+.when b{font-size:20pt;line-height:1.3;letter-spacing:-.02em}
+.when small{display:block;font-size:12pt;color:var(--ink-2);margin-top:1mm}
+h2{font-size:22pt;margin:11mm 0 5mm;display:flex;align-items:center;gap:4mm}
+h2:after{content:"";flex:1;height:.6mm;background:var(--line)}
+.steps{display:grid;grid-template-columns:repeat(5,1fr);gap:3.5mm}
+.step{background:#fff;border-radius:4mm;padding:5mm 4.5mm;box-shadow:var(--shadow);position:relative}
+.step i{font-style:normal;display:grid;place-items:center;width:10mm;height:10mm;border-radius:50%;background:var(--red);color:#fff;font-weight:900;font-size:14pt}
+.step b{display:block;font-size:14.5pt;line-height:1.3;margin:3mm 0 1.5mm;letter-spacing:-.02em}
+.step span{font-size:10.5pt;color:var(--ink-2);line-height:1.45;display:block}
+.bottom{display:grid;grid-template-columns:1fr 1fr 74mm;gap:5mm;margin-top:9mm;align-items:stretch}
+.box{background:#fff;border-radius:4mm;padding:6mm;box-shadow:var(--shadow)}
+.box h3{font-size:16pt;margin:0 0 2mm}
+.box p{margin:0;font-size:11.5pt;color:var(--ink-2);line-height:1.5}
+.ticket{background:var(--red);color:#fff;border-radius:4mm;padding:6mm;position:relative;
+  --m:radial-gradient(circle 4mm at 0 50%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 4mm at 100% 50%,#0000 98%,#000) right/51% 100% no-repeat;-webkit-mask:var(--m);mask:var(--m)}
+.ticket:before{content:"";position:absolute;inset:2.5mm;border:.5mm dashed rgba(255,255,255,.6);border-radius:2.5mm}
+.ticket h3{font-size:16pt;margin:0 0 2mm}
+.ticket p{margin:0;font-size:11.5pt;line-height:1.5;color:rgba(255,255,255,.92)}
+.qr{background:#fff;border-radius:4mm;padding:5mm;box-shadow:var(--shadow);text-align:center}
+.qr #qr svg{width:100%;display:block}
+.qr b{display:block;font-size:14pt;margin-top:2mm}
+.qr code{display:block;font-size:8pt;color:var(--ink-2);word-break:break-all;margin-top:1mm}
+.step .hl{display:inline;font-size:inherit;margin:0;color:var(--red-d)}
+.warn{margin:8mm 0 0;font-size:11.5pt;color:var(--ink-2);background:#fff;border-left:1.5mm solid var(--red);border-radius:2mm;padding:4mm 6mm}
+.warn b{color:var(--red-d)}
+.foot{margin-top:auto;padding:7mm 0 9mm;display:flex;justify-content:space-between;color:var(--ink-2);font-size:10.5pt}
+.hand{font-family:var(--hand);font-size:22pt;color:var(--ink);transform:rotate(-2deg);display:inline-block}
+@media print{body{background:none}.tools{display:none}.page{margin:0;box-shadow:none}}
+@media screen and (max-width:1200px){.page{zoom:.6}}
+</style>
+</head>
+<body>
+<div class="tools"><button class="sub" onclick="location.reload()">새로 읽기</button><button onclick="print()">A3로 인쇄</button></div>
+<div class="page">
+  <div class="air"></div>
+  <div class="in">
+    <div class="tag" id="tag">경포 마음 우체국</div>
+    <div class="hero">
+      <div>
+        <h1>마음으로<br>전하는 카드방</h1>
+        <p class="lead">한 해 동안 고마웠던 사람에게, 감사의 마음을 담은 카드 한 장</p>
+        <div class="when" style="margin-top:9mm">
+          <div><span>카드방</span><b id="dates"></b><small id="place"></small></div>
+          <div><span>간식차가 와요!</span><b id="truck"></b><small>카드 완성 + 설문 = 페스타 쿠폰 도장 1개 · 도장 2개면 WINTER CAFE 쿠폰(츄러스 등)</small></div>
+        </div>
+      </div>
+      <div class="card"><div class="art" role="img" aria-label="편지 봉투가 날아드는 빨간 우체통"></div><p>고마워요</p></div>
+    </div>
+
+    <h2>이렇게 해요</h2>
+    <div class="steps">
+      <div class="step"><i>1</i><b>내 말로<br>먼저 쓰기</b><span>받는 사람을 정하고 두세 문장. 잘 쓰려고 하지 않아도 돼요.</span></div>
+      <div class="step"><i>2</i><b>AI는<br>질문만</b><span>AI가 대신 써 주지 않아요. "그때가 언제였나요?" 질문을 보고 내가 덧붙여요.</span></div>
+      <div class="step"><i>3</i><b>앞면은<br>AI 그림 또는 내 그림</b><span>장면을 말로 그리면 AI가 그려요. 내가 그린 그림·찍은 사진도 돼요.</span></div>
+      <div class="step"><i>4</i><b>우체통에 넣으면<br>바로 전해져요</b><span>선생님께 쓴 카드는 <b class="hl">선생님 우편함</b>으로 / 친구·우리 반은 <b class="hl">우체통</b>으로 / 그림 저장·인쇄도</span></div>
+      <div class="step"><i>5</i><b>설문 답하고<br>도장 받기</b><span>AI 윈터 페스타 쿠폰함에 도장이 찍혀요.</span></div>
+    </div>
+
+    <div class="bottom">
+      <div class="box"><h3>선생님께, 친구에게, 우리 반에게</h3><p>선생님께 쓴 카드는 명단에서 고른 <b>선생님 카드 우편함</b>으로 바로 가요. 원하면 인쇄한 카드로도 만들어 드려요(며칠 걸릴 수 있어요). 친구에게는 <b>학번</b>을 넣으면 친구 <b>우체통</b>으로, <b>반 친구들</b>을 고르면 그 반 모두의 우체통으로 가요. 원하면 <b>마음 게시판</b>에도 올려요.</p></div>
+      <div class="ticket"><h3>WINTER CAFE 쿠폰</h3><p>카드 완성 + 설문 = 페스타 도장 1개<br>도장 2개를 모은 쿠폰은 <span data-k="contact"></span>께 보여 주세요.<br><b data-k="truck"></b> 간식차가 학교에 와요!</p><div style="position:relative;background:#fff;border-radius:14px;padding:6px 10px;margin-top:10px"><img src="art/truck.png" alt="츄러스를 파는 간식차" style="width:100%;display:block"></div></div>
+      <div class="qr"><div id="qr"></div><b>QR을 찍고 시작!</b><code id="url"></code></div>
+    </div>
+
+    <p class="warn">욕설, 누군가를 놀리거나 상처 주는 말 같은 <b>적절하지 않은 표현</b>이 있으면 <b>참여가 취소</b>되고 쿠폰 도장을 받을 수 없어요.<br><b style="color:var(--ink)">문의</b> <span data-k="contact"></span></p>
+    <div class="foot"><span class="hand">글은 내가, AI는 질문만.</span><span id="school"></span></div>
+  </div>
+</div>
+<script>
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+(async () => {
+  let j = {};
+  try { j = await (await fetch('api/info', { cache: 'no-store' })).json(); } catch (e) {}
+  const url = j.url || new URL('./', location.href).href;
+  document.getElementById('dates').textContent = j.dates || '';
+  document.getElementById('place').textContent = j.place ? '장소 · ' + j.place : '휴대폰으로 어디서나 만들어요';
+document.querySelectorAll('[data-k=contact]').forEach(x => x.textContent = j.contact || '담당 선생님');
+document.querySelectorAll('[data-k=truck]').forEach(x => x.textContent = j.truck || '');
+  document.getElementById('truck').textContent = j.truck || '';
+  document.getElementById('url').textContent = url.replace(/^https?:\/\//, '');
+  document.getElementById('school').textContent = `${j.school || ''} · AI·디지털 활용 선도학교`;
+  // QR은 이 화면에서 만든다(주소를 바깥 QR 서비스에 보내지 않음)
+  const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';
+  s.onload = () => {
+    const q = qrcode(0, 'M'); q.addData(url); q.make();
+    const n = q.getModuleCount(); let p = '';
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) p += `M${c} ${r}h1v1h-1z`;
+    document.getElementById('qr').innerHTML = `<svg viewBox="-2 -2 ${n + 4} ${n + 4}" shape-rendering="crispEdges"><rect x="-2" y="-2" width="${n + 4}" height="${n + 4}" fill="#fff"/><path d="${p}" fill="#1d1d1f"/></svg>`;
+  };
+  document.head.appendChild(s);
+})();
+</script>
+</body>
+</html>

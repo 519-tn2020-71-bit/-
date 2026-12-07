@@ -553,7 +553,7 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
   window.addEventListener('hashchange', () => paperBig(false));
 
   /* ───────── 감사 엽서 (마음을 그리는 AI 공방으로 연결) ───────── */
-  /* 감사 엽서: 학교 "마음으로 전하는 카드방"(마음카드방 앱)을 이 사이트 안의 창으로 연다.
+  /* 감사 엽서: 이 사이트 안 /card/(카드방 코드, 기록은 이 사이트 D1)를 창으로 연다.
      그 앱은 우리 사이트에 알려 주지 않으므로 도장은 학생이 어떻게 전했는지 눌러 받는다. */
   function thanksBig(on) {
     const w = $('#thWrap');

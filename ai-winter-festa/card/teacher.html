@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>선생님 카드 우편함 — 마음으로 전하는 카드방</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="style.css?v=15">
+<style>
+/* 선생님 우편함: 이름 + PIN으로 들어와 학생이 보낸 카드를 읽는다. 보낸 학생은 카드에 쓴 From으로만 보인다. */
+.wrap{max-width:720px;margin:0 auto;padding:20px 16px 60px}
+.login{max-width:420px;margin:8vh auto 0}
+.login h1{font-size:1.6rem;margin:6px 0 4px}
+.pinin{letter-spacing:.5em;font-size:1.4rem!important;text-align:center;font-weight:800}
+.top{display:flex;align-items:flex-end;gap:10px;margin:8px 0 18px}
+.top h1{font-size:1.45rem;margin:4px 0 0;line-height:1.25}
+.top .tag{font-size:.78rem;font-weight:800;color:var(--red);letter-spacing:.14em}
+.top button{margin-left:auto;border:0;background:none;color:var(--ink-2);text-decoration:underline;cursor:pointer;font:inherit;font-size:.85rem;white-space:nowrap}
+.empty{text-align:center;color:var(--ink-2);padding:40px 10px}
+.mail{background:#fff;border-radius:18px;box-shadow:var(--shadow);margin-bottom:16px;overflow:hidden}
+.mhead{display:flex;align-items:center;gap:12px;padding:14px 16px;cursor:pointer;border:0;background:none;width:100%;text-align:left;font:inherit;color:inherit}
+.mhead .ev{position:relative;width:92px;flex:0 0 auto}
+.mhead .ev img{width:100%;display:block}
+.mhead .ev i{position:absolute;right:-4px;top:-8px;width:26px;transform:rotate(8deg)}
+.mhead .ev i img{width:100%}
+.mhead .go{margin-left:auto;color:var(--red);font-weight:800;font-size:.85rem;white-space:nowrap}
+.mhead b{display:block;font-size:1.02rem}
+.mhead small{color:var(--ink-2);font-size:.8rem}
+.new{display:inline-block;background:var(--red);color:#fff;font-size:.7rem;font-weight:800;border-radius:999px;padding:2px 8px;margin-left:6px;vertical-align:2px}
+.mbody{display:none}
+.mcard{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,4fr);gap:14px;align-items:start}
+.mcard img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px;background:var(--soft)}
+.mcard .txt{font-family:var(--hand);font-size:1.45rem;line-height:1.35;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;color:#232326}
+.mcard .cr{display:block;font-size:.72rem;color:var(--ink-2);margin-top:6px;text-align:center}
+.tools{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.tools .btn{flex:1;min-width:140px}
+.foot{font-size:.8rem;color:var(--ink-2);text-align:center;margin-top:24px;line-height:1.6}
+@media (max-width:520px){.mcard{grid-template-columns:1fr}.mcard img{max-width:300px;margin:0 auto;display:block}}
+/* ---- 카드 받기 화면: 봉투를 열고, 카드를 꺼내 앞면을 보고, 뒤집어 안쪽 글을 읽는다 ---- */
+.view{position:fixed;inset:0;z-index:50;background:radial-gradient(circle at 50% 35%,#fffdf9,#efe9e1);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:56px 16px 120px;box-sizing:border-box;overflow:hidden}
+.view .x{position:absolute;right:12px;top:10px;border:0;background:#fff;border-radius:999px;width:44px;height:44px;font-size:1.3rem;box-shadow:var(--shadow);cursor:pointer;color:var(--ink)}
+.view .vhint{position:absolute;left:0;right:0;text-align:center;font-size:.9rem;color:var(--ink-2);transition:opacity .3s}
+.view .vhint{top:18px;margin:0;display:block}
+.lenv{position:relative;width:min(84vw,400px);cursor:pointer;transition:transform .2s}
+.lenv:active{transform:scale(.98)}
+.lenv>img{width:100%;display:block;filter:drop-shadow(0 18px 24px rgba(29,29,31,.18))}
+.lenv .eo{position:absolute;left:0;bottom:0;opacity:0}
+.lenv .stp{position:absolute;right:6%;top:14%;width:17%;transform:rotate(6deg)}
+.lenv .stp img{width:100%;display:block}
+.lenv .pm{position:absolute;right:16%;top:20%;width:19%;aspect-ratio:1;border:2px solid rgba(29,29,31,.75);border-radius:50%;display:grid;place-items:center;text-align:center;font-size:clamp(.5rem,2.2vw,.66rem);font-weight:800;line-height:1.15;color:rgba(29,29,31,.8);transform:rotate(-12deg)}
+.lenv .who{position:absolute;left:9%;bottom:16%;font-family:var(--hand);font-size:clamp(1.4rem,6vw,2rem);color:var(--ink);line-height:1.1}
+.lenv .peek{position:absolute;left:29%;right:29%;bottom:14%;aspect-ratio:3/4;background:#fff;padding:2.5%;box-sizing:border-box;border-radius:3px;box-shadow:0 6px 16px rgba(29,29,31,.2);opacity:0}
+.lenv .peek img{width:100%;height:100%;object-fit:cover;display:block}
+.lenv .pocket{position:absolute;left:0;right:0;bottom:0;height:62%;overflow:hidden;opacity:0}
+.lenv .pocket img{position:absolute;left:0;bottom:0;width:100%}
+.c3{width:min(84vw,calc((100vh - 230px)*.75),440px);display:none}
+.vbar{position:absolute;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom));display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:0 14px;opacity:0;transition:opacity .4s}
+.vbar.on{opacity:1}
+@media (prefers-reduced-motion:reduce){.c3 .in{transition:none}}
+</style>
+</head>
+<body>
+<div class="airmail"></div>
+<main class="wrap" id="app"></main>
+<script src="cardface.js?v=2"></script>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// 주소가 /box면 학생 우체통(학번 + PIN 4자리, 처음 열 때 학생이 정함), 아니면 선생님 우편함
+const STU = /\/box\/?$/.test(location.pathname);
+const KEY = STU ? 'maeum_box' : 'maeum_teacher', API = STU ? 'api/b/' : 'api/t/';
+if (STU) document.title = '내 우체통 — 마음으로 전하는 카드방';
+let T = null, MAIL = [], IMG = {};
+try { T = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+
+async function call(path, data, method = 'POST') {
+  const r = await fetch(API + path, { method, headers: { 'content-type': 'application/json', 'x-t': T ? T.token : '' }, body: method === 'POST' ? JSON.stringify(data || {}) : undefined });
+  const j = await r.json().catch(() => ({ error: '연결이 불안정해요. 다시 눌러 주세요.' }));
+  if (r.status === 401 && path !== 'login') { logout(); throw new Error(j.error); }
+  if (!r.ok) throw new Error(j.error || '잠시 문제가 생겼어요.');
+  return j;
+}
+function logout() { T = null; localStorage.removeItem(KEY); Object.values(IMG).forEach(u => URL.revokeObjectURL(u)); IMG = {}; login(); }
+
+function login() {
+  if (STU) return stuLogin();
+  $('#app').innerHTML = `<section class="sheet login">
+    <span class="tag" style="font-size:.78rem;font-weight:800;color:var(--red);letter-spacing:.14em">마음 우체국 · 선생님 우편함</span>
+    <h1>학생들이 보낸 카드</h1>
+    <p class="small">받은 PIN 쪽지를 보고 들어와 주세요. 쪽지가 없으면 <span class="ct">담당 선생님</span>께 여쭤 주세요.</p>
+    <label class="field"><span>이름</span><input id="nm" autocomplete="name" placeholder="예: 홍길동"></label>
+    <label class="field"><span>PIN 6자리</span><input id="pin" class="pinin" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></label>
+    <div id="err" class="err"></div>
+    <button class="btn mt" id="go">우편함 열기</button>
+  </section>`;
+  const go = async () => {
+    $('#err').textContent = '';
+    try {
+      const r = await call('login', { name: $('#nm').value, pin: $('#pin').value });
+      T = { token: r.token, name: r.name }; localStorage.setItem(KEY, JSON.stringify(T)); box();
+    } catch (e) { $('#err').textContent = e.message; }
+  };
+  $('#go').onclick = go;
+  $('#pin').onkeydown = e => { if (e.key === 'Enter') go(); };
+}
+
+// 학생: 학번 → (처음이면 PIN 정하기 | PIN 넣기)
+function stuLogin(sid0) {
+  $('#app').innerHTML = `<section class="sheet login">
+    <span class="tag" style="font-size:.78rem;font-weight:800;color:var(--red);letter-spacing:.14em">마음 우체국 · 내 우체통</span>
+    <h1>나에게 온 카드</h1>
+    <p class="small">친구가 내 학번을 넣어 보낸 카드와 우리 반 모두에게 보낸 카드가 여기에 들어와요.</p>
+    <label class="field"><span>학번</span><input id="sid" class="pinin" inputmode="numeric" maxlength="4" placeholder="예: 2107" value="${esc(sid0 || localStorage.getItem('maeum_last') || '')}"></label>
+    <div id="pinBox"></div>
+    <div id="err" class="err"></div>
+    <button class="btn mt" id="go">우체통 열기</button>
+    <p class="small" style="text-align:center;margin-top:14px"><a href="/">카드 쓰러 가기</a></p>
+  </section>`;
+  let mode = '';   // '' → 학번만, 'pin' → PIN 넣기, 'set' → PIN 정하기
+  const pinField = () => { $('#pinBox').innerHTML = mode === 'set'
+    ? `<p class="small" style="margin:12px 0 0"><b>처음 열어요!</b> 내 우체통 PIN 네 자리를 정해 주세요. 다음부터 이 PIN으로 열어요. 친구에게 알려 주지 마세요.</p>
+       <label class="field"><span>새 PIN 4자리</span><input id="pin" class="pinin" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password"></label>
+       <label class="field"><span>한 번 더</span><input id="pin2" class="pinin" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password"></label>`
+    : `<label class="field"><span>PIN 4자리</span><input id="pin" class="pinin" type="password" inputmode="numeric" maxlength="4" autocomplete="current-password"></label>
+       <p class="small" style="margin:6px 0 0">잊었으면 <span class="ct">담당 선생님</span>께 여쭤 주세요.</p>`;
+    $('#pin').focus(); $('#go').textContent = mode === 'set' ? 'PIN 정하고 열기' : '우체통 열기'; };
+  $('#sid').oninput = () => { if (mode) { mode = ''; $('#pinBox').innerHTML = ''; $('#go').textContent = '우체통 열기'; } };
+  const go = async () => {
+    $('#err').textContent = '';
+    const sid = $('#sid').value.trim();
+    try {
+      if (!mode) { const r = await call('login', { sid, check: 1 }); mode = r.need === 'set' ? 'set' : 'pin'; return pinField(); }
+      const pin = $('#pin').value.trim();
+      if (mode === 'set') {
+        if (!/^\d{4}$/.test(pin)) return $('#err').textContent = 'PIN은 숫자 네 자리로 정해 주세요.';
+        if (pin !== $('#pin2').value.trim()) return $('#err').textContent = '두 번 넣은 PIN이 서로 달라요.';
+      }
+      const r = await call('login', { sid, pin, set: mode === 'set' ? 1 : 0 });
+      T = { token: r.token, name: r.sid }; localStorage.setItem(KEY, JSON.stringify(T)); box();
+    } catch (e) { $('#err').textContent = e.message; }
+  };
+  $('#go').onclick = go;
+  $('#app').onkeydown = e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') go(); };
+}
+
+async function box() {
+  $('#app').innerHTML = '<p class="empty">우편함을 여는 중…</p>';
+  let r;
+  try { r = await call('mail', null, 'GET'); } catch (e) { if (T) $('#app').innerHTML = `<p class="empty err">${esc(e.message)}</p>`; return; }
+  MAIL = r.mail;
+  const unread = MAIL.filter(m => !m.read_at).length;
+  $('#app').innerHTML = `<div class="top"><div><span class="tag">${esc(r.event)}</span><h1>${STU ? `${esc(r.name)} 학생의<br>우체통` : `${esc(r.name)} 선생님의<br>카드 우편함`}</h1>
+    <p class="small" style="margin:4px 0 0">받은 카드 ${MAIL.length}장${unread ? ` · 새 카드 ${unread}장` : ''}</p></div>
+    <button id="out">나가기</button></div>
+    <div id="list">${MAIL.length ? MAIL.map(item).join('') : `<p class="empty">아직 받은 카드가 없어요.<br>${STU ? '친구가 내 학번을 넣어 보내면 여기에 들어와요.<br><br><a href="/">나도 카드 쓰러 가기</a>' : '학생이 보내면 여기에 들어와요.'}</p>`}</div>
+    <p class="foot">${STU ? '카드는 내가 지우기 전까지 남아 있어요. 오래 간직하려면 [그림으로 저장]을 눌러요.<br>카드에 걱정되는 내용이 있으면 카드 번호를 <span class="ct">담당 선생님</span>께 알려 주세요. · <a href="/">카드 쓰러 가기</a>' : '카드는 선생님이 지우기 전까지 남아 있어요. 오래 간직하시려면 [그림으로 저장]을 눌러 주세요.<br>카드에 걱정되는 내용이 있으면 카드 번호를 <span class="ct">담당 선생님</span>께 알려 주세요.'}</p>`;
+  $('#out').onclick = () => { if (confirm(STU ? '이 휴대폰에서 나갈까요? 다시 열려면 PIN이 필요해요. 친구 휴대폰으로 열었다면 꼭 나가 주세요.' : '이 기기에서 나갈까요? 다시 들어오려면 PIN이 필요해요.')) logout(); };
+  $('#list').onclick = onList;
+}
+const when = t => new Date(t).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+const stampOf = id => 'art/stamp' + (id % 4 + 1) + '.png';
+const pmDate = t => { const d = new Date(t); return (d.getMonth() + 1) + '.' + d.getDate() + '.'; };
+const item = m => `<article class="mail" id="m${m.id}">
+  <button class="mhead" data-open="${m.id}"><span class="ev"><img alt="" src="art/${m.read_at ? 'env_open' : 'env_closed'}.png"><i><img alt="" src="${stampOf(m.id)}"></i></span>
+    <span><b>From. ${esc(m.sender)}${m.read_at ? '' : '<span class="new">새 카드</span>'}</b><small>${m.cls ? '우리 반 모두에게 · ' : ''}${when(m.at)} · 카드 번호 ${m.card}</small></span><span class="go">${m.read_at ? '다시 보기' : '열어 보기'}</span></button>
+</article>`;
+
+// ---------- 카드 받기 화면 ----------
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// 화면이 잠깐 가려져 움직임이 멈춰도 카드가 꼭 나오도록, 시간이 지나면 끝 모습으로 넘긴다
+const A = (el, kf, o) => { if (REDUCED) return Promise.resolve();
+  const an = el.animate(kf, { fill: 'forwards', easing: 'cubic-bezier(.4,0,.2,1)', ...o });
+  const t = setTimeout(() => { try { an.finish(); } catch (e) {} }, (o.duration || 300) + 400);
+  return an.finished.then(() => clearTimeout(t), () => clearTimeout(t)); };
+let AC = null;
+function sfx(kind) {
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    const t = AC.currentTime;
+    if (kind === 'rip') { // 봉투 뜯는 소리
+      const n = Math.floor(AC.sampleRate * .28), buf = AC.createBuffer(1, n, AC.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) * (Math.random() < .3 ? 1 : .35);
+      const sr = AC.createBufferSource(), fl = AC.createBiquadFilter(), g = AC.createGain();
+      fl.type = 'highpass'; fl.frequency.value = 1800; sr.buffer = buf; sr.connect(fl); fl.connect(g); g.connect(AC.destination); g.gain.value = .22; sr.start(t);
+    }
+    if (kind === 'ding') [784, 1175].forEach((fq, i) => { const o = AC.createOscillator(), gg = AC.createGain(); o.type = 'triangle'; o.frequency.value = fq; o.connect(gg); gg.connect(AC.destination); gg.gain.setValueAtTime(.0001, t + i * .12); gg.gain.exponentialRampToValueAtTime(.14, t + i * .12 + .02); gg.gain.exponentialRampToValueAtTime(.0001, t + i * .12 + .6); o.start(t + i * .12); o.stop(t + i * .12 + .65); });
+  } catch (e) {}
+}
+async function openView(id) {
+  const m = MAIL.find(x => x.id === id); if (!m) return;
+  await loadImg(id);
+  const first = !m.read_at;
+  const v = document.createElement('div'); v.className = 'view'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-label', 'From. ' + m.sender + ' 카드');
+  v.innerHTML = `<button class="x" aria-label="닫기">✕</button>
+    <p class="vhint" id="vh">${first ? '새 카드가 도착했어요 · 봉투를 눌러 열어 보세요' : '봉투를 여는 중…'}</p>
+    <div class="lenv" id="lenv">
+      <div class="peek" id="peek"><img alt="" src="${IMG[id] || ''}"></div>
+      <div class="pocket" id="pocket"><img alt="" src="art/env_open.png"></div>
+      <img class="ec" id="ec" alt="봉투" src="art/env_closed.png">
+      <img class="eo" id="eo" alt="" src="art/env_open.png">
+      <span class="stp" id="stp"><img alt="" src="${stampOf(id)}"></span><span class="pm" id="pmk">마음<br>우체국<br>${pmDate(m.at)}</span>
+      <span class="who" id="who">From. ${esc(m.sender)}</span>
+    </div>
+    <div class="c3" id="c3" title="눌러서 뒤집기"></div>
+    <div class="vbar" id="vbar"></div>`;
+  document.body.appendChild(v); document.body.style.overflow = 'hidden';
+  const q = x => v.querySelector(x);
+  const key = e => { if (e.key === 'Escape') close(); };
+  const close = () => { v.remove(); document.body.style.overflow = ''; document.removeEventListener('keydown', key); box(); };
+  document.addEventListener('keydown', key);
+  q('.x').onclick = close;
+  const c3 = q('#c3');
+  // 봉투를 보는 동안 카드를 미리 그려 둔다(학생 미리보기·저장 그림과 같은 그리기)
+  const del = async () => {
+    if (!confirm(STU ? '이 카드를 지울까요? 지우면 되살릴 수 없어요. 먼저 그림으로 저장해 두어도 좋아요.' : '이 카드를 지울까요? 지우면 되살릴 수 없어요. 먼저 그림으로 저장해 두셔도 좋아요.')) return;
+    try { await call('del', { id }); MAIL = MAIL.filter(x => x.id !== id); close(); } catch (er) { alert(er.message); }
+  };
+  let CF = null;
+  const made = CardFace.mount(c3, { front: IMG[id], body: m.body, label: 'From. ' + m.sender + ' 카드',
+    credit: `${m.src === 'upload' ? '그림·글' : '그림: 생성형 AI · 글'}: ${m.sender} · 카드 번호 ${m.card}`,
+    buttons: [['그림으로 저장', b => saveImg(id, b, CF)], ['지우기', del]] }, q('#vbar')).then(x => CF = x);
+  let opened = false;
+  q('#lenv').onclick = async () => {
+    if (opened) return; opened = true;
+    if (first) { m.read_at = Date.now(); call('read', { id }).catch(() => {}); }
+    q('#vh').style.opacity = 0; sfx('rip');
+    const env = q('#lenv'), peek = q('#peek');
+    // 봉투가 살짝 흔들리고 덮개가 열린 뒤(닫힌 봉투 → 열린 봉투), 카드가 봉투에서 올라온다
+    await A(env, [{ transform: 'none' }, { transform: 'rotate(-2deg) scale(1.02)' }, { transform: 'rotate(2deg)' }, { transform: 'none' }], { duration: 300 });
+    ['#who', '#stp', '#pmk', '#ec'].forEach(x => q(x).style.opacity = 0);
+    ['#eo', '#pocket'].forEach(x => q(x).style.opacity = 1); peek.style.opacity = 1;
+    await A(peek, [{ transform: 'translateY(30%)' }, { transform: 'translateY(-78%)' }], { duration: 700 });
+    // 봉투는 아래로 빠지고 카드가 화면 가운데로
+    await A(env, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(60vh)', opacity: 0 }], { duration: 500, easing: 'ease-in' });
+    await made;
+    env.style.display = 'none'; c3.style.display = 'block';
+    await A(c3, [{ transform: 'translateY(40px) scale(.7) rotate(-4deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 520, easing: 'cubic-bezier(.2,.9,.3,1.15)' });
+    if (first) sfx('ding');
+    q('#vh').textContent = '카드를 누르면 뒤집혀요'; q('#vh').style.opacity = 1; q('#vbar').classList.add('on');
+  };
+  // 이미 읽은 카드는 봉투가 저절로 열린다
+  if (!first) setTimeout(() => q('#lenv').click(), REDUCED ? 0 : 350);
+}
+
+async function loadImg(id) {
+  try {
+    if (!IMG[id]) { const r = await fetch(API + 'img?id=' + id, { headers: { 'x-t': T.token } }); if (!r.ok) return; IMG[id] = URL.createObjectURL(await r.blob()); }
+    document.querySelectorAll(`[data-img="${id}"]`).forEach(x => x.src = IMG[id]);
+  } catch (e) {}
+}
+
+async function onList(e) {
+  const o = e.target.closest('[data-open]'), s = e.target.closest('[data-save]'), d = e.target.closest('[data-del]');
+  if (o) openView(+o.dataset.open);
+}
+
+// 그림으로 저장: 화면의 카드(앞면 + 안쪽 장)를 나란히 붙인 한 장
+async function saveImg(id, btn, cf) {
+  if (!cf) return;
+  btn.disabled = true;
+  try { await CardFace.saveImage({ kit: cf.kit }, `마음카드_${id}.png`); }
+  catch (e) { alert('그림을 만들지 못했어요. 다시 눌러 주세요.'); } finally { btn.disabled = false; }
+}
+
+T ? box() : login();
+// 문의처(관리 화면 설정)를 채운다
+let CT = ''; fetch('api/info').then(r => r.json()).then(j => { CT = j.contact || ''; }).catch(() => {});
+new MutationObserver(() => { if (CT) document.querySelectorAll('.ct').forEach(x => { if (x.textContent !== CT) x.textContent = CT; }); }).observe(document.getElementById('app'), { childList: true, subtree: true });
+</script>
+</body>
+</html>

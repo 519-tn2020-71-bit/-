@@ -1,7 +1,15 @@
-# 축제 사이트를 Cloudflare에 정적 파일로 올린다(서버 코드 없음). 이 폴더에서: npx wrangler deploy
+﻿# AI 윈터 페스타: 축제 화면(정적 파일) + 감사 엽서 공방 /card/(카드방 코드, 데이터는 아래 D1). 이 폴더에서: npx wrangler deploy
 # 학교망에서는 먼저 cmd에서 set NODE_OPTIONS=--use-system-ca
+# Secret: ADMIN_PASSWORD(카드방 관리 /card/admin), OPENROUTER_KEY(AI 되묻기·그림, 없으면 연습 모드) → npx wrangler secret put 이름
 name = "ai-winter-festa"
+main = "src/worker.js"
 compatibility_date = "2025-10-01"
 
 [assets]
 directory = "."
+binding = "ASSETS"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "ai-winter-festa"
+database_id = "dfafeef6-2ed3-44f2-b053-db4938635053"
