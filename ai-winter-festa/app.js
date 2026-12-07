@@ -24,6 +24,26 @@
   S = { nick: '', stamps: {}, wishes: [], ...S };
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* 저장 불가 환경 */ } };
 
+  /* 학번: 학년 1자리 + 반 1자리 + 번호 2자리(예 1307) */
+  const SID_RE = /^[1-3][1-9](0[1-9]|[1-4][0-9])$/;
+  const sidText = (sid) => `${sid[0]}학년 ${sid[1]}반 ${Number(sid.slice(2))}번`;
+  function showGate(on) {
+    $('#gate').hidden = !on;
+    document.body.classList.toggle('gated', on);
+    if (on) setTimeout(() => $('#gateSid').focus(), 50);
+  }
+  document.addEventListener('submit', (e) => {
+    if (e.target.id !== 'gateForm') return;
+    e.preventDefault();
+    const v = $('#gateSid').value.replace(/\D/g, '');
+    if (!SID_RE.test(v)) { $('#gateErr').textContent = '학번 4자리를 확인해 주세요. 예) 1학년 3반 7번 → 1307'; return; }
+    S.sid = v; save();
+    $('#gateErr').textContent = '';
+    showGate(false);
+    toast(`${sidText(v)} 입장 완료! 지도에서 부스를 골라요`);
+    route();
+  });
+
   const STAMPABLE = EXPERIENCES.filter((e) => e.kind === 'stamp');
   const stampCount = () => STAMPABLE.filter((e) => S.stamps[e.id]).length;
   const ready = () => stampCount() >= F.need;
@@ -64,7 +84,7 @@
     $('#passChip').textContent = ready() ? '이용권 준비 완료' : `여권 ${n}/${F.need}`;
     $('#passChip').classList.toggle('done', ready());
     $('#homePassSub').textContent = ready()
-      ? '이용권 화면을 담임 선생님께 보여 주세요 →'
+      ? `이용권 화면을 ${F.ticketDesk}께 보여 주세요 →`
       : `체험 ${F.need}개를 완료하면 WINTER CAFE 이용권! (${Math.min(n, F.need)}/${F.need})`;
     $('#homeStamps').innerHTML = Array.from({ length: F.need }, (_, i) => `<span class="st ${i < n ? 'on' : ''}">${i < n ? '쾅' : ''}</span>`).join('');
   }
@@ -72,6 +92,7 @@
   function renderHome() {
     $('#schoolName').textContent = F.school;
     $('#slogan').textContent = F.slogan;
+    $$('.desk').forEach((el) => { el.textContent = F.ticketDesk; });
     $('#period').innerHTML = String(F.period).split(' · ').map(esc).join('<br>');
     $('#needText').textContent = `${F.need}개를 모으면 이용권을 받을 수 있어요.`;
     /* 지도 위 이름표: 끝낸 부스는 노랗게 켜지고 도장 표시 */
@@ -125,18 +146,19 @@
         <p class="t-nick" id="tNick"></p>
         <p class="t-clock" id="tClock"></p>
         <p class="t-word">오늘의 암호 <b>${esc(todayWord())}</b></p>
-        <p class="t-help">이 화면을 담임 선생님께 보여 주세요. 실물 이용권 1장을 받을 수 있어요.</p>
+        <p class="t-help">이 화면을 <b>${esc(F.ticketDesk)}</b>께 보여 주세요. 실물 이용권 1장을 받을 수 있어요.</p>
       </div>
       <form class="nick-form" id="nickForm"><label>이용권에 표시할 닉네임 <input id="nickIn" maxlength="10" value="${esc(S.nick)}" placeholder="예) 눈송이"></label><button class="btn">저장</button></form>`;
     } else {
       ticket = `<div class="ticket off"><p class="t-main">이용권까지<br>도장 ${F.need - n}개 남았어요</p><p class="t-help">아래에서 아직 안 한 체험을 골라 보세요. 어떤 체험이든 ${F.need}개면 돼요.</p></div>`;
     }
-    $('#passportBody').innerHTML = `<div class="exp-head"><h2>나의 페스타 여권</h2><p>도장 ${n}개 · 이용권 조건 ${F.need}개</p></div>${ticket}<div class="p-grid">${stamps}</div>${dex}`;
+    $('#passportBody').innerHTML = `<div class="exp-head"><h2>나의 페스타 여권</h2><p>${S.sid ? `${esc(S.sid)} · ${sidText(S.sid)} · ` : ''}도장 ${n}개 · 이용권 조건 ${F.need}개</p></div>${ticket}<div class="p-grid">${stamps}</div>${dex}<button type="button" class="linkbtn" id="sidChange">학번이 틀렸나요? 학번 다시 넣기</button>`;
+    $('#sidChange').onclick = () => { $('#gateSid').value = S.sid || ''; showGate(true); };
     if (ready()) {
       const tick = () => {
         const d = new Date();
         $('#tClock').textContent = `${d.getMonth() + 1}월 ${d.getDate()}일 ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`;
-        $('#tNick').textContent = S.nick ? `${S.nick} 님` : '';
+        $('#tNick').textContent = (S.sid ? `${S.sid} · ${sidText(S.sid)}` : '') + (S.nick ? ` · ${S.nick}` : '');
       };
       tick();
       clockT = setInterval(tick, 1000);
@@ -467,25 +489,42 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
   window.addEventListener('hashchange', () => studyBig(false));
 
   /* ───────── 감사 엽서 (마음을 그리는 AI 공방으로 연결) ───────── */
+  /* 감사 엽서: 학교 "마음으로 전하는 카드방"(마음카드방 앱)을 이 사이트 안의 창으로 연다.
+     그 앱은 우리 사이트에 알려 주지 않으므로 도장은 학생이 어떻게 전했는지 눌러 받는다. */
+  function thanksBig(on) {
+    const w = $('#thWrap');
+    if (!w) return;
+    w.classList.toggle('big', on);
+    document.body.classList.toggle('noscroll', on);
+    $('#thBig').textContent = on ? '작게 보기' : '크게 보기';
+  }
+  window.addEventListener('hashchange', () => thanksBig(false));
   function thanksRender() {
     const box = $('#thanksBox');
-    const done = S.stamps.thanks;
+    const how = ['선생님 우편함으로 보냈어요', '친구 우체통으로 보냈어요', '인쇄해서 직접 전할게요'];
+    const paint = () => {
+      const done = S.stamps.thanks;
+      $('#thHow').innerHTML = how.map((h) => `<button type="button" class="pk ${done && S.thanksHow === h ? 'on' : ''}" data-h="${h}">✔ ${h}</button>`).join('');
+      $('#thMsg').textContent = done ? '도장을 받았어요. 카드는 받는 사람에게 닿아야 완성이에요!' : '카드를 우체통에 넣은 뒤에 눌러 주세요.';
+      $('#thAha').innerHTML = done ? aha('thanks') : '';
+      $$('#thHow .pk').forEach((b) => b.addEventListener('click', () => { S.thanksHow = b.dataset.h; save(); stamp('thanks'); paint(); }));
+    };
+    if ($('#thFrame')) { paint(); return; }   // 창을 다시 만들면 카드방이 처음부터 열리므로 그대로 둔다
     box.innerHTML = `<ol class="rules-ol">
-        <li>아래 버튼으로 <b>마음을 그리는 AI 공방</b>을 열어요.</li>
-        <li>고마운 사람과의 장면을 떠올리고, 그림은 AI와 함께, 편지는 내 말로 써서 엽서를 완성해요.</li>
-        <li>완성한 엽서를 제출하고, 받는 사람에게 <b>꼭 전해요.</b></li>
-        <li>이 화면으로 돌아와 아래 확인을 누르면 도장이 찍혀요.</li>
+        <li>아래 창에서 <b>학번</b>을 넣고 카드방에 들어가요. 화면이 좁으면 <b>크게 보기</b>를 눌러요.</li>
+        <li>고마운 사람을 고르고, AI가 묻는 말에 답하며 그 순간을 떠올려요. 앞면 그림은 AI와 같이, 편지는 <b>내 말로 직접</b> 써요.</li>
+        <li><b>우체통에 넣으면</b> 선생님께는 선생님 우편함으로, 친구에게는 친구 우체통으로 바로 가요. 원하면 인쇄해서 줄 수도 있어요.</li>
+        <li>이 화면 아래에서 어떻게 전했는지 누르면 도장이 찍혀요.</li>
       </ol>
-      ${F.thanksUrl ? `<a class="btn gold wide" href="${esc(F.thanksUrl)}" target="_blank" rel="noopener">마음을 그리는 AI 공방 열기</a>` : '<p class="warn bad">공방 주소가 아직 설정되지 않았어요. 선생님께 알려 주세요.</p>'}
-      <p class="q-label">엽서를 완성했나요?</p>
-      <div class="pick" id="thHow">${['직접 전할게요', '이미지로 보낼게요', '손글씨로 옮겨 쓸게요'].map((h) => `<button type="button" class="pk ${done && S.thanksHow === h ? 'on' : ''}" data-h="${h}">✔ 완성! ${h}</button>`).join('')}</div>
-      <p class="hint" id="thMsg">${done ? '도장을 받았어요. 엽서는 전해야 완성이에요!' : '공방에서 엽서를 제출한 뒤에 눌러 주세요.'}</p>
-      ${done ? aha('thanks') : ''}`;
-    $$('#thHow .pk').forEach((b) => b.addEventListener('click', () => {
-      S.thanksHow = b.dataset.h; save();
-      stamp('thanks');
-      thanksRender();
-    }));
+      ${F.thanksUrl ? `<div class="frame-wrap" id="thWrap"><div class="frame-bar"><span>마음으로 전하는 카드방</span><button type="button" class="btn" id="thBig">크게 보기</button></div>
+        <iframe id="thFrame" src="${esc(F.thanksUrl)}" title="마음으로 전하는 카드방" allow="web-share; clipboard-write"></iframe></div>
+        <p class="hint"><a href="${esc(F.thanksUrl)}" target="_blank" rel="noopener">창이 안 보이면 새 탭에서 열기</a></p>` : '<p class="warn bad">카드방 주소가 아직 설정되지 않았어요. 선생님께 알려 주세요.</p>'}
+      <p class="q-label">카드를 어떻게 전했나요?</p>
+      <div class="pick col" id="thHow"></div>
+      <p class="hint" id="thMsg"></p>
+      <div id="thAha"></div>`;
+    if ($('#thBig')) $('#thBig').onclick = () => thanksBig(!$('#thWrap').classList.contains('big'));
+    paint();
   }
 
   /* ───────── 소원트리 ───────── */
@@ -576,7 +615,7 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
   /* ───────── 선생님 ───────── */
   function renderTeacher() {
     $('#todayWord').textContent = todayWord();
-    $('#cafeNote').textContent = `간식은 ${F.cafeLimit}개 준비 기준이에요. 참여 학생이 더 많을 수 있으니, 학급별 배분 수량이나 선착순 기준을 미리 정해 담임 선생님들께 안내해 주세요.`;
+    $('#cafeNote').textContent = `간식은 ${F.cafeLimit}개 준비 기준이에요. 참여 학생이 더 많을 수 있으니, 선착순 기준 등을 미리 정해 두세요.`;
   }
 
   /* ───────── 이동 ───────── */
@@ -593,6 +632,7 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
     if (view === 'thanks') thanksRender();
     if (view === 'tree') { renderOrnPickers(); drawTree(false); }
     if (view === 'teacher') renderTeacher();
+    showGate(view !== 'teacher' && !SID_RE.test(S.sid || ''));
     refreshChrome();
     window.scrollTo(0, 0);
   }

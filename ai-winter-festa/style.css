@@ -538,3 +538,19 @@ body.noscroll main { zoom: 1; }
   #v-home > .map { width: min(calc((100vh / var(--zm) - 110px) * 2 / 3), calc(50vw / var(--zm) - 40px)); justify-self: start; }
   .map-title h1 { font-size: min(15cqw, 84px); }
 }
+/* 감사 엽서: 카드방 창(기출 체험판 창과 같은 모양) */
+#thFrame { display: block; width: 100%; height: min(72vh, 680px); border: 0; background: #faf8f5; }
+@media (min-width: 900px) { #thFrame { height: min(calc(78vh / var(--zm)), 760px); } }
+.frame-wrap.big #thFrame { flex: 1; height: auto; }
+
+/* 입장 화면: 학번(2026-12-07) */
+.gate { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 20px; overflow-y: auto;
+  background: linear-gradient(rgba(191,227,255,.55), rgba(227,243,255,.85)), url(img/map.jpg) center / cover; }
+.gate[hidden] { display: none; }
+body.gated { overflow: hidden; }
+.gate-card { width: min(100%, 400px); background: #fff; border: 3px solid var(--line); border-radius: 22px; box-shadow: 0 6px 0 var(--line); padding: 22px 20px 16px; text-align: center; }
+.gate-card h2 { font: 400 32px/1.15 "Black Han Sans", sans-serif; margin: 12px 0 16px; }
+.gate-card label { text-align: left; }
+.gate-card input { font-size: 26px; font-weight: 900; letter-spacing: .3em; text-align: center; border: 2.5px solid var(--line); }
+.gate-err { margin: 8px 0 0; min-height: 1.2em; color: var(--play); font-weight: 700; font-size: 14px; }
+@media (min-width: 1200px) { .gate-card { zoom: var(--zm); } }

@@ -5,8 +5,8 @@ window.EXPERIENCES = [
     lit: { word: '설계', text: 'AI에게 "알아서 만들어 줘"보다 누가, 언제, 무엇을 쓰고 무엇을 남길지 정해서 말할 때 원하는 앱이 나와요.' } },
   { id: 'study', kind: 'stamp', name: 'SELF STUDY', color: '#e63946', pin: { x: 76, y: 44, label: '기출 자기주도 앱' }, title: '기출 자기주도 앱 체험판', sub: '기출 문제를 풀고, 틀린 문제는 AI 힌트로 스스로 다시 풀어 보는 공부 앱 미리 써 보기', time: '10분',
     lit: { word: '자기주도', text: 'AI에게 정답을 바로 묻는 것보다 힌트를 받아 스스로 푸는 쪽이 훨씬 오래 기억에 남아요.' } },
-  { id: 'thanks', kind: 'stamp', name: 'THANK YOU', color: '#0e8f66', pin: { x: 22, y: 63, label: '감사 엽서 공방' }, title: '마음을 그리는 감사 엽서', sub: '고마운 사람에게 줄 엽서를 AI 공방에서 만들어 전해요. 그림은 AI와 같이, 편지는 내가', time: '6분',
-    lit: { word: '진심', text: 'AI는 문장을 다듬을 뿐이에요. 카드를 특별하게 만드는 건 나만 아는 그 순간의 기억이에요.' } },
+  { id: 'thanks', kind: 'stamp', name: 'THANK YOU', color: '#0e8f66', pin: { x: 22, y: 63, label: '감사 엽서 공방' }, title: '마음을 그리는 감사 엽서', sub: '마음으로 전하는 카드방에서 고마운 사람에게 카드를 써서 우체통에 넣어요. 그림은 AI와 같이, 편지는 내가', time: '6분',
+    lit: { word: '진심', text: 'AI는 질문으로 기억을 꺼내 줄 뿐이에요. 카드를 특별하게 만드는 건 나만 아는 그 순간의 기억과 내 말이에요.' } },
   { id: 'tree', kind: 'stamp', name: 'TOGETHER', color: '#6c5ce7', pin: { x: 50, y: 51, label: '소원트리' }, title: '디지털 소원트리', sub: '내 새해 소원을 장식으로 달아 함께 트리 완성', time: '2분',
     lit: { word: '함께', text: '모두가 쓰는 공간에는 필터가 필요해요. 이 트리에도 바르지 않은 말을 거르는 필터가 있어요.' } }
 ];
