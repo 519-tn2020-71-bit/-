@@ -1,5 +1,5 @@
 /*
-VOICE: 들뜬 겨울밤 축제. 반짝이지만 학생 휴대폰에서 또렷하게.
+VOICE: 들뜬 겨울 축제. 포스터처럼 또렷하고 발랄하게(2026-12-07 교사가 시안 ① 축제 지도를 고름, 맨 아래 "축제 지도" 덩어리가 앞 내용을 덮어씀).
 IDEA: 눈 내리는 밤의 학교 앞 겨울 축제장. 웹사이트가 축제 입장 여권처럼 동작한다.
 PICTURE: 첫 화면에 눈 덮인 학교와 빛나는 트리, 오로라. 체험마다 직접 만지는 결과물(대화, 캐릭터, 카드, 트리)이 그림이 된다.
 COLOUR and TYPE: 깊은 밤 남색이 바탕, 가로등 금색이 강조. 구역마다 베리, 금색, 민트, 라일락. 제목은 Black Han Sans, 본문은 Noto Sans KR.
@@ -390,3 +390,116 @@ body.noscroll { overflow: hidden; }
 /* 크게 보기: 화면 전환 움직임(transform)과 머리줄 겹침 때문에 창이 화면을 다 덮지 못하는 것을 막는다(알림은 그 위에 보이게 20 아래) */
 body.noscroll main { z-index: 15; }
 body.noscroll .view.on { animation: none; transform: none; }
+
+/* ═════════ 축제 지도 판(2026-12-07, 시안 ①) ═════════
+   눈 덮인 학교를 비스듬히 내려다본 지도(img/map.jpg, Codex)가 첫 화면.
+   밝은 하늘색 바탕, 남색 굵은 선과 아래로 밀린 그림자(포스터 느낌), 제목 Black Han Sans.
+   앞의 어두운 밤 판 규칙을 여기서 덮어쓴다(옛 판 _작업원본/AI윈터페스타/style_before_map.css). */
+:root {
+  color-scheme: light;
+  --bg: #e3f3ff; --bg2: #14213d; --card: #fff; --card2: #eef5fb;
+  --line: #14213d; --ink: #14213d; --soft: #4b5a7a;
+  --gold: #ffc23d; --play: #e63946; --create: #c97a00; --me: #0e8f66; --together: #6c5ce7;
+  --sh: 0 4px 0 #14213d;
+}
+body { background: linear-gradient(#bfe3ff, #e3f3ff 40%, #f4faff) fixed, var(--bg); }
+.top { background: rgba(255,255,255,.92); border-bottom: 3px solid var(--line); }
+.logo { color: var(--ink); }
+.pass-chip { background: #fff; border: 2.5px solid var(--line); box-shadow: 0 3px 0 var(--line); }
+.pass-chip.done { background: var(--gold); color: var(--ink); border-color: var(--line); }
+
+/* 지도 */
+.map { position: relative; margin: 0 calc(-1 * max(4vw, 16px)); overflow: hidden; transition: transform .42s cubic-bezier(.5,0,.3,1); }
+.map.zoom { transform: scale(2.3); }
+.map img { display: block; width: 100%; height: auto; }
+.map-title { position: absolute; left: 0; right: 0; top: 4%; text-align: center; padding: 0 12px; }
+.pill { display: inline-block; margin: 0; background: #2fb36b; color: #fff; border: 2.5px solid var(--line); border-radius: 999px; padding: 3px 14px; font-weight: 900; font-size: 14px; box-shadow: 0 3px 0 var(--line); }
+.map-title h1 { font: 400 clamp(48px, 15vw, 76px)/1 "Black Han Sans", sans-serif; color: var(--ink); margin: 10px 0 0; letter-spacing: -.01em; }
+.map-en { margin: 6px 0 0; font: 400 clamp(24px, 8vw, 38px)/1 "Black Han Sans", sans-serif; color: var(--play); letter-spacing: .04em; }
+.pin {
+  position: absolute; transform: translate(-50%, -100%); display: flex; align-items: center; gap: 5px; white-space: nowrap;
+  background: #fff; color: var(--ink); text-decoration: none; border: 2.5px solid var(--line); border-radius: 12px;
+  padding: 5px 10px 5px 6px; font-weight: 900; font-size: clamp(12px, 3.5vw, 15px); box-shadow: 0 4px 0 var(--line);
+  animation: bob 2.6s ease-in-out infinite; animation-delay: var(--d, 0s);
+}
+.pin b { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--z, var(--play)); color: #fff; font-size: 13px; flex: none; }
+.pin.cafe b { background: #8a5a2b; }
+.pin.got { background: var(--gold); }
+.pin.got b { background: var(--ink); color: var(--gold); }
+.pin::after { content: ""; position: absolute; left: 50%; bottom: -10px; margin-left: -7px; border: 7px solid transparent; border-top-color: var(--line); border-bottom: 0; }
+.pin:active { transform: translate(-50%, -96%); box-shadow: 0 1px 0 var(--line); }
+@keyframes bob { 50% { translate: 0 -6px; } }
+.date-band { margin: 0 calc(-1 * max(4vw, 16px)); padding: 16px max(4vw, 16px) 18px; background: #fff; border-top: 3px solid var(--line); border-bottom: 3px solid var(--line); text-align: center; }
+.date-band .period { margin: 0; font: 400 clamp(19px, 5.6vw, 26px)/1.3 "Black Han Sans", sans-serif; color: var(--ink); text-wrap: balance; }
+.date-band .slogan { margin: 6px 0 0; font-size: 15px; color: var(--soft); }
+.map-help { margin: 8px 0 0; font-size: 13px; font-weight: 700; color: var(--play); }
+
+/* 여권 카드 */
+.pass-card { margin: 20px 0; background: var(--gold); border: 3px solid var(--line); box-shadow: var(--sh); }
+.pc-sub { color: var(--ink); }
+.st { border: 2.5px dashed var(--line); background: #fff8d6; color: var(--ink); }
+.st.on { background: var(--play); color: #fff; border: 2.5px solid var(--line); }
+
+/* 부스 목록 */
+.zones { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.zone { flex-direction: row; gap: 12px; align-items: flex-start; min-height: 0; padding: 14px 16px; border-radius: 16px; background: #fff; border: 2.5px solid var(--line); box-shadow: var(--sh); }
+.zone::after { display: none; }
+.zone.got { background: #fff6d8; }
+.z-no { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--z); color: #fff; font-weight: 900; border: 2.5px solid var(--line); }
+.zone.got .z-no { background: var(--gold); color: var(--ink); }
+.z-body { display: flex; flex-direction: column; }
+.z-name { font-size: 13px; font-family: "Noto Sans KR", sans-serif; font-weight: 900; letter-spacing: .05em; }
+.z-meta { padding-top: 6px; font-weight: 700; }
+
+/* 공통 상자: 굵은 남색 선 */
+.howto, .panel, .exp, .role, .rule-note { border: 2.5px solid var(--line); box-shadow: var(--sh); background: #fff; }
+.howto li::before { background: var(--gold); color: var(--ink); border: 2px solid var(--line); }
+.rule-note { background: #fff6d8; }
+input, textarea, .pk, .fix { background: #fff; border: 2px solid #9fb0c9; }
+.pk.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+.pk i { border-color: var(--line); }
+.btn { border: 2.5px solid var(--line); background: #fff; box-shadow: 0 3px 0 var(--line); }
+.btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--line); }
+.btn.gold { background: var(--gold); color: var(--ink); box-shadow: 0 4px 0 var(--line); }
+.btn.gold:active { box-shadow: 0 1px 0 var(--line); }
+.chip.ok { color: var(--ink); }
+.tag { background: #fff; border: 2px solid currentColor; }
+.exp-head h2, .zone-head h2 { color: var(--ink); }
+.back { color: var(--ink); font-weight: 700; }
+.iv > div { background: #fff; border: 2px solid var(--line); }
+.iv-n { color: var(--play); }
+.why { background: #fff6d8; }
+.spec { border: 2.5px solid var(--line); }
+.prompt-box, .aha { background: #eafaf3; border-color: #0e8f66; }
+.pbox, .rf-reveal, .bar, .log li { background: var(--card2); }
+.act { background: #fff6d8; border-color: var(--line); }
+.act-t, .rf-src, .cnt, .verdict em, .fix > em, .rf-score, .fin-big, .today-word, .rf-step span { color: var(--play); }
+.dex-card.on { background: #fff6d8; border-color: var(--line); }
+.dex-card.on b { color: var(--play); }
+.steps li.did { border-color: #f5c96b; }
+.steps li.now { border-color: var(--play); }
+.tree-pop { background: #fff; border: 2.5px solid var(--line); box-shadow: var(--sh); }
+.ticket { border: 3px solid var(--line); box-shadow: 0 6px 0 var(--line); }
+.ticket.off { background: #fff; border: 2.5px dashed var(--line); }
+.p-stamp.on .ring { color: #fff; border-color: var(--line); }
+.toast { color: var(--ink); border: 2.5px solid var(--line); box-shadow: 0 4px 0 var(--line); }
+.frame-wrap { border: 2.5px solid var(--line); box-shadow: var(--sh); }
+.frame-bar { color: #fff; }
+.frame-wrap.big { box-shadow: none; }
+.save-img { box-shadow: 0 6px 0 var(--line); border: 2.5px solid var(--line); }
+
+/* 넓은 화면: 지도 왼쪽, 나머지 오른쪽 */
+@media (min-width: 900px) {
+  #v-home.on { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 32px; align-items: start; padding-top: 20px; }
+  #v-home > * { grid-column: 2; }
+  #v-home > .map { grid-column: 1; grid-row: 1 / span 8; position: sticky; top: 76px; margin: 0; border: 3px solid var(--line); border-radius: 24px; box-shadow: 0 6px 0 var(--line); }
+  #v-home > .date-band { margin: 0; border: 3px solid var(--line); border-radius: 20px; box-shadow: var(--sh); }
+  .map-title h1 { font-size: 64px; }
+  .howto ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) { .map { transition: none; } }
+@media (max-width: 560px) {
+  .howto ol { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .howto li { display: grid; grid-template-columns: 34px minmax(0, 1fr); column-gap: 10px; padding-bottom: 10px; }
+  .howto li::before { grid-row: 1 / span 2; margin: 0; }
+}

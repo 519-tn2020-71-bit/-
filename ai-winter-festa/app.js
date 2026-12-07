@@ -72,17 +72,34 @@
   function renderHome() {
     $('#schoolName').textContent = F.school;
     $('#slogan').textContent = F.slogan;
-    $('#period').textContent = F.period;
+    $('#period').innerHTML = String(F.period).split(' · ').map(esc).join('<br>');
     $('#needText').textContent = `${F.need}개를 모으면 이용권을 받을 수 있어요.`;
-    $('#expGrid').innerHTML = EXPERIENCES.map((x) => {
+    /* 지도 위 이름표: 끝낸 부스는 노랗게 켜지고 도장 표시 */
+    $('#pins').innerHTML = EXPERIENCES.filter((x) => x.pin).map((x, i) => {
       const got = S.stamps[x.id];
-      return `<a class="zone" href="#${x.id}" style="--z:${x.color}">
-        <span class="z-name">${esc(x.name)}</span><span class="z-ko">${esc(x.title)}</span>
+      return `<a class="pin ${got ? 'got' : ''}" href="#${x.id}" style="left:${x.pin.x}%;top:${x.pin.y}%;--d:${i * 0.3}s;--z:${x.color}">
+        <b>${got ? '✓' : i + 1}</b>${esc(x.pin.label)}</a>`;
+    }).join('') + `<a class="pin cafe ${ready() ? 'got' : ''}" href="#passport" style="left:79%;top:65%;--d:1.2s"><b>☕</b>WINTER CAFE</a>`;
+    /* 지도 아래 부스 목록(지도가 작게 보일 때, 화면 읽기 프로그램용) */
+    $('#expGrid').innerHTML = EXPERIENCES.map((x, i) => {
+      const got = S.stamps[x.id];
+      return `<a class="zone ${got ? 'got' : ''}" href="#${x.id}" style="--z:${x.color}">
+        <span class="z-no">${got ? '✓' : i + 1}</span>
+        <span class="z-body"><span class="z-name">${esc(x.name)}</span><span class="z-ko">${esc(x.title)}</span>
         <span class="z-sub">${esc(x.sub)}</span>
-        <span class="z-meta">${esc(x.time)} · ${got ? '도장 완료 ✓' : '도장 1개'}</span>
-        <span class="z-go">시작하기 →</span></a>`;
+        <span class="z-meta">${esc(x.time)} · ${got ? '도장 완료' : '도장 1개'}</span></span></a>`;
     }).join('');
   }
+
+  document.addEventListener('click', (e) => {
+    const p = e.target.closest('#pins .pin');
+    if (!p || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    e.preventDefault();
+    const map = $('#map');
+    map.style.transformOrigin = `${p.style.left} ${p.style.top}`;
+    map.classList.add('zoom');
+    setTimeout(() => { location.hash = p.getAttribute('href'); map.classList.remove('zoom'); }, 420);
+  });
 
   /* ───────── 여권과 이용권 ───────── */
   let clockT;
