@@ -186,74 +186,175 @@
   const aha = (id) => `<div class="aha"><p class="aha-t">알고 보니</p><p>${esc(EXPERIENCES.find((x) => x.id === id).lit.text)}</p></div>`;
   const imgBlock = (img, alt, name) => img ? `<img class="save-img" src="${img}" alt="${esc(alt)}"><a class="btn wide" href="${img}" download="${esc(name)}.png">이미지 저장</a><p class="hint">저장이 안 되면 이미지를 길게 눌러 저장하세요.</p>` : '';
 
-  /* ───────── 우리 학교 바꾸는 웹앱 설계 ───────── */
-  const PEMPTY = { stage: 'problem', area: 'meal', problem: '', users: 'student', type: 'notice', name: '', f: ['', '', ''], first: '', built: [] };
-  S.app = { ...PEMPTY, ...(S.app || {}) };
-  const AP = () => S.app;
-  const lbl = (arr, id) => (arr.find((x) => x.id === id) || arr[0]).label;
-  function appPrompt(P) {
-    return `우리 고등학교의 문제를 해결하는 간단한 웹앱을 만들어 줘.
-- 앱 이름: ${P.name}
-- 해결할 문제: ${P.problem}
-- 주로 쓰는 사람: ${lbl(PITCH.users, P.users)}
-- 앱 종류: ${lbl(PITCH.types, P.type)}
-- 기능 1: ${P.f[0]}
-- 기능 2: ${P.f[1]}${P.f[2] ? `\n- 기능 3: ${P.f[2]}` : ''}
-- 첫 화면에 보이는 것: ${P.first}
-조건: 휴대전화 화면에 맞게, HTML·CSS·자바스크립트를 파일 하나에 모두 넣어서, 바로 미리보기로 볼 수 있게 만들어 줘. 실제 이름이나 개인정보는 넣지 말고 예시 데이터를 써 줘.`;
+  /* ───────── 우리 학교를 바꾸는 웹앱 (웹앱 설계 도우미를 학생용으로 줄인 판) ─────────
+     인터뷰(질문 하나씩) → 확인 → 설계 팀 → AI로 만들기 → 설계 카드 */
+  const D = window.DESIGN;
+  const AEMPTY = () => ({ stage: 'interview', qi: 0, a: {}, name: '', built: [], back: false });
+  S.app2 = { ...AEMPTY(), ...(S.app2 || {}) };
+  const AP = () => S.app2;
+  const slotOf = (id) => D.slots.find((s) => s.id === id);
+  const valOf = (id) => { const x = AP().a[id]; return x ? x.v : (slotOf(id).multi ? [] : ''); };
+  const txtOf = (id) => { const v = valOf(id); return Array.isArray(v) ? v.join(', ') : v; };
+  const isNone = (v) => /없음/.test(v);
+
+  /* 설계 팀: 요구사항 카드만 보고 담당마다 자기 몫을 낸다 */
+  function teamOut() {
+    const core = valOf('core'), data = valOf('data'), priv = valOf('privacy'), users = valOf('users');
+    const screens = [`첫 화면: ${core[0]} 단추가 바로 보여요`, ...core.slice(1).map((c) => `${c} 화면`)];
+    if (!isNone(data)) screens.push('내 기록 보기 화면');
+    const keep = isNone(data)
+      ? ['남길 기록이 없어서 저장하지 않아요. 새로 고침하면 처음부터 시작해요.']
+      : [`${josa(data, '을', '를')} 이 휴대폰 안(브라우저 저장소)에 남겨요. 새로 고침해도 그대로예요.`];
+    if (users !== '나 혼자') keep.push('여러 사람의 기록을 한곳에 모으려면 나중에 서버가 필요해요. 첫 판은 이 휴대폰 안에서만 돌아가요.');
+    const review = [];
+    if (priv === '들어가지 않아요(별명만)') review.push('개인정보 없이 별명만 써요.');
+    else if (priv === '반·번호 정도') review.push('반·번호만 쓰고, 시제품에는 예시 번호(1반 3번)만 넣어요.');
+    else if (priv === '이름까지 필요해요') review.push('이름이 정말 필요한지 한 번 더 생각해요. 시제품에는 가짜 이름(김하늘)만 넣어요.');
+    else review.push(`개인정보(${priv})는 꼭 필요한 만큼만, 시제품에는 가짜 정보만 넣어요.`);
+    if (core.length >= 3) review.push('기능이 3개예요. 첫 판에서는 1번 기능이 되는지부터 확인해요.');
+    review.push('휴대폰 폭에서 옆으로 밀리는 곳이 없고, 단추가 손가락으로 누르기 쉬운지 봐요.');
+    const autos = D.slots.filter((s) => AP().a[s.id] && AP().a[s.id].auto).length;
+    if (autos) review.push(`「잘 모르겠어요」로 정한 ${autos}칸은 기본값이에요. 만들어 본 뒤 바꿔도 돼요.`);
+    return { screens, keep, review, lead: ['화면·기록·점검 담당이 낸 것을 설계서 한 장으로 묶었어요.'] };
   }
+
+  function appPrompt(P) {
+    const T = teamOut();
+    const core = valOf('core');
+    return `너는 고등학생과 함께 웹앱을 만드는 개발 도우미야. 아래 설계서대로 HTML 파일 하나로 돌아가는 첫 판을 만들어 줘.
+
+[설계서]
+- 앱 이름: ${P.name}
+- 해결할 문제: ${valOf('goal')}
+- 쓰는 사람: ${txtOf('users')} / 쓰는 장면: ${txtOf('scene')}
+- 꼭 있어야 할 기능: ${core.map((c, i) => `${i + 1}) ${c}`).join(' ')}
+- 화면: ${T.screens.map((s, i) => `${i + 1}. ${s}`).join(' / ')}
+- 남길 기록: ${T.keep.join(' ')}
+- 개인정보: ${txtOf('privacy')}
+- 분위기: ${txtOf('look')}
+
+[만드는 방법]
+1. 이해한 내용을 세 줄로 요약한 뒤 바로 만들어. 질문 때문에 시작을 미루지 마.
+2. HTML·CSS·자바스크립트를 파일 하나에 담고, 서버 없이 돌아가게 해 줘.
+3. 휴대폰 화면에 맞게, 글자는 크고 단추는 누르기 쉽게.
+4. 예시 데이터를 미리 넣어 바로 눌러 볼 수 있게 해 줘. 진짜 이름·학번·연락처는 넣지 마.
+5. 미리보기(캔버스, 아티팩트)가 되면 바로 보여 줘.
+6. 다 만들면 "이렇게 고쳐 볼 수 있어요"를 세 가지만 제안해 줘. 내가 말하면 한 번에 하나씩 고쳐 줘.
+
+[다 만든 뒤 점검해서 알려 줘]
+${T.review.map((r) => `- ${r}`).join('\n')}`;
+  }
+
+  const specCard = (P) => `<div class="spec"><p class="spec-t">요구사항 카드 <small>${D.slots.filter((s) => P.a[s.id]).length}/${D.slots.length}칸</small></p><ul>${D.slots.map((s, i) => {
+    const x = P.a[s.id], now = P.stage === 'interview' && i === P.qi;
+    return `<li class="${x ? 'fill' : ''}${now ? ' now' : ''}"><span class="tk">${x ? '✓' : now ? '?' : ''}</span><div><b>${esc(s.label)}</b><p>${x ? esc(txtOf(s.id)) : now ? '지금 묻는 중' : '아직 비어 있어요'}${x && x.auto ? ' <em class="badge">기본값</em>' : ''}</p></div></li>`;
+  }).join('')}</ul></div>`;
+  const iv = (img, who, q) => `<div class="iv"><img src="${img}" alt="" width="56" height="56"><div><p class="iv-n">${who}</p><p class="iv-q">${q}</p></div></div>`;
+
   function pitchRender() {
     const P = AP(), box = $('#pitchBox');
-    const steps = ['problem', 'idea', 'feature', 'build', 'done'];
+    const steps = ['interview', 'confirm', 'team', 'build', 'done'];
     const si = steps.indexOf(P.stage);
-    const bar = `<ol class="steps five">${['불편 찾기', '앱 아이디어', '기능 정하기', 'AI로 만들기', '설계 카드'].map((t, i) => `<li class="${i < si ? 'did' : i === si ? 'now' : ''}">${t}</li>`).join('')}</ol>`;
+    const bar = `<ol class="steps five">${['인터뷰', '확인', '설계 팀', '만들기', '설계 카드'].map((t, i) => `<li class="${i < si ? 'did' : i === si ? 'now' : ''}">${t}</li>`).join('')}</ol>`;
     const nav = (back, nextLabel) => `<div class="row">${back ? '<button type="button" class="btn" id="apBack">이전</button>' : ''}<button type="button" class="btn gold" id="apNext">${nextLabel}</button></div>`;
     const go = (st) => { P.stage = st; save(); pitchRender(); window.scrollTo(0, 0); };
-    const guard = (v, n, msg) => { if (v.length < n) { toast(msg); return false; } if (bad(v)) { toast('바른 말로 써 주세요'); return false; } return true; };
 
-    if (P.stage === 'problem') {
-      box.innerHTML = `${bar}<fieldset><legend>어느 분야의 불편인가요?</legend><div class="pick" id="apAreas"></div></fieldset>
-        <label>무엇이 불편한가요? <small class="lbl-s">누가, 언제, 왜 불편한지 구체적으로</small><textarea id="apProblem" rows="3" maxlength="200" placeholder="${esc(PITCH.ex[P.area])}">${esc(P.problem)}</textarea></label>
-        ${nav(false, '다음: 앱 아이디어')}`;
-      chipRow($('#apAreas'), PITCH.areas, (a) => a.id === P.area, (id) => { P.problem = $('#apProblem').value; P.area = id; save(); pitchRender(); });
-      $('#apNext').onclick = () => { const v = $('#apProblem').value.trim(); if (guard(v, 15, '조금 더 구체적으로 써 주세요 (15자 이상)')) { P.problem = v; go('idea'); } };
+    if (P.stage === 'interview') {
+      const s = D.slots[P.qi], cur = P.a[s.id];
+      const last = P.qi === D.slots.length - 1;
+      const head = iv('img/av_edu.webp', `질문 ${P.qi + 1}/${D.slots.length} · ${s.label}`, esc(s.ask));
+      let body;
+      if (s.id === 'goal') {
+        body = `<div class="pick col" id="ivEx">${D.goalEx.map((t, i) => `<button type="button" class="pk" data-i="${i}">예) ${esc(t)}</button>`).join('')}</div>
+          <label>내 말로 쓰기 <small class="lbl-s">${esc(s.tip)} 예시를 눌러 고쳐 써도 돼요.</small><textarea id="ivOwn" rows="3" maxlength="200">${esc(cur ? cur.v : '')}</textarea></label>`;
+      } else {
+        const v = cur ? cur.v : (s.multi ? [] : '');
+        const on = (o) => (s.multi ? v.includes(o) : v === o);
+        const own = s.multi ? v.filter((x) => !s.options.includes(x)).join(', ') : (v && !s.options.includes(v) ? v : '');
+        body = `${s.multi ? `<p class="hint">${v.length}/${s.multi}개 골랐어요</p>` : ''}
+          <div class="pick col" id="ivOpts">${s.options.map((o) => `<button type="button" class="pk ${on(o) ? 'on' : ''}" data-o="${esc(o)}">${s.multi ? (on(o) ? '☑ ' : '☐ ') : ''}${esc(o)}</button>`).join('')}</div>
+          <button type="button" class="pk unsure ${cur && cur.auto ? 'on' : ''}" id="ivUnsure">잘 모르겠어요</button>
+          ${cur && cur.auto ? `<p class="why"><b>기본값</b> ${esc(txtOf(s.id))}<br>${esc(s.why)}</p>` : ''}
+          <label>직접 쓰기 <small class="lbl-s">${s.multi ? '보기에 없는 기능이 있으면 하나 써요' : '보기에 없으면 써요'}</small><input id="ivOwn" maxlength="40" value="${esc(own)}"></label>`;
+      }
+      box.innerHTML = `${bar}${head}${body}${nav(P.qi > 0, last ? '다음: 확인하기' : '다음 질문')}${specCard(P)}`;
+      const setA = (val, auto = false) => { P.a[s.id] = { v: val, auto }; save(); pitchRender(); };
+      if (s.id === 'goal') {
+        $('#ivEx').onclick = (e) => { const b = e.target.closest('.pk'); if (b) { const t = $('#ivOwn'); t.value = D.goalEx[b.dataset.i]; t.focus(); } };
+      } else {
+        $('#ivOpts').onclick = (e) => {
+          const b = e.target.closest('.pk'); if (!b) return;
+          const o = b.dataset.o;
+          if (!s.multi) return setA(o);
+          const list = (cur && !cur.auto ? cur.v : []).filter((x) => x !== o);
+          if (list.length === (cur && !cur.auto ? cur.v : []).length) {
+            if (list.length >= s.multi) { toast(`${s.multi}개까지 고를 수 있어요`); return; }
+            list.push(o);
+          }
+          if (list.length) setA(list); else { delete P.a[s.id]; save(); pitchRender(); }
+        };
+        $('#ivUnsure').onclick = () => setA(s.multi ? [...s.def] : s.def, true);
+      }
+      if (P.qi > 0) $('#apBack').onclick = () => { P.qi--; save(); pitchRender(); };
+      $('#apNext').onclick = () => {
+        const own = $('#ivOwn').value.trim();
+        if (bad(own)) { toast('바른 말로 써 주세요'); return; }
+        if (s.id === 'goal') {
+          if (own.length < 10) { toast('조금 더 구체적으로 써 주세요 (10자 이상)'); return; }
+          P.a.goal = { v: own, auto: false };
+        } else if (own) {
+          if (s.multi) {
+            const base = (cur && !cur.auto ? cur.v : []).filter((x) => s.options.includes(x));
+            if (base.length >= s.multi) { toast(`${s.multi}개까지예요. 보기 하나를 빼고 써 주세요`); return; }
+            P.a[s.id] = { v: [...base, own], auto: false };
+          } else P.a[s.id] = { v: own, auto: false };
+        } else if (s.multi && cur && !cur.auto) {
+          P.a[s.id] = { v: cur.v.filter((x) => s.options.includes(x)), auto: false };
+          if (!P.a[s.id].v.length) delete P.a[s.id];
+        }
+        if (!P.a[s.id]) { toast('보기를 고르거나, 잘 모르겠어요를 누르거나, 직접 써 주세요'); return; }
+        save();
+        if (P.back || last) { P.back = false; go('confirm'); } else { P.qi++; save(); pitchRender(); window.scrollTo(0, 0); }
+      };
       return;
     }
-    if (P.stage === 'idea') {
-      const q = `우리 고등학교의 문제야: "${P.problem}" 이 문제를 해결하는 아주 간단한 웹앱 아이디어 3가지를 추천해 줘. 각각 앱 이름, 누가 쓰는지, 핵심 기능 2개만 짧게.`;
-      box.innerHTML = `${bar}<p class="q-label">막막하면 AI에게 아이디어를 받아 보세요 (선택)</p>${sendBox(q)}
-        <fieldset><legend>누가 쓰는 앱인가요?</legend><div class="pick" id="apUsers"></div></fieldset>
-        <fieldset><legend>어떤 종류의 앱인가요?</legend><div class="pick" id="apTypes"></div></fieldset>
-        <label>앱 이름 <input id="apName" maxlength="16" placeholder="예) 급식 줄 신호등" value="${esc(P.name)}"></label>
-        ${nav(true, '다음: 기능 정하기')}`;
-      chipRow($('#apUsers'), PITCH.users, (u) => u.id === P.users, (id) => { P.users = id; save(); $$('#apUsers .pk').forEach((b) => b.classList.toggle('on', b.dataset.id === id)); });
-      chipRow($('#apTypes'), PITCH.types, (t) => t.id === P.type, (id) => { P.type = id; save(); $$('#apTypes .pk').forEach((b) => b.classList.toggle('on', b.dataset.id === id)); });
-      $('#apBack').onclick = () => { P.name = $('#apName').value; go('problem'); };
-      $('#apNext').onclick = () => { const v = $('#apName').value.trim(); if (guard(v, 2, '앱 이름을 지어 주세요')) { P.name = v; go('feature'); } };
+    if (P.stage === 'confirm') {
+      box.innerHTML = `${bar}${iv('img/av_edu.webp', '확인', '내가 정한 것을 정리했어요. 고칠 곳은 눌러서 바꿔요.')}
+        <ul class="fixes">${D.slots.map((s, i) => `<li><button type="button" class="fix" data-i="${i}"><b>${esc(s.label)}</b><span>${esc(txtOf(s.id))}${P.a[s.id].auto ? ' <em class="badge">기본값</em>' : ''}</span><em>고치기</em></button></li>`).join('')}</ul>
+        <label>앱 이름 짓기 <input id="apName" maxlength="16" placeholder="예) 급식 줄 신호등" value="${esc(P.name)}"></label>
+        ${nav(true, '다음: 설계 팀 회의')}`;
+      $('.fixes').onclick = (e) => { const b = e.target.closest('.fix'); if (b) { P.name = $('#apName').value; P.qi = Number(b.dataset.i); P.back = true; go('interview'); } };
+      $('#apBack').onclick = () => { P.name = $('#apName').value; P.qi = D.slots.length - 1; go('interview'); };
+      $('#apNext').onclick = () => {
+        const v = $('#apName').value.trim();
+        if (v.length < 2) { toast('앱 이름을 지어 주세요'); return; }
+        if (bad(v)) { toast('바른 말로 써 주세요'); return; }
+        P.name = v; go('team');
+      };
       return;
     }
-    if (P.stage === 'feature') {
-      const ex = PITCH.typeEx[P.type];
-      box.innerHTML = `${bar}<p class="q-label">기능은 딱 2~3개만! <small class="lbl-s">작게 만들어야 진짜로 돌아가요</small></p>
-        ${[0, 1, 2].map((i) => `<label>기능 ${i + 1}${i === 2 ? ' (선택)' : ''} <input class="apF" maxlength="40" placeholder="예) ${esc(ex[i])}" value="${esc(P.f[i])}"></label>`).join('')}
-        <label>첫 화면에 무엇이 보이나요? <input id="apFirst" maxlength="50" placeholder="예) ${esc(ex[3])}" value="${esc(P.first)}"></label>
+    if (P.stage === 'team') {
+      const T = teamOut();
+      const rows = [['screens', T.screens], ['data', T.keep], ['review', T.review], ['lead', T.lead]];
+      box.innerHTML = `${bar}<p class="q-label">설계 팀이 요구사항 카드를 나눠 맡았어요</p>
+        <div class="team">${rows.map(([id, out], i) => { const r = D.team[id]; return `<div class="role" style="--d:${i * 0.45}s"><img src="${r.img}" alt="" width="52" height="52"><div><p class="role-n"><b>${r.name}</b> <small>${r.job}</small></p><ul>${out.map((o) => `<li>${esc(o)}</li>`).join('')}</ul></div></div>`; }).join('')}</div>
+        <p class="hint">설계 팀은 대화 전체가 아니라 요구사항 카드만 보고 일해요. 이 체험에서는 정해진 규칙으로 정리하고, 선생님들이 쓰는 웹앱 설계 도우미에서는 담당마다 AI가 맡아요.</p>
         ${nav(true, '다음: AI로 만들기')}`;
-      const read = () => { P.f = $$('.apF').map((x) => x.value.trim()); P.first = $('#apFirst').value.trim(); };
-      $('#apBack').onclick = () => { read(); go('idea'); };
-      $('#apNext').onclick = () => { read(); if (guard(P.f[0], 4, '기능 1을 써 주세요') && guard(P.f[1], 4, '기능 2를 써 주세요') && guard(P.first, 4, '첫 화면을 써 주세요') && !bad(P.f[2])) go('build'); };
+      $('#apBack').onclick = () => go('confirm');
+      $('#apNext').onclick = () => go('build');
       return;
     }
     if (P.stage === 'build') {
       const checks = ['AI가 앱 화면을 만들어 줬다', '기능 1이 눌러 보면 작동한다', '하나를 더 고쳐 봤다'];
-      box.innerHTML = `${bar}<p class="q-label">1. 이 설계서를 내 AI에게 보내요</p>${sendBox(appPrompt(P), 'AI에게 보낼 설계서')}
-        <p class="hint">코드를 화면으로 보여 주는 AI(예: 미리보기, 캔버스 기능이 있는 앱)에서 하면 바로 써 볼 수 있어요. 안 되면 설계 카드만 만들어도 괜찮아요.</p>
+      box.innerHTML = `${bar}<p class="q-label">1. 이 지시문을 내 AI에게 보내요</p>${sendBox(appPrompt(P), '바로 쓰는 지시문 (설계서 포함)')}
+        <p class="hint">코드를 화면으로 보여 주는 AI(미리보기, 캔버스 기능이 있는 앱)에서 하면 바로 써 볼 수 있어요. 안 되면 설계 카드만 만들어도 괜찮아요.</p>
         <p class="q-label">2. 마음에 안 드는 점은 딱 하나씩 고쳐요</p>
         ${sendBox('[고치고 싶은 점 하나]만 고쳐 줘. 다른 부분은 그대로 둬.', '고칠 때 쓰는 말', '복사하기', '복사 완료! [ ] 부분을 바꿔서 보내세요')}
         <p class="q-label">3. 해 본 것에 체크해요</p>
         <div class="pick col" id="apChk">${checks.map((c, i) => `<button type="button" class="pk ${P.built.includes(i) ? 'on' : ''}" data-i="${i}">${P.built.includes(i) ? '☑' : '☐'} ${c}</button>`).join('')}</div>
         ${nav(true, '설계 카드 만들기')}`;
       $('#apChk').onclick = (e) => { const b = e.target.closest('.pk'); if (!b) return; const i = Number(b.dataset.i); P.built = P.built.includes(i) ? P.built.filter((x) => x !== i) : [...P.built, i]; save(); pitchRender(); };
-      $('#apBack').onclick = () => go('feature');
+      $('#apBack').onclick = () => go('team');
       $('#apNext').onclick = () => { go('done'); confetti(90); };
       return;
     }
@@ -262,20 +363,20 @@
       ${F.appDesignUrl ? `<a class="btn wide" href="${esc(F.appDesignUrl)}" target="_blank" rel="noopener">더 제대로 만들어 보고 싶다면: 웹앱 설계 도우미</a>` : ''}
       ${aha('pitch')}
       <div class="row"><button type="button" class="btn" id="apEdit">고쳐 쓰기</button><button type="button" class="btn" id="apNew">새 앱 설계하기</button></div>`;
-    $('#apEdit').onclick = () => go('build');
-    $('#apNew').onclick = () => { S.app = { ...PEMPTY, f: ['', '', ''], built: [] }; save(); pitchRender(); };
+    $('#apEdit').onclick = () => go('confirm');
+    $('#apNew').onclick = () => { S.app2 = AEMPTY(); save(); pitchRender(); window.scrollTo(0, 0); };
     appCard(P).then((img) => { const el = $('#apCard'); if (el) el.innerHTML = imgBlock(img, `웹앱 설계 카드: ${P.name}`, `웹앱설계-${P.name}`); });
     stamp('pitch');
   }
   async function appCard(P) {
     try {
-      const rows = [['해결할 문제', P.problem], ['쓰는 사람 · 종류', `${lbl(PITCH.users, P.users)} · ${lbl(PITCH.types, P.type)}`], ['기능', P.f.filter(Boolean).map((x, i) => `${i + 1}) ${x}`).join('  ')], ['첫 화면', P.first]];
+      const T = teamOut();
+      const rows = [['해결할 문제', valOf('goal')], ['쓰는 사람 · 장면', `${txtOf('users')} · ${txtOf('scene')}`], ['꼭 있어야 할 기능', valOf('core').map((x, i) => `${i + 1}) ${x}`).join('  ')], ['화면', T.screens.map((x, i) => `${i + 1}. ${x}`).join('  ')]];
       await fontsFor(P.name + rows.flat().join('') + '우리 학교를 바꾸는 웹앱 설계 카드 직접 만들어 봤어요 APP' + F.title + F.school);
       const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H;
       const g = c.getContext('2d');
       g.fillStyle = '#0b1426'; g.fillRect(0, 0, W, H);
       g.fillStyle = '#fffaf0'; g.beginPath(); g.roundRect(60, 60, W - 120, H - 120, 30); g.fill();
-      // 폰 모양 아이콘
       g.fillStyle = '#1b2440'; g.beginPath(); g.roundRect(W - 250, 130, 110, 190, 20); g.fill();
       g.fillStyle = '#ffc857'; g.beginPath(); g.roundRect(W - 238, 152, 86, 140, 8); g.fill();
       g.fillStyle = '#1b2440'; g.font = '400 30px "Black Han Sans"'; g.textAlign = 'center'; g.fillText('APP', W - 195, 232); g.textAlign = 'left';
@@ -285,12 +386,12 @@
       if (P.built.length) { g.fillStyle = '#1f8a7a'; g.font = '900 28px "Noto Sans KR"'; g.fillText('직접 만들어 봤어요!', 120, y); }
       y = Math.max(y + 70, 400);
       for (const [k, v] of rows) {
-        g.fillStyle = '#b8892a'; g.font = '900 26px "Noto Sans KR"'; g.fillText(k, 120, y); y += 44;
-        g.fillStyle = '#2a2f3d'; g.font = '500 32px "Noto Sans KR"';
-        const ls = wrapLines(g, v, W - 240), shown = ls.slice(0, 4);
-        if (ls.length > 4) shown[3] = shown[3].slice(0, -1) + '…';
-        for (const l of shown) { g.fillText(l, 120, y); y += 46; }
-        y += 30;
+        g.fillStyle = '#b8892a'; g.font = '900 26px "Noto Sans KR"'; g.fillText(k, 120, y); y += 42;
+        g.fillStyle = '#2a2f3d'; g.font = '500 30px "Noto Sans KR"';
+        const ls = wrapLines(g, v, W - 240), shown = ls.slice(0, 3);
+        if (ls.length > 3) shown[2] = shown[2].slice(0, -1) + '…';
+        for (const l of shown) { g.fillText(l, 120, y); y += 42; }
+        y += 26;
       }
       g.fillStyle = '#8a8f9c'; g.font = '700 24px "Noto Sans KR"'; g.fillText(`${F.school} · ${F.title}`, 120, H - 110);
       return c.toDataURL('image/png');

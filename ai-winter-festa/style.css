@@ -345,3 +345,36 @@ textarea:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 .pick.col { flex-direction: column; align-items: stretch; }
 .pick.col .pk { justify-content: flex-start; border-radius: 14px; text-align: left; }
 .pbox-t { white-space: pre-line; }
+
+/* 웹앱 설계: 인터뷰 · 요구사항 카드 · 설계 팀 (웹앱 설계 도우미를 줄인 판) */
+.iv { display: flex; gap: 12px; align-items: flex-start; margin: 0 0 14px; }
+.iv img { flex: none; width: 56px; height: 56px; border-radius: 50%; background: #fffaf0; object-fit: cover; }
+.iv > div { padding: 12px 14px; border-radius: 4px 16px 16px 16px; background: var(--card2); border: 1px solid var(--line); }
+.iv-n { margin: 0 0 2px; font-size: 12px; font-weight: 900; color: var(--gold); }
+.iv-q { margin: 0; font-weight: 700; font-size: 17px; line-height: 1.5; }
+.pk.unsure { margin: 10px 0 0; border-style: dashed; }
+.why { margin: 8px 0 0; padding: 10px 12px; border-radius: 12px; background: rgba(255,200,87,.1); font-size: 14px; }
+#ivOpts + .pk.unsure + .why + label, #ivOpts + .pk.unsure + label { margin-top: 14px; }
+.spec { margin-top: 22px; padding: 14px 16px; border-radius: 16px; background: #fffaf0; color: #2a2f3d; }
+.spec-t { margin: 0 0 8px; font-weight: 900; color: #8a6414; }
+.spec-t small { font-weight: 700; color: #8a8f9c; margin-left: 4px; }
+.spec ul, .fixes { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.spec li { display: flex; gap: 10px; align-items: flex-start; padding: 6px 0; border-top: 1px dashed #e2dccb; }
+.spec li:first-child { border-top: 0; }
+.spec .tk { flex: none; display: grid; place-items: center; width: 22px; height: 22px; margin-top: 2px; border-radius: 50%; border: 2px solid #d6cfbd; font-size: 12px; font-weight: 900; color: #fff; }
+.spec li.fill .tk { background: #1f8a7a; border-color: #1f8a7a; }
+.spec li.now .tk { background: #ffc857; border-color: #ffc857; color: #2a1a00; }
+.spec b { display: block; font-size: 13px; color: #6b6f7b; }
+.spec li p { margin: 0; font-size: 14px; }
+.spec li:not(.fill) p { color: #a4a8b3; }
+.badge { display: inline-block; margin-left: 4px; padding: 1px 7px; border-radius: 999px; font-style: normal; font-size: 11px; font-weight: 900; background: #ffe7a8; color: #6b4a00; vertical-align: 1px; }
+.fixes { margin-bottom: 16px; }
+.fix { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "b e" "s e"; column-gap: 10px; width: 100%; text-align: left; padding: 10px 14px; border-radius: 14px; border: 1px solid var(--line); background: rgba(0,0,0,.2); color: var(--ink); font: 15px "Noto Sans KR", sans-serif; cursor: pointer; }
+.fix b { grid-area: b; font-size: 12px; color: var(--soft); }
+.fix span { grid-area: s; }
+.fix > em { grid-area: e; align-self: center; font-style: normal; font-size: 13px; font-weight: 700; color: var(--gold); }
+.team { display: grid; gap: 10px; }
+.role { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); animation: rise .4s both; animation-delay: var(--d); }
+.role img { flex: none; width: 52px; height: 52px; border-radius: 50%; background: #fffaf0; object-fit: cover; }
+.role-n { margin: 0 0 4px; } .role-n small { color: var(--soft); font-size: 13px; margin-left: 4px; }
+.role ul { margin: 0; padding-left: 18px; font-size: 14px; } .role li { margin: 2px 0; }
