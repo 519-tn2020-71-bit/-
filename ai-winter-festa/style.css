@@ -340,3 +340,8 @@ textarea:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 #ptCard, #thCard { margin-bottom: 6px; }
 .rules-ol { margin: 0 0 16px; padding-left: 20px; font-size: 15px; }
 .rules-ol li { margin-bottom: 6px; }
+.steps.five { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.steps.five li { font-size: 11px; }
+.pick.col { flex-direction: column; align-items: stretch; }
+.pick.col .pk { justify-content: flex-start; border-radius: 14px; text-align: left; }
+.pbox-t { white-space: pre-line; }
