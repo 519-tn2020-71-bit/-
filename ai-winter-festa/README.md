@@ -49,7 +49,7 @@
 | `dailyWords` / `wordPool` | 날짜별 오늘의 암호 |
 | `thanksUrl` | 감사 엽서 체험에서 여는 "마음을 그리는 AI 공방" 주소. 학생이 열 수 있게 공방을 링크 공유해 두어야 함 |
 | `appDesignUrl` | 웹앱 체험 마지막에 연결할 웹앱 설계 도우미 주소(선택) |
-| `studyUrl` | 기출 자기주도 앱 체험판 주소 |
+| `studyUrl` | 기출 자기주도 앱 체험판 주소(https://gichul-demo.jihan10.workers.dev/, 로그인 없이 '체험 시작', 2027 6월·9월 모평, AI 힌트 1인 하루 10번·전체 800번) |
 
 ## 4. 올리기
 

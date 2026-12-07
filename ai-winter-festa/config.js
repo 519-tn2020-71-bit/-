@@ -20,5 +20,5 @@ window.FESTA = {
   appDesignUrl: '',
 
   /* '기출 자기주도 앱 체험판' 주소 */
-  studyUrl: ''
+  studyUrl: 'https://gichul-demo.jihan10.workers.dev/'
 };

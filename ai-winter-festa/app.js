@@ -409,7 +409,7 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
       </ol>
       ${F.studyUrl ? `<a class="btn gold wide" href="${esc(F.studyUrl)}" target="_blank" rel="noopener">기출 자기주도 앱 체험판 열기</a>` : '<p class="warn bad">체험판 주소가 아직 설정되지 않았어요. 선생님께 알려 주세요.</p>'}
       <p class="q-label">오늘 해 본 것</p>
-      <div class="pick col" id="stChk">${['기출 문제를 한 세트 풀어 봤다', '틀린 문제를 힌트로 다시 풀어 봤다', '나에게 맞는 다음 공부 계획을 확인했다'].map((c) => `<button type="button" class="pk ${done ? 'on' : ''}" data-c="${c}">${done ? '☑' : '☐'} ${c}</button>`).join('')}</div>
+      <div class="pick col" id="stChk">${['기출 문제를 한 세트 풀어 봤다', '틀린 문제를 힌트로 다시 풀어 봤다', '모아 보기에서 내가 약한 유형을 확인했다'].map((c) => `<button type="button" class="pk ${done ? 'on' : ''}" data-c="${c}">${done ? '☑' : '☐'} ${c}</button>`).join('')}</div>
       <p class="hint">하나라도 해 봤다면 눌러 주세요.</p>
       ${done ? aha('study') : ''}`;
     $('#stChk').onclick = (e) => { if (e.target.closest('.pk')) { stamp('study'); studyRender(); } };
