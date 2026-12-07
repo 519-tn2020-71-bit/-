@@ -1,0 +1,7 @@
+# 축제 사이트를 Cloudflare에 정적 파일로 올린다(서버 코드 없음). 이 폴더에서: npx wrangler deploy
+# 학교망에서는 먼저 cmd에서 set NODE_OPTIONS=--use-system-ca
+name = "ai-winter-festa"
+compatibility_date = "2025-10-01"
+
+[assets]
+directory = "."
