@@ -25,7 +25,11 @@ const SUGGEST_SYSTEM = `너는 고등학생이 학교의 불편을 해결하는 
 - 여러 사람의 기록을 실시간으로 모으기, 앱을 닫아도 오는 푸시 알림처럼 서버가 있어야 하는 것은 추천하지 않는다. 알림을 추천하면 '앱을 열어 두었을 때' 또는 '휴대폰 달력에 넣어 달력 앱이 알려 주게'처럼 되는 방법으로 쓴다.
 - 개인정보를 더 모으는 기능은 추천하지 않는다.
 - 고등학생에게 말하듯 쉬운 말로. 영어 낱말을 쓰지 않는다.
-출력은 JSON 하나만: {"items":[{"t":"기능 이름(15자 안쪽)","why":"왜 좋은지, 누가 언제 편해지는지(40자 안쪽)","how":"화면에 어떻게 보이고 어떻게 쓰는지(60자 안쪽)"}]}`;
+또, 학생이 AI에게 보낼 지시문을 더 구체적으로 쓰도록 '추가 질문' 3개를 만든다.
+- 설계서에 아직 정하지 않은 것 중, 정하면 만들어지는 앱이 확 달라지는 것을 묻는다(예: 몇 분마다 바뀌는지, 누가 값을 넣는지, 무엇을 기준으로 줄 세우는지, 다 끝나면 어떻게 표시하는지).
+- 질문마다 고를 수 있는 짧은 답 3개(각 15자 안쪽)를 준다. 학생이 바로 고를 수 있게 서로 뚜렷이 다르게.
+- 설계서에 이미 답이 있는 것, 개인정보를 더 모으는 것은 묻지 않는다.
+출력은 JSON 하나만: {"items":[{"t":"기능 이름(15자 안쪽)","why":"왜 좋은지, 누가 언제 편해지는지(40자 안쪽)","how":"화면에 어떻게 보이고 어떻게 쓰는지(60자 안쪽)"}],"qs":[{"q":"추가 질문(35자 안쪽)","why":"이걸 정하면 무엇이 달라지는지(35자 안쪽)","opts":["답1","답2","답3"]}]}`;
 
 async function suggest(req, env) {
   if (req.method !== 'POST') return J({ error: 'POST만 돼요.' }, 405);
@@ -55,7 +59,7 @@ async function suggest(req, env) {
     const r = await fetch('https://openrouter.ai/api/v1/chat/completions', {
       method: 'POST',
       headers: { authorization: `Bearer ${String(env.OPENROUTER_KEY).trim()}`, 'content-type': 'application/json', 'x-title': 'AI Winter Festa' },
-      body: JSON.stringify({ model: env.TEXT_MODEL || SUGGEST_MODEL, temperature: 0.6, max_tokens: 900, messages: [{ role: 'system', content: SUGGEST_SYSTEM }, { role: 'user', content: user }] }),
+      body: JSON.stringify({ model: env.TEXT_MODEL || SUGGEST_MODEL, temperature: 0.6, max_tokens: 1400, messages: [{ role: 'system', content: SUGGEST_SYSTEM }, { role: 'user', content: user }] }),
     });
     if (!r.ok) throw new Error('openrouter ' + r.status);
     const t = (await r.json()).choices?.[0]?.message?.content || '';
@@ -63,7 +67,8 @@ async function suggest(req, env) {
     const clean = (s, n) => String(s || '').replace(/[<>]/g, '').trim().slice(0, n);
     const items = (Array.isArray(j.items) ? j.items : []).map((x) => ({ t: clean(x.t, 24), why: clean(x.why, 80), how: clean(x.how, 120) })).filter((x) => x.t && x.how).slice(0, 4);
     if (!items.length) throw new Error('empty');
-    return J({ items, ai: true });
+    const qs = (Array.isArray(j.qs) ? j.qs : []).map((x) => ({ q: clean(x.q, 60), why: clean(x.why, 60), opts: (Array.isArray(x.opts) ? x.opts : []).map((o) => clean(o, 24)).filter(Boolean).slice(0, 3) })).filter((x) => x.q && x.opts.length >= 2).slice(0, 3);
+    return J({ items, qs, ai: true });
   } catch (e) {
     console.error('suggest', String(e));
     return J({ items: null, ai: false });
@@ -76,14 +81,19 @@ async function suggest(req, env) {
 const SID_RE = /^[1-3][1-9](0[1-9]|[1-4][0-9])$/;
 const CHOICE = ['pitch', 'study', 'paper', 'webtoon', 'detect', 'comment', 'frame'];
 const STAMP_OK = ['thanks', ...CHOICE];
-const NEED = 3;
+const NEED = 2;   // 2026-12-08 교사 결정: 선택 체험 3개 → 2개(config.js need와 같게)
 async function prep(db) {
   for (const q of [
     'CREATE TABLE IF NOT EXISTS festa_done (sid TEXT PRIMARY KEY, first_at INTEGER, last_at INTEGER, n INTEGER, ids TEXT)',
     'CREATE TABLE IF NOT EXISTS festa_stamps (sid TEXT, id TEXT, at INTEGER, PRIMARY KEY (sid, id))',
-    'CREATE TABLE IF NOT EXISTS survey (sid TEXT PRIMARY KEY, data TEXT, rounds INTEGER, added INTEGER, draws INTEGER, at INTEGER)'
+    'CREATE TABLE IF NOT EXISTS survey (sid TEXT PRIMARY KEY, data TEXT, rounds INTEGER, added INTEGER, draws INTEGER, at INTEGER)',
+    'CREATE TABLE IF NOT EXISTS festa_log (sid TEXT, ev TEXT, at INTEGER)'
   ]) await db.prepare(q).run();
+  /* 2026-12-08 관리 화면: 교환권을 받았는지(exchanged_at) */
+  try { await db.prepare('ALTER TABLE festa_done ADD COLUMN exchanged_at INTEGER').run(); } catch (e) { /* 이미 있음 */ }
 }
+/* 활동 기록: 누가 언제 무엇을(입장·도장·설문·쿠폰 완성·교환). 글 내용은 남기지 않는다 */
+const logEv = (db, sid, ev) => db.prepare('INSERT INTO festa_log (sid, ev, at) VALUES (?,?,?)').bind(sid, ev, Date.now()).run().catch(() => {});
 async function stateOf(db, sid) {
   const { results } = await db.prepare('SELECT id, at FROM festa_stamps WHERE sid=?').bind(sid).all();
   const stamps = {}; for (const r of results) stamps[r.id] = r.at;
@@ -96,10 +106,12 @@ async function checkDone(db, sid) {
   const ok = !!st.stamps.thanks && st.surveyed && ch.length >= NEED;
   if (ok) {
     const now = Date.now(), ids = ['thanks', 'survey', ...ch];
+    if (!(await db.prepare('SELECT sid FROM festa_done WHERE sid=?').bind(sid).first())) await logEv(db, sid, 'done');
     await db.prepare('INSERT INTO festa_done (sid, first_at, last_at, n, ids) VALUES (?,?,?,?,?) ON CONFLICT(sid) DO UPDATE SET last_at=excluded.last_at, n=excluded.n, ids=excluded.ids')
       .bind(sid, now, now, ch.length, ids.join(',')).run();
   }
-  return { ...st, done: ok };
+  const ex = ok ? await db.prepare('SELECT exchanged_at FROM festa_done WHERE sid=?').bind(sid).first() : null;
+  return { ...st, done: ok, exchanged: !!(ex && ex.exchanged_at) };
 }
 async function hasCard(db, sid) {
   try { return !!(await db.prepare('SELECT c.id FROM cards c LEFT JOIN people pp ON pp.sid=c.sid WHERE c.sid=? AND pp.canceled_at IS NULL LIMIT 1').bind(sid).first()); } catch (e) { return false; }
@@ -113,12 +125,29 @@ async function festaApi(req, env, path) {
   if (path === '/api/done' && req.method === 'GET') {
     const pw = String(env.ADMIN_PASSWORD || '').trim();
     if (!pw || req.headers.get('x-admin') !== pw) return J({ error: '비밀번호' }, 401);
-    const { results } = await db.prepare('SELECT sid, first_at, n, ids FROM festa_done ORDER BY first_at').all();
-    return J({ rows: results });
+    const { results } = await db.prepare('SELECT sid, first_at, n, ids, exchanged_at FROM festa_done ORDER BY first_at').all();
+    const log = (await db.prepare('SELECT sid, ev, at FROM festa_log ORDER BY at DESC LIMIT 1500').all()).results;
+    const booths = (await db.prepare('SELECT id, COUNT(*) n FROM festa_stamps GROUP BY id').all()).results;
+    const people = await db.prepare('SELECT COUNT(DISTINCT sid) n FROM festa_log').first();
+    const surveys = await db.prepare('SELECT COUNT(*) n FROM survey').first();
+    return J({ rows: results, log, booths, people: people ? people.n : 0, surveys: surveys ? surveys.n : 0 });
+  }
+  /* 교환 체크: 받은 학생은 대기 명단에서 빠진다(되돌리기 가능) */
+  if (path === '/api/exchange') {
+    const pw = String(env.ADMIN_PASSWORD || '').trim();
+    if (!pw || req.headers.get('x-admin') !== pw) return J({ error: '비밀번호' }, 401);
+    const b = await body(req), on = b.on !== false, now = Date.now();
+    const sids = (Array.isArray(b.sids) ? b.sids : []).map(String).filter((s) => SID_RE.test(s)).slice(0, 500);
+    for (const s of sids) {
+      await db.prepare('UPDATE festa_done SET exchanged_at=? WHERE sid=?').bind(on ? now : null, s).run();
+      await logEv(db, s, on ? 'exchange' : 'unexchange');
+    }
+    return J({ ok: true, n: sids.length });
   }
   if (path === '/api/me' && req.method === 'GET') {
     const sid = new URL(req.url).searchParams.get('sid') || '';
     if (!SID_RE.test(sid)) return J({ error: '학번' }, 400);
+    if (!(await db.prepare('SELECT sid FROM festa_log WHERE sid=? LIMIT 1').bind(sid).first())) await logEv(db, sid, 'enter');
     return J(await checkDone(db, sid));
   }
   if (req.method !== 'POST') return J({ error: 'POST만 돼요.' }, 405);
@@ -129,7 +158,8 @@ async function festaApi(req, env, path) {
     const ids = [...new Set((Array.isArray(b.ids) ? b.ids : [b.id]).map(String).filter((x) => STAMP_OK.includes(x)))];
     for (const id of ids) {
       if (id === 'thanks' && !(await hasCard(db, sid))) continue;   // 감사 엽서는 실제 카드가 있어야
-      await db.prepare('INSERT OR IGNORE INTO festa_stamps (sid, id, at) VALUES (?,?,?)').bind(sid, id, Date.now()).run();
+      const r = await db.prepare('INSERT OR IGNORE INTO festa_stamps (sid, id, at) VALUES (?,?,?)').bind(sid, id, Date.now()).run();
+      if (r.meta && r.meta.changes) await logEv(db, sid, 'stamp:' + id);
     }
     return J(await checkDone(db, sid));
   }
@@ -147,6 +177,7 @@ async function festaApi(req, env, path) {
     if (miss) return J({ error: '아직 답하지 않은 문항이 있어요: ' + miss }, 400);
     await db.prepare('INSERT INTO survey (sid, data, rounds, added, draws, at) VALUES (?,?,0,0,0,?) ON CONFLICT(sid) DO UPDATE SET data=excluded.data, at=excluded.at')
       .bind(sid, JSON.stringify(ans), Date.now()).run();
+    await logEv(db, sid, 'survey');
     return J(await checkDone(db, sid));
   }
   if (path === '/api/done') return J(await checkDone(db, sid));
@@ -245,7 +276,7 @@ export default {
     if (url.pathname === '/api/suggest') return suggest(req, env);
     if (url.pathname === '/api/yt') return ytApi(req, env);
     if (url.pathname === '/api/bareun') return bareunApi(req, env);
-    if (['/api/done', '/api/me', '/api/stamp', '/api/survey'].includes(url.pathname)) return festaApi(req, env, url.pathname);
+    if (['/api/done', '/api/me', '/api/stamp', '/api/survey', '/api/exchange'].includes(url.pathname)) return festaApi(req, env, url.pathname);
     if (url.pathname === '/card') return Response.redirect(url.origin + '/card/' + url.search, 301);
     if (url.pathname.startsWith('/card/')) {
       const u = new URL(url);

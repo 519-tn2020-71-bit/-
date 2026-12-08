@@ -65,10 +65,39 @@
     return l.join(' · ');
   };
 
+
+  /* 도장 쾅쾅(2026-12-08 교사 요청): 미래교육부 둥근 확인도장(img/stamp_ok.png)이 내려와 두 번 찍힌다. 눌러도 닫힘 */
+  let slamAudio;
+  function thump(t) {
+    try {
+      slamAudio = slamAudio || new (window.AudioContext || window.webkitAudioContext)();
+      const c = slamAudio, o = c.createOscillator(), g = c.createGain(), at = c.currentTime + t;
+      o.type = 'sine'; o.frequency.setValueAtTime(150, at); o.frequency.exponentialRampToValueAtTime(42, at + 0.16);
+      g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(0.9, at + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.22);
+      o.connect(g).connect(c.destination); o.start(at); o.stop(at + 0.25);
+    } catch (e) { /* 소리가 안 되면 넘어감 */ }
+  }
+  function stampSlam(name, done) {
+    const old = $('.slam'); if (old) old.remove();
+    const d = document.createElement('div');
+    d.className = 'slam' + (matchMedia('(prefers-reduced-motion: reduce)').matches ? ' calm' : '');
+    d.setAttribute('role', 'status');
+    d.innerHTML = `<div class="slam-card"><p class="slam-name">${esc(name)}</p><img class="slam-ink" src="img/stamp_ok.png" alt=""><img class="slam-hand" src="img/stamp_ok.png" alt="확인 도장"><p class="slam-done">${done ? '쿠폰 완성!' : '도장 획득!'}</p></div>`;
+    document.body.appendChild(d);
+    thump(0.42); thump(0.98);
+    if (navigator.vibrate) navigator.vibrate([0, 420, 50, 500, 70]);
+    const close = () => { d.classList.add('out'); setTimeout(() => d.remove(), 300); };
+    d.onclick = close;
+    setTimeout(close, 2400);
+  }
+  window.__festaSlam = (n, d) => stampSlam(n, d);   // 시험용
+  const stampName = (id) => { const e = EXPERIENCES.find((x) => x.id === id) || (id === 'survey' ? SURVEY_X : null); return e ? (e.pin ? e.pin.label : e.title) : ''; };
+
   function stamp(id) {
     if (S.stamps[id]) return;
     S.stamps[id] = Date.now();
     save();
+    stampSlam(stampName(id), ready());
     toast(ready() ? `도장 쾅! 쿠폰 완성! ${F.handout} 교환권을 나눠 줍니다` : `도장 쾅! 남은 것: ${leftText()}`);
     refreshChrome();
     push([id]);
@@ -81,6 +110,7 @@
     let changed = false;
     for (const [k, at] of Object.entries(r.stamps)) if (!S.stamps[k]) { S.stamps[k] = at; changed = true; }
     if (r.surveyed && !S.surveyed) { S.surveyed = true; changed = true; }
+    if (!!r.exchanged !== !!S.exchanged) { S.exchanged = !!r.exchanged; changed = true; }
     const rep = r.done ? S.sid : null;
     if (rep !== (S.reported || null)) { S.reported = rep; changed = true; }
     S.synced = Date.now();
@@ -208,24 +238,29 @@
     const slot = (e) => {
       const got = e.id === 'survey' ? S.surveyed : S.stamps[e.id];
       return `<a class="cp-slot ${got ? 'on' : ''}" href="#${e.id}" style="--z:${e.color}">
-        <span class="cp-ink">${got ? esc(e.lit.word) : ''}</span><span class="cp-name">${esc(e.pin ? e.pin.label : e.title)}</span></a>`;
+        <span class="cp-ink" style="--r:${(hash(e.id) % 30) - 18}deg">${got ? '<img src="img/stamp_ok.png" alt="확인 도장">' : ''}</span><span class="cp-name">${esc(e.pin ? e.pin.label : e.title)}</span></a>`;
     };
     const slots = `<p class="cp-zone">필수</p><div class="cp-slots must">${[THANKS, SURVEY_X].map(slot).join('')}</div><p class="cp-zone">선택 · ${F.need}개 이상 (${Math.min(choiceN(), F.need)}/${F.need})</p><div class="cp-slots">${CHOICE.map(slot).join('')}</div>`;
-    const coupon = `<div class="coupon ${ok ? 'ready' : ''}">
+    /* 2026-12-08 쿠폰 다시 그림: 남색 머리띠 + 필수/선택 진행 + 확인도장 칸 + 발행 낙관, 교환하면 사용 완료 도장 */
+    const mustN = (S.stamps.thanks ? 1 : 0) + (S.surveyed ? 1 : 0), chN = Math.min(choiceN(), F.need);
+    const coupon = `<div class="coupon v2 ${ok ? 'ready' : ''} ${S.exchanged ? 'used' : ''}">
       <div class="cp-main">
-        <p class="cp-top"><span>${esc(F.title)}</span><span>1인 1매</span></p>
-        <p class="cp-title">WINTER CAFE<br>쿠폰</p>
+        <div class="cp-head"><p class="cp-top"><span>${esc(F.title)}</span><span>${esc(F.school)}</span></p>
+          <p class="cp-title">WINTER CAFE</p><p class="cp-kind">간식 교환 쿠폰 · 1인 1매</p></div>
+        <div class="cp-prog" aria-label="필수 ${mustN}/2, 선택 ${chN}/${F.need}"><span class="${mustN === 2 ? 'ok' : ''}">필수 <b>${mustN}/2</b></span><span class="${chN >= F.need ? 'ok' : ''}">선택 <b>${chN}/${F.need}</b></span></div>
         <p class="cp-rule"><b>필수 2가지</b>(감사 엽서·설문)와 <b>선택 체험 ${F.need}개</b>를 마치면 <b>${esc(F.cafeMenu)}</b>로 바꿔 드려요</p>
         ${slots}
         <p class="cp-count">${ok ? '쿠폰 완성!' : `${n}/${TOTAL()} · 남은 것: ${leftText()}`}</p>
       </div>
       <div class="cp-stub">${ok ? `
-        <p class="cp-use">쿠폰 완성</p>
+        ${S.exchanged ? '<img class="cp-used" src="img/stamp_used.png" alt="WINTER CAFE 사용 완료 도장">' : ''}
+        <p class="cp-use">${S.exchanged ? '사용 완료' : '쿠폰 완성'}</p>
         <p class="t-nick" id="tNick"></p>
         <p class="t-help"><b>${esc(F.handout)}</b>에 교환권을 나눠 줍니다.</p>
         <p class="t-sync ${S.reported === S.sid ? 'ok' : ''}">${S.reported === S.sid ? '✓ 교환권 명단에 올라갔어요' : '명단 확인 중… 인터넷이 연결되면 저절로 올라가요'}</p>
-        <p class="t-help small">문의: ${esc(F.ticketDesk)}</p>`
-        : `<p class="cp-lock">잠김</p><p class="t-help">감사 엽서와 설문, 선택 체험 ${F.need}개를 마치면 이 칸이 열려요.</p>`}
+        <p class="t-help small">문의: ${esc(F.ticketDesk)}</p>
+        <p class="cp-issuer"><img src="img/seal_name.png" alt="미래교육부 한예지 낙관"><span>발행 · 미래교육부</span></p>`
+        : `<p class="cp-lock">잠김</p><p class="t-help">감사 엽서와 설문, 선택 체험 ${F.need}개를 마치면 이 칸이 열려요.</p><p class="cp-issuer dim"><img src="img/seal_name.png" alt=""><span>발행 · 미래교육부</span></p>`}
       </div>
     </div>`;
     const got = STAMPABLE.filter((e) => S.stamps[e.id]);
@@ -339,6 +374,11 @@
     return { screens, keep, review, lead: ['화면·기록·점검 담당이 낸 것을 설계서 한 장으로 묶었어요.'] };
   }
 
+  /* AI가 추천한 추가 질문에 학생이 답한 것 → 지시문의 [더 구체적인 조건] */
+  const moreLines = (P) => {
+    const l = (P.qs || []).map((x, i) => [x.q, ((P.qa || {})[i] || '').trim()]).filter(([, v]) => v);
+    return l.length ? `\n\n[더 구체적인 조건 — AI의 추가 질문에 내가 답한 것]\n${l.map(([q, v]) => `- ${q} → ${v}`).join('\n')}` : '';
+  };
   function appPrompt(P) {
     const T = teamOut();
     const core = valOf('core');
@@ -360,7 +400,7 @@
 - 더 넣을 기능(AI 추천에서 내가 고른 것): ${P.extra.map((x) => `${x.t} — ${x.how}`).join(' / ')}` : ''}
 - 화면: ${T.screens.map((x, i) => `${i + 1}. ${x}`).join(' / ')}
 - 남길 기록: ${T.keep.join(' ')}
-- 개인정보: ${txtOf('privacy')}
+- 개인정보: ${txtOf('privacy')}${moreLines(P)}
 
 [첫 화면 — 가장 중요]
 - 앱을 열자마자, 스크롤하지 않아도 화면 한가운데에 "${txtOf('first')}"이(가) 크게 보여야 해. 메뉴나 설명보다 먼저.
@@ -386,14 +426,23 @@ ${lookRules.map((r) => `- ${r}`).join('\n')}
 ${T.review.map((r) => `- ${r}`).join('\n')}`;
   }
 
+  /* AI가 안 되면 어떤 앱에나 맞는 추가 질문 셋 */
+  const defaultQs = () => [
+      { q: `'${valOf('core')[0] || '첫 기능'}'은(는) 누가 값을 넣나요?`, why: '넣는 사람에 따라 화면과 단추가 달라져요', opts: ['쓰는 사람 누구나', '정해진 한 사람(반장 등)', '처음부터 정해 둔 값'] },
+      { q: '처음 열었을 때 어떤 예시가 들어 있으면 좋을까요?', why: '예시가 있어야 바로 눌러 볼 수 있어요', opts: ['오늘 하루 예시', '일주일치 예시', '빈 화면에서 시작'] },
+      { q: '기록이 쌓이면 어떻게 보여 줄까요?', why: '쌓인 기록을 보는 방법이 앱의 쓸모를 정해요', opts: ['최근 것부터 목록', '날짜별 달력', '그래프로 한눈에'] }
+    ];
   /* AI 기능 추천: 축제 Worker의 /api/suggest. 안 되면 data.js의 낱말 추천 */
   async function loadSuggest(P) {
     const design = { name: P.name, goal: valOf('goal'), users: txtOf('users'), scene: txtOf('scene'), core: valOf('core'), first: txtOf('first'), look: txtOf('look'), data: txtOf('data') };
-    let items = null, ai = false;
+    let items = null, ai = false, qs = null;
     try {
       const r = await fetch('api/suggest', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sid: S.sid, design }) }).then((x) => x.json());
-      if (r && Array.isArray(r.items) && r.items.length) { items = r.items; ai = true; }
+      if (r && Array.isArray(r.items) && r.items.length) { items = r.items; ai = true; if (Array.isArray(r.qs) && r.qs.length) qs = r.qs; }
     } catch (e) {}
+    if (!qs) qs = defaultQs();
+
+    P.qs = qs; P.qa = P.qa || {};
     if (!items) {
       const hay = [design.goal, design.core.join(' '), design.first, design.name].join(' ');
       items = (D.suggest.find((g) => g.k.test(hay)) || D.suggest[D.suggest.length - 1]).items;
@@ -412,7 +461,7 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
     const P = AP(), box = $('#pitchBox');
     const steps = ['interview', 'confirm', 'idea', 'team', 'build', 'done'];
     const si = steps.indexOf(P.stage);
-    const bar = `<ol class="steps six">${['인터뷰', '확인', 'AI 추천', '설계 팀', '만들기', '설계 카드'].map((t, i) => `<li class="${i < si ? 'did' : i === si ? 'now' : ''}">${t}</li>`).join('')}</ol>`;
+    const bar = `<ol class="steps six">${['인터뷰', '확인', 'AI 추천·질문', '설계 팀', '만들기', '설계 카드'].map((t, i) => `<li class="${i < si ? 'did' : i === si ? 'now' : ''}">${t}</li>`).join('')}</ol>`;
     const nav = (back, nextLabel) => `<div class="row">${back ? '<button type="button" class="btn" id="apBack">이전</button>' : ''}<button type="button" class="btn gold" id="apNext">${nextLabel}</button></div>`;
     const go = (st) => { P.stage = st; save(); pitchRender(); window.scrollTo(0, 0); };
 
@@ -480,7 +529,7 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
         <ul class="fixes">${D.slots.map((s, i) => `<li><button type="button" class="fix" data-i="${i}"><b>${esc(s.label)}</b><span>${esc(txtOf(s.id)) || '아직 비어 있어요'}${P.a[s.id] && P.a[s.id].auto ? ' <em class="badge">기본값</em>' : ''}</span><em>고치기</em></button></li>`).join('')}</ul>
         <label>앱 이름 짓기 <input id="apName" maxlength="16" placeholder="예) 급식 줄 신호등" value="${esc(P.name)}"></label>
         ${nav(true, '다음: 설계 팀 회의')}`;
-      $('.fixes').onclick = (e) => { const b = e.target.closest('.fix'); if (b) { P.name = $('#apName').value; P.qi = Number(b.dataset.i); P.back = true; P.sug = null; P.extra = []; go('interview'); } };
+      $('.fixes').onclick = (e) => { const b = e.target.closest('.fix'); if (b) { P.name = $('#apName').value; P.qi = Number(b.dataset.i); P.back = true; P.sug = null; P.extra = []; P.qs = null; P.qa = {}; go('interview'); } };
       $('#apBack').onclick = () => { P.name = $('#apName').value; P.qi = D.slots.length - 1; go('interview'); };
       $('#apNext').onclick = () => {
         const v = $('#apName').value.trim();
@@ -494,9 +543,13 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
       const ex = P.extra || (P.extra = []);
       const has = (t) => ex.some((x) => x.t === t);
       const list = P.sug && P.sug.items;
+      if (list && !P.qs) { P.qs = defaultQs(); P.qa = {}; }
       box.innerHTML = `${bar}${iv('img/av_edu.webp', 'AI 추천', list ? (P.sug.ai ? 'AI가 내 설계서를 읽고 이 앱을 더 쓰고 싶게 만들 기능을 추천했어요. 마음에 드는 것을 2개까지 골라요.' : '이런 앱에 자주 넣는 기능이에요. 마음에 드는 것을 2개까지 골라요.') : '내 설계서를 AI에게 보여 주고, 더 넣으면 좋을 기능을 추천받아요.')}
         ${list ? `<div class="sug">${list.map((x, i) => `<button type="button" class="sug-i ${has(x.t) ? 'on' : ''}" data-i="${i}"><b>${has(x.t) ? '☑' : '☐'} ${esc(x.t)}</b><span>${esc(x.why)}</span><small>${esc(x.how)}</small></button>`).join('')}</div>
-          <p class="hint">${ex.length}/2개 골랐어요. 고른 기능은 설계서와 지시문에 '더 넣을 기능'으로 들어가요. 안 골라도 돼요.</p>` : '<p class="thinking" id="sugWait">AI가 설계서를 읽는 중…</p>'}
+          <p class="hint">${ex.length}/2개 골랐어요. 고른 기능은 설계서와 지시문에 '더 넣을 기능'으로 들어가요. 안 골라도 돼요.</p>
+          ${(P.qs || []).length ? `<p class="q-label">${P.sug.ai ? 'AI' : '설계 도우미'}의 추가 질문 <small>답할수록 지시문이 구체적이 되어 AI가 내 생각에 더 가까운 앱을 만들어요</small></p>
+          <div class="moreq">${P.qs.map((x, i) => { const v = (P.qa || {})[i] || ''; return `<div class="mq"><p class="mq-q">Q${i + 1}. ${esc(x.q)}</p>${x.why ? `<p class="mq-w">${esc(x.why)}</p>` : ''}<div class="pick">${x.opts.map((o) => `<button type="button" class="pk ${v === o ? 'on' : ''}" data-q="${i}" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div><input class="mq-own" data-q="${i}" maxlength="40" placeholder="직접 쓰기" value="${x.opts.includes(v) ? '' : esc(v)}" aria-label="Q${i + 1} 직접 쓰기"></div>`; }).join('')}</div>
+          <p class="hint">${Object.values(P.qa || {}).filter((v) => String(v).trim()).length}/${P.qs.length}개 답했어요. 답은 지시문의 [더 구체적인 조건]에 들어가요.</p>` : ''}` : '<p class="thinking" id="sugWait">AI가 설계서를 읽는 중…</p>'}
         ${nav(true, ex.length ? '다음: 설계 팀 회의' : '추천 없이 다음으로')}`;
       $('#apBack').onclick = () => go('confirm');
       $('#apNext').onclick = () => go('team');
@@ -509,6 +562,11 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
         else P.extra = [...ex, x];
         save(); pitchRender();
       };
+      const mq = $('.moreq');
+      if (mq) {
+        mq.onclick = (e) => { const b = e.target.closest('.pk'); if (!b) return; P.qa = P.qa || {}; const i = b.dataset.q; P.qa[i] = P.qa[i] === b.dataset.o ? '' : b.dataset.o; save(); const y = scrollY; pitchRender(); scrollTo(0, y); };
+        mq.onchange = (e) => { const t = e.target.closest('.mq-own'); if (!t) return; if (bad(t.value)) { toast('바른 말로 써 주세요'); t.value = ''; return; } P.qa = P.qa || {}; P.qa[t.dataset.q] = t.value.trim(); save(); const y = scrollY; pitchRender(); scrollTo(0, y); };
+      }
       if (!list) loadSuggest(P).then(() => { if (AP() === P && P.stage === 'idea') pitchRender(); });
       return;
     }
@@ -757,13 +815,19 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
     if (!box) return;
     if (S.stamps.webtoon) { box.innerHTML = '<p class="hint"><b>쉽게 고전 익히기 도장을 받았어요!</b> 다른 게임도 더 해 봐요.</p>'; return; }
     const works = (F.rpg || []).filter((g) => RPG_Q[g.w]);
+    /* 2026-12-08 교사 결정: 문제 묶음(게임·편)마다 한 번만. 틀리면 그 묶음은 다시 못 풀어 하나씩 찍어 보지 못하게 한다 */
+    const failed = S.rpgFail || (S.rpgFail = []);
+    const key = (w, p) => w + '|' + p;
     const sets = rq.w ? RPG_Q[rq.w] : null, set = sets ? sets[rq.p] : null;
+    const closed = set && failed.includes(key(rq.w, rq.p));
+    const allClosed = works.every((g) => RPG_Q[g.w].every((_, i) => failed.includes(key(g.w, i))));
     box.innerHTML = `<h3 class="sub-h">게임을 하고 왔다면, 확인 문제</h3>
-      <p class="hint">게임 하나를 골라 <b>1장을 끝까지</b> 하고 돌아와요. 그 장의 내용을 묻는 두 문제를 모두 맞히면 도장이 찍혀요.</p>
+      <p class="hint">게임 하나를 골라 <b>1장을 끝까지</b> 하고 돌아와요. 그 장의 내용을 묻는 두 문제를 모두 맞히면 도장이 찍혀요. <b>게임마다 한 번만</b> 풀 수 있으니, 게임을 끝까지 하고 와서 신중하게 골라요.</p>
+      ${allClosed ? '<p class="warn bad">모든 게임의 확인 문제를 이미 풀었어요. 위의 <b>웹툰</b> 탭에서 한 화를 끝까지 읽으면 도장을 받을 수 있어요.</p>' : ''}
       <p class="dt-qt">어떤 게임을 했나요?</p>
-      <div class="pk-row">${works.map((g) => `<button type="button" class="pk ${rq.w === g.w ? 'on' : ''}" data-w="${esc(g.w)}">${esc(g.t)}</button>`).join('')}</div>
-      ${sets && sets.length > 1 ? `<p class="dt-qt">어느 편으로 했나요?</p><div class="pk-row">${sets.map((x, i) => `<button type="button" class="pk ${rq.p === i ? 'on' : ''}" data-p="${i}">${esc(x.p)}</button>`).join('')}</div>` : ''}
-      ${set ? set.qs.map((d, i) => `<div class="dt-q"><p class="dt-qt">${i + 1}. ${esc(d.q)}</p>
+      <div class="pk-row">${works.map((g) => `<button type="button" class="pk ${rq.w === g.w ? 'on' : ''}" data-w="${esc(g.w)}">${esc(g.t)}${RPG_Q[g.w].every((_, i) => failed.includes(key(g.w, i))) ? ' · 풀었음' : ''}</button>`).join('')}</div>
+      ${sets && sets.length > 1 ? `<p class="dt-qt">어느 편으로 했나요?</p><div class="pk-row">${sets.map((x, i) => `<button type="button" class="pk ${rq.p === i ? 'on' : ''}" data-p="${i}">${esc(x.p)}${failed.includes(key(rq.w, i)) ? ' · 풀었음' : ''}</button>`).join('')}</div>` : ''}
+      ${closed ? '<p class="warn bad">이 게임(편)의 확인 문제는 이미 풀었어요. 한 번만 풀 수 있어요. 다른 게임을 끝까지 하고 와서 도전하거나, 웹툰 탭으로 도장을 받을 수 있어요.</p>' : set ? set.qs.map((d, i) => `<div class="dt-q"><p class="dt-qt">${i + 1}. ${esc(d.q)}</p>
         <div class="pk-col">${d.opts.map((o, j) => `<button type="button" class="pk ${rq.pick[i] === j ? 'on' : ''}" data-q="${i}" data-j="${j}">${esc(o)}</button>`).join('')}</div></div>`).join('')
         + '<p><button type="button" class="btn pri" id="rqCheck">확인</button></p><p class="dt-msg" id="rqMsg" role="status"></p>' : ''}`;
     box.onclick = (e) => {
@@ -771,13 +835,14 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
       if (b && b.dataset.w) { rq = { w: b.dataset.w, p: 0, pick: [null, null], lock: rq.lock }; rpgQuizRender(); return; }
       if (b && b.dataset.p) { rq.p = Number(b.dataset.p); rq.pick = [null, null]; rpgQuizRender(); return; }
       if (b && b.dataset.q) { rq.pick[Number(b.dataset.q)] = Number(b.dataset.j); rpgQuizRender(); return; }
-      if (!e.target.closest('#rqCheck') || !set) return;
+      if (!e.target.closest('#rqCheck') || !set || closed) return;
       const msg = $('#rqMsg');
-      if (Date.now() < rq.lock) { msg.textContent = '조금만 기다렸다가 다시 확인해요. 그사이 게임 속 그 대목을 한 번 더 살펴봐요.'; return; }
       if (rq.pick.some((x) => x == null)) { msg.textContent = '두 문제 모두 골라 주세요.'; return; }
+      if (!confirm('한 번만 낼 수 있어요. 이대로 낼까요?')) return;
       if (set.qs.every((d, i) => rq.pick[i] === d.ans)) { stamp('webtoon'); rpgQuizRender(); return; }
-      rq.lock = Date.now() + 20000;
-      msg.textContent = '아직 아니에요. 게임의 1장으로 돌아가 그 대목을 다시 읽어 봐요. (20초 뒤 다시)';
+      failed.push(key(rq.w, rq.p)); save();
+      rq.pick = [null, null]; rpgQuizRender();
+      toast('아쉽게도 틀렸어요. 이 게임의 확인 문제는 다시 풀 수 없어요');
     };
   }
 
@@ -835,6 +900,7 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
         const r = await api('api/survey', { sid: S.sid, data: S.survey });
         if (r.error) { $('#svMsg').textContent = r.error; btn.disabled = false; return; }
         S.surveyed = true; save(); take(r);
+        stampSlam('선도학교 설문', ready());
         toast(ready() ? `설문 완료! 쿠폰 완성! ${F.handout} 교환권을 나눠 줍니다` : `설문 완료! 남은 것: ${leftText()}`);
         location.hash = '#passport';
       } catch (e) { $('#svMsg').textContent = '인터넷이 끊겼어요. 잠시 뒤 다시 눌러 주세요(답은 이 휴대폰에 남아 있어요).'; btn.disabled = false; }
@@ -934,17 +1000,59 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
   }
 
   /* ───────── 소원트리 ───────── */
-  const ORN_SHAPES = [{ id: 'ball', label: '방울' }, { id: 'star', label: '별' }, { id: 'gift', label: '선물' }, { id: 'flake', label: '눈꽃' }];
+  /* 2026-12-08 교사 의견: 모양을 늘리고, 고르는 칸에 생김새를 바로 보여 주고, 예시 장식은 빼고, 내 장식은 끌어서 옮길 수 있게 */
+  const ORN_SHAPES = [
+    { id: 'ball', label: '방울' }, { id: 'star', label: '별' }, { id: 'gift', label: '선물' }, { id: 'flake', label: '눈꽃' },
+    { id: 'heart', label: '하트' }, { id: 'bell', label: '종' }, { id: 'candy', label: '지팡이 사탕' }, { id: 'sock', label: '양말' },
+    { id: 'mitten', label: '벙어리장갑' }, { id: 'ginger', label: '쿠키 사람' }, { id: 'snowman', label: '눈사람' }, { id: 'moon', label: '달' },
+    { id: 'bow', label: '리본' }, { id: 'pine', label: '솔방울' }, { id: 'cup', label: '코코아' }, { id: 'drop', label: '물방울 전구' }
+  ];
   const ORN_COLORS = [{ id: 'r', label: '빨강', hex: '#ff6b81' }, { id: 'y', label: '노랑', hex: '#ffc857' }, { id: 'm', label: '민트', hex: '#7fe3c9' }, { id: 'v', label: '보라', hex: '#b4a6ff' }, { id: 'b', label: '하늘', hex: '#8fc8ff' }, { id: 'w', label: '하양', hex: '#ffffff' }];
   const orn = { shape: 'ball', color: 'y', auto: true };
   function suggest(wish) {
     const w = wish.replace(/\s/g, '');
-    const rules = [[/공부|성적|시험|합격|대학|등급|자격증/, 'star', 'y'], [/건강|운동|살|다이어트|잠/, 'ball', 'm'], [/친구|가족|사랑|우리|반/, 'gift', 'r'], [/여행|꿈|노래|그림|기타|게임/, 'flake', 'b']];
+    const rules = [[/공부|성적|시험|합격|대학|등급|자격증/, 'star', 'y'], [/건강|운동|살|다이어트|잠/, 'heart', 'm'], [/친구|가족|사랑|우리|반/, 'gift', 'r'], [/여행|꿈|노래|그림|기타|게임/, 'moon', 'b']];
     for (const [re, s, c] of rules) if (re.test(w)) return [s, c];
     return ['ball', ORN_COLORS[hash(w) % ORN_COLORS.length].id];
   }
+  const colorHex = (id) => (ORN_COLORS.find((c) => c.id === id) || ORN_COLORS[1]).hex;
+  /* 장식 그림: 선 없이 둥근 그라데이션(url(#g))과 흰 빛만. 크기는 대략 지름 20 */
+  function ornShape(shape, g) {
+    const F = `fill="url(#${g})"`, hl = (x, y, r) => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * 0.7}" fill="#fff" opacity=".75"/>`;
+    const cap = '<path d="M0 -15 V-9" stroke="#e9d9a6" stroke-width="1.2" opacity=".8"/><rect x="-3" y="-11" width="6" height="3.5" rx="1" fill="#e8c66a"/>';
+    const S = {
+      ball: `${cap}<circle r="8.5" ${F}/>${hl(-3, -3.5, 2.6)}`,
+      star: `<polygon points="0,-11 3.1,-3.4 10.4,-3.3 4.7,1.4 6.6,8.8 0,4.6 -6.6,8.8 -4.7,1.4 -10.4,-3.3 -3.1,-3.4" ${F} stroke="url(#${g})" stroke-width="2.2" stroke-linejoin="round"/><circle cx="-2" cy="-3" r="1.6" fill="#fff" opacity=".8"/>`,
+      gift: `<rect x="-8" y="-7" width="16" height="14" rx="3" ${F}/><rect x="-1.6" y="-7" width="3.2" height="14" fill="#fff" opacity=".8"/><path d="M0 -7 c-6 -6 -9 0 0 0 c6 -6 9 0 0 0" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".9"/>`,
+      flake: `<g stroke="url(#${g})" stroke-width="3" stroke-linecap="round"><line x1="0" y1="-9" x2="0" y2="9"/><line x1="-8" y1="-4.5" x2="8" y2="4.5"/><line x1="-8" y1="4.5" x2="8" y2="-4.5"/></g><circle r="3" fill="#fff"/>`,
+      heart: `<path d="M0 8 C-12 0 -10 -10 -4.5 -9 C-2 -8.6 -0.6 -6.8 0 -5.5 C0.6 -6.8 2 -8.6 4.5 -9 C10 -10 12 0 0 8Z" ${F}/>${hl(-4.5, -4.5, 2.2)}`,
+      bell: `<path d="M-8 6 C-8 -2 -6 -9 0 -9.5 C6 -9 8 -2 8 6 Z" ${F}/><rect x="-9.5" y="5" width="19" height="3" rx="1.5" ${F}/><circle cy="9.5" r="2.4" fill="#e8c66a"/><circle cy="-10.5" r="1.8" fill="#e8c66a"/>${hl(-3.5, -3, 2)}`,
+      candy: `<path d="M3 10 V-4 a4.5 4.5 0 0 0 -9 0" fill="none" stroke="#fff" stroke-width="4.6" stroke-linecap="round"/><path d="M3 10 V-4 a4.5 4.5 0 0 0 -9 0" fill="none" stroke="url(#${g})" stroke-width="4.6" stroke-linecap="round" stroke-dasharray="3 3"/>`,
+      sock: `<path d="M-5 -10 H4 V2 C4 6 6 7 8 7 C10 7 10 11 7 11 H-1 C-5 11 -6 8 -5 4 Z" ${F}/><rect x="-6" y="-12" width="11" height="5" rx="2" fill="#fff"/>`,
+      mitten: `<path d="M-6 9 V-2 C-6 -9 6 -10 6 -2 V9 Z" ${F}/><ellipse cx="-7.5" cy="1" rx="3" ry="4.5" ${F}/><rect x="-7" y="7" width="14" height="5" rx="2" fill="#fff"/>${hl(-2, -4, 1.8)}`,
+      ginger: `<g fill="#c98a4b"><circle cy="-7" r="4.5"/><path d="M-4 -3 H4 L9 1 L7.5 3.5 L4 1.5 L5.5 10 L2 10.5 L0 5 L-2 10.5 L-5.5 10 L-4 1.5 L-7.5 3.5 L-9 1 Z"/></g><circle cx="-1.6" cy="-7.6" r=".9" fill="#3b2412"/><circle cx="1.6" cy="-7.6" r=".9" fill="#3b2412"/><circle cy="0" r="1.3" fill="url(#${g})"/><circle cy="3.5" r="1.3" fill="url(#${g})"/>`,
+      snowman: `<circle cx=".8" cy="4.8" r="6.6" fill="#c9d5e6"/><circle cx=".6" cy="-5.4" r="4.7" fill="#c9d5e6"/><circle cy="4" r="6.5" fill="#fbfdff"/><circle cy="-6" r="4.6" fill="#fbfdff"/><circle cx="-1.5" cy="-6.6" r=".8" fill="#24324a"/><circle cx="1.5" cy="-6.6" r=".8" fill="#24324a"/><path d="M0 -5.2 L3 -4.6 L0 -4.2Z" fill="#ff9c4a"/><rect x="-5" y="-2.4" width="10" height="2.6" rx="1.2" fill="url(#${g})"/>`,
+      moon: `<path d="M3 -9.5 A10 10 0 1 0 9 6 A8 8 0 1 1 3 -9.5Z" ${F}/>${hl(-4, -2, 1.6)}`,
+      bow: `<path d="M0 0 C-4 -7 -11 -7 -10 -1 C-9 4 -4 2 0 0 C4 2 9 4 10 -1 C11 -7 4 -7 0 0Z" ${F}/><path d="M-1 1 L-5 10 L-2 9 M1 1 L5 10 L2 9" fill="url(#${g})"/><circle r="2.6" fill="url(#${g})"/>`,
+      pine: `<ellipse cy="1" rx="6.5" ry="9" fill="#8a5a33"/><g fill="url(#${g})" opacity=".85"><ellipse cy="-4" rx="5" ry="2.2"/><ellipse cy="0.5" rx="6" ry="2.4"/><ellipse cy="5" rx="5" ry="2.2"/></g><path d="M0 -10 c3 -3 6 -2 7 0" fill="none" stroke="#3f8f5a" stroke-width="2.4" stroke-linecap="round"/>`,
+      cup: `<path d="M-8 -4 H6 V5 C6 9 3 10 -1 10 C-5 10 -8 9 -8 5 Z" ${F}/><path d="M6 -1 C11 -1 11 6 6 6" fill="none" stroke="url(#${g})" stroke-width="2.4"/><ellipse cx="-1" cy="-4" rx="7" ry="1.8" fill="#8a5a33"/><path d="M-4 -8 q2 -3 0 -5 M1 -8 q2 -3 0 -5" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" opacity=".8"/>`,
+      drop: `<rect x="-2.6" y="-13" width="5.2" height="4" rx="1" fill="#6d7b8d"/><path d="M0 -10 C6 -3 7 2 7 4 A7 7 0 0 1 -7 4 C-7 2 -6 -3 0 -10Z" ${F}/>${hl(-2.5, 1, 1.8)}`
+    };
+    return S[shape] || S.ball;
+  }
+  const ornDefs = () => `<defs>${ORN_COLORS.map((c) => `<radialGradient id="gO${c.hex.slice(1)}" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".28" stop-color="${c.hex}"/><stop offset="1" stop-color="${c.hex}"/></radialGradient>`).join('')}
+    <radialGradient id="gGlow"><stop offset="0" stop-color="#fff3b0" stop-opacity=".95"/><stop offset="1" stop-color="#ffd76a" stop-opacity="0"/></radialGradient></defs>`;
+  function ornSVG(shape, hex, x, y, i) {
+    const sh = '<ellipse cx="1.5" cy="10" rx="7" ry="2.2" fill="#0d3b22" opacity=".22"/>';
+    return `<g class="orn mine" data-i="${i}" transform="translate(${x} ${y}) scale(1.3)" tabindex="0" role="button" aria-label="내 소원 보기, 끌어서 옮길 수 있어요"><circle r="17" fill="url(#gGlow)" opacity=".55"/>${sh}${ornShape(shape, 'gO' + hex.slice(1))}</g>`;
+  }
+  /* 모양 고르기: 단추마다 지금 고른 색으로 그린 생김새를 위에, 이름을 아래에 */
   function renderOrnPickers() {
-    chipRow($('#ornShapes'), ORN_SHAPES, (s) => s.id === orn.shape, (id) => { orn.shape = id; orn.auto = false; renderOrnPickers(); });
+    const hex = colorHex(orn.color), gid = 'gO' + hex.slice(1);
+    const el = $('#ornShapes');
+    el.classList.add('orn-pick');
+    el.innerHTML = ORN_SHAPES.map((s) => `<button type="button" class="pk${s.id === orn.shape ? ' on' : ''}" data-id="${s.id}" aria-pressed="${s.id === orn.shape}"><svg viewBox="-16 -16 32 32" aria-hidden="true">${ornDefs()}${ornShape(s.id, gid)}</svg><span>${esc(s.label)}</span></button>`).join('');
+    el.onclick = (e) => { const b = e.target.closest('.pk'); if (b) { orn.shape = b.dataset.id; orn.auto = false; renderOrnPickers(); } };
     chipRow($('#ornColors'), ORN_COLORS, (c) => c.id === orn.color, (id) => { orn.color = id; orn.auto = false; renderOrnPickers(); });
   }
   $('#treeForm').wish.addEventListener('input', () => {
@@ -953,50 +1061,52 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
     orn.shape = s; orn.color = c;
     renderOrnPickers();
   });
-  /* 2026-12-08 교사 의견 '테두리가 있어 곤란': 장식은 선 없이 빛과 그림자로만(색마다 둥근 그라데이션 gO-색) */
-  function ornSVG(shape, hex, x, y, i, mine) {
-    const id = 'gO' + hex.replace('#', '');
-    const sh = '<ellipse cx="1.5" cy="9" rx="7" ry="2.2" fill="#0d3b22" opacity=".25"/>';
-    const shapes = {
-      ball: `${sh}<path d="M0 -15 V-9" stroke="#e9d9a6" stroke-width="1.2" opacity=".8"/><rect x="-3" y="-11" width="6" height="3.5" rx="1" fill="#e8c66a"/><circle r="8.5" fill="url(#${id})"/><ellipse cx="-3" cy="-3.5" rx="2.6" ry="1.8" fill="#fff" opacity=".75"/>`,
-      star: `${sh}<polygon points="0,-11 3.1,-3.4 10.4,-3.3 4.7,1.4 6.6,8.8 0,4.6 -6.6,8.8 -4.7,1.4 -10.4,-3.3 -3.1,-3.4" fill="url(#${id})" stroke="url(#${id})" stroke-width="2.2" stroke-linejoin="round"/><circle cx="-2" cy="-3" r="1.6" fill="#fff" opacity=".8"/>`,
-      gift: `${sh}<rect x="-8" y="-7" width="16" height="14" rx="3" fill="url(#${id})"/><rect x="-1.6" y="-7" width="3.2" height="14" fill="#fff" opacity=".8"/><path d="M0 -7 c-6 -6 -9 0 0 0 c6 -6 9 0 0 0" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".9"/>`,
-      flake: `<g stroke="url(#${id})" stroke-width="3" stroke-linecap="round"><line x1="0" y1="-9" x2="0" y2="9"/><line x1="-8" y1="-4.5" x2="8" y2="4.5"/><line x1="-8" y1="4.5" x2="8" y2="-4.5"/></g><circle r="3" fill="#fff"/>`
-    };
-    return `<g class="orn${mine ? ' mine' : ''}" data-i="${i}" transform="translate(${x} ${y})" tabindex="0" role="button" aria-label="소원 보기">${mine ? '<circle r="16" fill="url(#gGlow)"/>' : ''}${shapes[shape] || shapes.ball}</g>`;
-  }
-  const ornDefs = () => `<defs>${ORN_COLORS.map((c) => `<radialGradient id="gO${c.hex.slice(1)}" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".28" stop-color="${c.hex}"/><stop offset="1" stop-color="${c.hex}" stop-opacity="1"/><stop offset="1" stop-color="#000"/></radialGradient>`).join('')}
-    <radialGradient id="gGlow"><stop offset="0" stop-color="#fff3b0" stop-opacity=".95"/><stop offset="1" stop-color="#ffd76a" stop-opacity="0"/></radialGradient></defs>`;
-  let allWishes = [];
-  function drawTree(highlightLast) {
-    /* 장식 자리: 그림(img/tree.jpg, 400×600 기준) 속 나무 원뿔 안쪽. 꼭대기 (200, 80), 잎 아래 끝 y≈430 */
+  /* 나무 원뿔(그림 img/tree.jpg, 400×600 기준): 꼭대기 (200, 80), 잎 아래 끝 y≈430 */
+  const TREE_TOP = 92, TREE_BOT = 425;
+  const clampTree = (x, y) => {
+    y = Math.max(TREE_TOP, Math.min(TREE_BOT, y));
+    const half = Math.max(6, (y - 80) * 0.46 - 8);
+    return [Math.round(Math.max(200 - half, Math.min(200 + half, x))), Math.round(y)];
+  };
+  const TREE_SLOTS = (() => {
     const slots = [];
     for (let r = 0; r < 11; r++) {
-      const y = 118 + r * 29;
-      const half = (y - 80) * 0.46;
-      const n = Math.max(1, Math.floor((half * 2) / 30));
-      for (let k = 0; k < n; k++) {
-        const x = 200 - half + 14 + (k * (half * 2 - 28)) / Math.max(1, n - 1) + (r % 2 ? 7 : -7);
-        slots.push([n === 1 ? 200 : x, y + ((k * 7) % 11) - 5]);
-      }
+      const y = 118 + r * 29, half = (y - 80) * 0.46, n = Math.max(1, Math.floor((half * 2) / 30));
+      for (let k = 0; k < n; k++) slots.push([n === 1 ? 200 : 200 - half + 14 + (k * (half * 2 - 28)) / Math.max(1, n - 1) + (r % 2 ? 7 : -7), y + ((k * 7) % 11) - 5]);
     }
-    const order = slots.map((s, i) => [s, (hash('slot' + i) % 1000)]).sort((a, b) => a[1] - b[1]).map((x) => x[0]);
-    const samples = SAMPLE_WISHES.map((w, i) => ({ wish: w, who: `익명의 친구 #${i + 1}`, shape: ORN_SHAPES[hash(w) % 4].id, color: ORN_COLORS[hash(w + 'c') % ORN_COLORS.length].hex }));
-    const mine = S.wishes.map((w) => ({ ...w, who: S.nick ? `${S.nick} (나)` : '나', mine: true }));
-    allWishes = [...samples, ...mine];
-    const shown = allWishes.slice(-order.length);
-    const ornaments = shown.map((w, i) => ornSVG(w.shape, w.color, order[i][0], order[i][1], i, w.mine)).join('');
-    /* 2026-12-08: 선으로 그린 트리 대신 Codex로 그린 입체 트리 그림(_작업원본/AI윈터페스타/트리/jobs_tree.sh tree1) 위에 장식을 단다 */
+    return slots.map((s, i) => [s, hash('slot' + i) % 1000]).sort((a, b) => a[1] - b[1]).map((x) => x[0]);
+  })();
+  /* 2026-12-08 교사 요청: 한 트리가 가득 차면(TREE_CAP개) 다음 트리로 넘어간다. 장식마다 몇 번째 트리인지(t) 기억 */
+  const TREE_CAP = 24;
+  let treePage = 0;
+  const treeOf = (w) => w.t || 0;
+  const nextTree = () => { let t = 0; while (S.wishes.filter((w) => treeOf(w) === t).length >= TREE_CAP) t++; return t; };
+  function freeSlot(t = 0) {
+    const used = S.wishes.filter((w) => w.x != null && treeOf(w) === t);
+    for (const s of TREE_SLOTS) if (!used.some((w) => Math.hypot(w.x - s[0], w.y - s[1]) < 18)) return clampTree(s[0], s[1]);
+    return clampTree(120 + Math.random() * 160, 200 + Math.random() * 200);
+  }
+  function drawTree(highlightLast) {
+    S.wishes.forEach((w) => { if (w.t == null) w.t = 0; });
+    S.wishes.forEach((w) => { if (w.x == null) { if (S.wishes.filter((v) => v !== w && v.x != null && treeOf(v) === treeOf(w)).length >= TREE_CAP) w.t = nextTree(); const [x, y] = freeSlot(treeOf(w)); w.x = x; w.y = y; } });
+    const who = S.nick ? `${S.nick} (나)` : '나';
+    allWishes = S.wishes.map((w) => ({ ...w, who }));
+    const pages = Math.max(1, ...S.wishes.map((w) => treeOf(w) + 1));
+    treePage = Math.min(treePage, pages - 1);
     $('#treeSvg').innerHTML = `${ornDefs()}
       <image href="img/tree.jpg?v=1" x="0" y="0" width="400" height="600" preserveAspectRatio="xMidYMid slice"/>
-      ${ornaments}`;
-    $('#treeCount').textContent = `장식 ${shown.length}개 · 예시 소원 ${samples.length}개 포함`;
-    window.__shownWishes = shown;
+      ${allWishes.map((w, i) => (treeOf(w) === treePage ? ornSVG(w.shape, w.color, w.x, w.y, i) : '')).join('')}`;
+    const onPage = allWishes.filter((w) => treeOf(w) === treePage).length;
+    $('#treeCount').innerHTML = (pages > 1 ? `<span class="tree-nav"><button type="button" class="btn" id="treePrev" ${treePage ? '' : 'disabled'} aria-label="앞 트리">◀</button><b>트리 ${treePage + 1}/${pages}</b><button type="button" class="btn" id="treeNext" ${treePage < pages - 1 ? '' : 'disabled'} aria-label="다음 트리">▶</button></span>` : '')
+      + (allWishes.length ? `이 트리 장식 ${onPage}/${TREE_CAP}개 · 모두 ${allWishes.length}개. 장식을 꾹 눌러 끌면 자리를 옮길 수 있어요${onPage >= TREE_CAP ? '. 이 트리가 가득 차서 새 장식은 다음 트리에 달려요' : ''}` : '아직 장식이 없어요. 소원을 적어 첫 장식을 달아 보세요.');
+    if ($('#treePrev')) { $('#treePrev').onclick = () => { treePage--; $('#treePop').hidden = true; drawTree(false); }; $('#treeNext').onclick = () => { treePage++; $('#treePop').hidden = true; drawTree(false); }; }
+    window.__shownWishes = allWishes;
     if (highlightLast) {
       const g = $$('#treeSvg .orn.mine').pop();
-      if (g) { g.classList.add('pop'); showWish(shown.length - 1); }
+      if (g) { g.classList.add('pop'); showWish(allWishes.length - 1); }
     }
   }
+  let allWishes = [];
   function showWish(i) {
     const w = window.__shownWishes[i];
     if (!w) return;
@@ -1004,50 +1114,149 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
     p.hidden = false;
     p.textContent = `"${w.wish}" — ${w.who}`;
   }
-  $('#treeSvg').addEventListener('click', (e) => { const g = e.target.closest('.orn'); if (g) showWish(Number(g.dataset.i)); });
-  $('#treeSvg').addEventListener('keydown', (e) => { const g = e.target.closest('.orn'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); showWish(Number(g.dataset.i)); } });
+  /* 끌어서 옮기기: 6px 넘게 움직이면 옮기기, 아니면 눌러 소원 보기 */
+  let drag = null;
+  const svgPt = (e) => { const svg = $('#treeSvg'), p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); };
+  $('#treeSvg').addEventListener('pointerdown', (e) => {
+    const g = e.target.closest('.orn'); if (!g) return;
+    e.preventDefault();
+    drag = { g, i: Number(g.dataset.i), sx: e.clientX, sy: e.clientY, moved: false };
+    g.setPointerCapture(e.pointerId);
+  });
+  $('#treeSvg').addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    if (!drag.moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 6) return;
+    drag.moved = true; drag.g.classList.add('dragging');
+    const p = svgPt(e), [x, y] = clampTree(p.x, p.y);
+    drag.g.setAttribute('transform', `translate(${x} ${y}) scale(1.3)`);
+    drag.x = x; drag.y = y;
+  });
+  const endDrag = () => {
+    if (!drag) return;
+    const d = drag; drag = null; d.g.classList.remove('dragging');
+    if (d.moved && d.x != null) { S.wishes[d.i].x = d.x; S.wishes[d.i].y = d.y; save(); $('#treePop').hidden = true; } else showWish(d.i);
+  };
+  $('#treeSvg').addEventListener('pointerup', endDrag);
+  $('#treeSvg').addEventListener('pointercancel', endDrag);
+  $('#treeSvg').addEventListener('keydown', (e) => {
+    const g = e.target.closest('.orn'); if (!g) return;
+    const i = Number(g.dataset.i), mv = { ArrowLeft: [-6, 0], ArrowRight: [6, 0], ArrowUp: [0, -6], ArrowDown: [0, 6] }[e.key];
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showWish(i); }
+    else if (mv) { e.preventDefault(); const w = S.wishes[i]; [w.x, w.y] = clampTree(w.x + mv[0], w.y + mv[1]); save(); g.setAttribute('transform', `translate(${w.x} ${w.y}) scale(1.3)`); }
+  });
   $('#treeForm').addEventListener('submit', (e) => {
     e.preventDefault();
     const wish = $('#treeForm').wish.value.trim();
     const flat = wish.replace(/[\s.,!?~]/g, '');
     if (BAD_WORDS.some((b) => flat.includes(b))) { toast('AI 필터: 모두가 볼 수 있는 말로 다시 적어 주세요'); return; }
-    S.wishes.push({ wish, shape: orn.shape, color: ORN_COLORS.find((c) => c.id === orn.color).hex, at: Date.now() });
+    const t = nextTree(), [x, y] = freeSlot(t);
+    S.wishes.push({ wish, shape: orn.shape, color: colorHex(orn.color), at: Date.now(), x, y, t });
+    if (t !== treePage) toast(t > 0 && S.wishes.filter((w) => treeOf(w) === t).length === 1 ? `트리 ${t}이(가) 가득 차서 새 트리 ${t + 1}에 달았어요` : `트리 ${t + 1}에 달았어요`);
+    treePage = t;
     save();
     $('#treeForm').reset();
     orn.auto = true;
+    renderOrnPickers();
     drawTree(true);
     // 소원트리는 2026-12-08 교사 결정으로 도장(쿠폰) 대상에서 뺌: 너무 간단함
   });
 
-  /* ───────── 선생님 ───────── */
+  /* ───────── 선생님 ─────────
+     2026-12-08 교사 요청: 활동 기록(누가 언제 무엇을), 교환권 대기 명단(체크하면 '받음'으로 빠짐), 체크한 학생 쿠폰만 인쇄 */
+  const EV_NAME = (ev) => {
+    if (ev === 'enter') return '처음 입장';
+    if (ev === 'survey') return '설문 냄 · 필수';
+    if (ev === 'done') return '쿠폰 완성!';
+    if (ev === 'exchange') return '교환권 받음';
+    if (ev === 'unexchange') return '교환 되돌림';
+    if (ev.startsWith('stamp:')) return '도장 · ' + stampName(ev.slice(6));
+    return ev;
+  };
+  const kTime = (t) => { const d = new Date(t + 9 * 3600e3); return `${d.getUTCMonth() + 1}. ${d.getUTCDate()}. ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`; };
+  const adm = { pw: sessionStorage.getItem('festaAdm') || '', data: null, tab: 'wait', pick: new Set(), q: '' };
+  async function admLoad() {
+    const out = $('#doneList');
+    const res = await fetch('api/done', { headers: { 'x-admin': adm.pw } });
+    if (res.status === 401) { sessionStorage.removeItem('festaAdm'); adm.pw = ''; $('#doneForm').hidden = false; out.innerHTML = '<p class="warn bad">비밀번호가 맞지 않아요.</p>'; return; }
+    adm.data = await res.json();
+    sessionStorage.setItem('festaAdm', adm.pw);
+    $('#doneForm').hidden = true;
+    admRender();
+  }
+  function admRender() {
+    const D = adm.data, rows = D.rows || [];
+    const wait = rows.filter((r) => !r.exchanged_at), got = rows.filter((r) => r.exchanged_at);
+    const tabs = [['wait', `교환 대기 ${wait.length}`], ['got', `받음 ${got.length}`], ['log', '활동 기록'], ['booth', '부스별']];
+    const head = `<div class="adm-sum"><span>입장 <b>${D.people}</b>명</span><span>설문 <b>${D.surveys}</b>명</span><span>쿠폰 완성 <b>${rows.length}</b>명</span><span>교환 <b>${got.length}</b>명</span><button type="button" class="linkbtn" id="admRe">새로 고침</button></div>
+      <div class="adm-tabs" role="tablist">${tabs.map(([k, t]) => `<button type="button" role="tab" aria-selected="${adm.tab === k}" class="pk${adm.tab === k ? ' on' : ''}" data-tab="${k}">${t}</button>`).join('')}</div>`;
+    let body = '';
+    if (adm.tab === 'wait' || adm.tab === 'got') {
+      const list = (adm.tab === 'wait' ? wait : got).slice().sort((a, b) => a.sid.localeCompare(b.sid));
+      const n = list.filter((r) => adm.pick.has(r.sid)).length;
+      body = list.length ? `<p class="hint">${adm.tab === 'wait' ? '쿠폰을 완성했지만 아직 교환권을 받지 않은 학생이에요. 체크한 뒤 아래 단추를 눌러요. 교환 완료로 옮기면 이 명단에서 빠져요.' : '교환권을 받은 학생이에요. 잘못 체크했으면 되돌릴 수 있어요.'}</p>
+        <table class="adm-table"><tr><th><input type="checkbox" id="admAll" aria-label="모두 고르기"${n && n === list.length ? ' checked' : ''}></th><th>학번</th><th>학년·반·번호</th><th>완성</th><th>선택 체험</th>${adm.tab === 'got' ? '<th>받은 때</th>' : ''}</tr>
+        ${list.map((r) => `<tr><td><input type="checkbox" class="admPick" value="${esc(r.sid)}"${adm.pick.has(r.sid) ? ' checked' : ''} aria-label="${esc(r.sid)} 고르기"></td><td>${esc(r.sid)}</td><td>${esc(sidText(r.sid))}</td><td>${kTime(r.first_at)}</td><td>${r.n}</td>${adm.tab === 'got' ? `<td>${kTime(r.exchanged_at)}</td>` : ''}</tr>`).join('')}</table>
+        <div class="adm-act"><span>${n}명 고름</span>
+          ${adm.tab === 'wait' ? `<button type="button" class="btn" id="admPrint"${n ? '' : ' disabled'}>고른 학생 쿠폰 인쇄</button><button type="button" class="btn gold" id="admGive"${n ? '' : ' disabled'}>고른 학생 교환 완료</button>` : `<button type="button" class="btn" id="admUndo"${n ? '' : ' disabled'}>교환 되돌리기</button>`}
+          <button type="button" class="linkbtn" id="admCsv">CSV 내려받기</button></div>` : `<p class="hint">${adm.tab === 'wait' ? '기다리는 학생이 없어요.' : '아직 교환한 학생이 없어요.'}</p>`;
+    } else if (adm.tab === 'log') {
+      const q = adm.q.trim();
+      const log = (D.log || []).filter((l) => !q || l.sid.includes(q));
+      body = `<label class="adm-q">학번으로 찾기 <input id="admQ" inputmode="numeric" maxlength="4" value="${esc(q)}" placeholder="예) 1307"></label>
+        <table class="adm-table"><tr><th>때</th><th>학번</th><th>학년·반·번호</th><th>한 일</th></tr>${log.slice(0, 400).map((l) => `<tr class="ev-${esc(l.ev.split(':')[0])}"><td>${kTime(l.at)}</td><td>${esc(l.sid)}</td><td>${esc(sidText(l.sid))}</td><td>${esc(EV_NAME(l.ev))}</td></tr>`).join('')}</table>
+        <p class="hint">최근 ${Math.min(log.length, 400)}건(${q ? '찾은 것' : '모두'} ${log.length}건). 글 내용은 남기지 않고 무엇을 했는지만 남겨요.</p>`;
+    } else {
+      const cnt = Object.fromEntries((D.booths || []).map((b) => [b.id, b.n]));
+      const all = [...STAMPABLE, SURVEY_X];
+      const max = Math.max(1, ...all.map((e) => (e.id === 'survey' ? D.surveys : cnt[e.id] || 0)));
+      body = `<div class="adm-bars">${all.map((e) => { const v = e.id === 'survey' ? D.surveys : cnt[e.id] || 0; return `<div><span>${esc(stampName(e.id))}</span><i style="--w:${(v / max) * 100}%;--c:${e.color}"></i><b>${v}</b></div>`; }).join('')}</div><p class="hint">부스마다 도장을 받은 학생 수예요.</p>`;
+    }
+    $('#doneList').innerHTML = head + body;
+    $$('#doneList [data-tab]').forEach((b) => { b.onclick = () => { adm.tab = b.dataset.tab; adm.pick.clear(); admRender(); }; });
+    $('#admRe').onclick = () => admLoad();
+    $$('.admPick').forEach((c) => { c.onchange = () => { if (c.checked) adm.pick.add(c.value); else adm.pick.delete(c.value); admRender(); }; });
+    if ($('#admAll')) $('#admAll').onchange = (e) => { $$('.admPick').forEach((c) => (e.target.checked ? adm.pick.add(c.value) : adm.pick.delete(c.value))); admRender(); };
+    if ($('#admQ')) $('#admQ').oninput = (e) => { adm.q = e.target.value; admRender(); const q = $('#admQ'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); };
+    const mark = async (on) => {
+      const sids = [...adm.pick];
+      if (!sids.length) return;
+      if (!confirm(`${sids.length}명을 ${on ? '교환 완료로' : '교환 대기로 되돌려'} 바꿀까요?`)) return;
+      await fetch('api/exchange', { method: 'POST', headers: { 'content-type': 'application/json', 'x-admin': adm.pw }, body: JSON.stringify({ sids, on }) });
+      adm.pick.clear(); toast(on ? '교환 완료로 옮겼어요' : '대기 명단으로 되돌렸어요'); admLoad();
+    };
+    if ($('#admGive')) $('#admGive').onclick = () => mark(true);
+    if ($('#admUndo')) $('#admUndo').onclick = () => mark(false);
+    if ($('#admPrint')) $('#admPrint').onclick = () => printCoupons([...adm.pick].sort());
+    if ($('#admCsv')) $('#admCsv').onclick = () => {
+      const csv = '﻿학번,학년·반·번호,완성한 때,선택 체험 수,받은 때\n' + rows.map((r) => [r.sid, sidText(r.sid), kTime(r.first_at), r.n, r.exchanged_at ? kTime(r.exchanged_at) : ''].join(',')).join('\n');
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = '교환권_명단.csv'; a.click();
+    };
+  }
+  /* 인쇄 쿠폰: A4 한 장에 8장(2×4). 오른쪽 '사용 확인' 칸에 WINTER CAFE 사용 완료 도장을 찍는다 */
+  function printCoupons(sids) {
+    if (!sids.length) return;
+    const area = $('#printArea');
+    area.innerHTML = sids.map((sid) => `<div class="pt">
+      <div class="pt-main">
+        <p class="pt-top"><span>${esc(F.title)}</span><span>${esc(F.school)}</span></p>
+        <p class="pt-title">WINTER CAFE</p>
+        <p class="pt-sub">교환권 · 1인 1매</p>
+        <p class="pt-who"><b>${esc(sid)}</b> ${esc(sidText(sid))}</p>
+        <p class="pt-what">${esc(F.cafeMenu)}<br>${esc(F.cafeWhen || '')}</p>
+        <img class="pt-seal" src="img/seal_name.png" alt="미래교육부 한예지">
+      </div>
+      <div class="pt-stub"><span>사용 확인</span><i></i></div>
+    </div>`).join('');
+    document.body.classList.add('printing');
+    const done = () => { document.body.classList.remove('printing'); window.removeEventListener('afterprint', done); };
+    window.addEventListener('afterprint', done);
+    Promise.all([...area.querySelectorAll('img')].map((im) => (im.complete ? 0 : new Promise((r) => { im.onload = im.onerror = r; })))).then(() => print());
+  }
+  window.__festaPrint = printCoupons;   // 시험용
   function renderTeacher() {
     $('#cafeNote').textContent = `간식은 ${F.cafeLimit}개 준비 기준이에요. 참여 학생이 더 많을 수 있으니, 선착순 기준 등을 미리 정해 두세요.`;
-    $('#doneForm').onsubmit = async (e) => {
-      e.preventDefault();
-      const out = $('#doneList');
-      out.innerHTML = '<p class="hint">불러오는 중…</p>';
-      try {
-        const res = await fetch('api/done', { headers: { 'x-admin': $('#donePw').value } });
-        if (res.status === 401) { out.innerHTML = '<p class="warn bad">비밀번호가 맞지 않아요.</p>'; return; }
-        const rows = (await res.json()).rows || [];
-        const DAY = ['일', '월', '화', '수', '목', '금', '토'];
-        const kday = (t) => new Date(t + 9 * 3600e3).toISOString().slice(0, 10);
-        const label = (d, plus) => { const x = new Date(Date.parse(d) + plus * 864e5); return `${x.getUTCMonth() + 1}. ${x.getUTCDate()}.(${DAY[x.getUTCDay()]})`; };
-        const by = {};
-        rows.forEach((r) => { (by[kday(r.first_at)] ||= []).push(r); });
-        const days = Object.keys(by).sort();
-        out.innerHTML = days.length ? days.map((d) => {
-          const list = by[d].sort((a, b) => a.sid.localeCompare(b.sid));
-          return `<div class="done-day"><h4>${label(d, 0)} 완성 → <b>${label(d, 1)} 오후 배부</b> · ${list.length}명</h4>
-            <table><tr><th>학번</th><th>학년·반·번호</th><th>선택 체험</th><th>받음</th></tr>${list.map((r) => `<tr><td>${esc(r.sid)}</td><td>${esc(sidText(r.sid))}</td><td>${r.n}</td><td>□</td></tr>`).join('')}</table></div>`;
-        }).join('') + '<p><button type="button" class="btn" id="doneCsv">CSV 내려받기</button> <button type="button" class="btn" onclick="print()">인쇄</button></p>'
-          : '<p class="hint">아직 도장을 다 모은 학생이 없어요.</p>';
-        if ($('#doneCsv')) $('#doneCsv').onclick = () => {
-          const csv = '\ufeff완성한 날,배부할 날,학번,학년·반·번호,선택 체험 수\n' + days.flatMap((d) => by[d].map((r) => [label(d, 0), label(d, 1) + ' 오후', r.sid, sidText(r.sid), r.n].join(','))).join('\n');
-          const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = '교환권_명단.csv'; a.click();
-        };
-      } catch (err) { out.innerHTML = '<p class="warn bad">불러오지 못했어요. 인터넷을 확인해 주세요.</p>'; }
-    };
+    $('#doneForm').onsubmit = (e) => { e.preventDefault(); adm.pw = $('#donePw').value; $('#doneList').innerHTML = '<p class="hint">불러오는 중…</p>'; admLoad().catch(() => { $('#doneList').innerHTML = '<p class="warn bad">불러오지 못했어요. 인터넷을 확인해 주세요.</p>'; }); };
+    if (adm.pw) admLoad().catch(() => {});
   }
 
   /* ───────── 분석기 부스: 댓글 렌즈·프레임 렌즈 (이 사이트 lens/ 안, 같은 출처) ─────────
@@ -1061,8 +1270,8 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
       '가설을 <b>내 휴대폰 AI</b>에게 반박받아 결론을 고치고, 탐구 방향까지 정하면 끝!'] },
     frame: { file: 'frame', name: '프레임 렌즈', rules: [
       '사건을 하나 골라요. 실제 빅카인즈 기사로 만든 <b>강릉 가뭄 (2025)</b>이 있어요. 내가 궁금한 사건은 빅카인즈에서 직접 받아 올려도 돼요.',
-      '제목을 먼저 뜯어 보고, 견줄 <b>언론사 두 곳</b>을 골라요.',
-      '보도량과 자주 쓴 말을 견주어 두 언론사의 <b>틀(프레임)</b>을 가설로 세워요.',
+      '제목을 먼저 뜯어 보고, 견줄 <b>기사 묶음 두 개</b>(예: 가까이서 겪은 지역 신문 / 멀리서 전한 전국 신문)를 골라요.',
+      '보도량과 자주 쓴 말을 견주어, 같은 사건이 어떤 낱말로 전해졌는지 <b>틀(프레임)</b>을 가설로 세워요. 어느 신문이 옳은지·정치 성향을 가리는 활동이 아니에요.',
       '가설을 <b>내 휴대폰 AI</b>에게 반박받아 다듬고, 탐구 방향까지 정하면 끝!'] }
   };
   function lensBig(id, on) {
@@ -1079,7 +1288,7 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
   function lensRender(id) {
     const L = LENS[id], box = $('#' + id + 'Box');
     if ($('#lnFrame-' + id)) { paintLens(id); return; }   // 창을 다시 만들면 처음부터 열리므로 그대로 둔다
-    const src = `lens/${L.file}.html?v=7&sid=${encodeURIComponent(S.sid || '')}`;
+    const src = `lens/${L.file}.html?v=8&sid=${encodeURIComponent(S.sid || '')}`;
     box.innerHTML = `<ol class="rules-ol">${L.rules.map((r) => `<li>${r}</li>`).join('')}</ol>
       <div class="frame-wrap" id="lnWrap-${id}"><div class="frame-bar"><span>${L.name}</span><button type="button" class="btn" id="lnBig-${id}">크게 보기</button></div>
         <iframe class="lnFrame" id="lnFrame-${id}" src="${src}" title="${L.name}"></iframe></div>
@@ -1097,10 +1306,20 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
   window.addEventListener('hashchange', () => { lensBig('comment', false); lensBig('frame', false); });
 
   /* ───────── 이동 ───────── */
+  /* 활동마다 교육적 의미(data.js EDU): 부스 머리 아래에 한 번만 붙인다 */
+  function eduBox(view) {
+    const E = (window.EDU || {})[view], sec = $('#v-' + view);
+    if (!E || !sec || sec.querySelector('.edu')) return;
+    const head = sec.querySelector('.exp-head');
+    if (!head) return;
+    head.insertAdjacentHTML('afterend', `<details class="edu"><summary>이 활동을 하는 까닭 <small>의도 · AI가 맡는 일 · 해 보면 얻는 것</small></summary>
+      <dl><dt>의도</dt><dd>${esc(E.aim)}</dd><dt>AI가 맡는 일</dt><dd>${esc(E.ai)}</dd><dt>해 보면</dt><dd>${esc(E.effect)}</dd></dl></details>`);
+  }
   function route() {
     const r = (location.hash || '#home').slice(1);
     const known = ['home', 'passport', 'pitch', 'study', 'thanks', 'tree', 'paper', 'webtoon', 'detect', 'comment', 'frame', 'survey', 'teacher'];
     const view = known.includes(r) ? r : 'home';
+    eduBox(view);
     $$('.view').forEach((v) => v.classList.toggle('on', v.id === `v-${view}`));
     clearInterval(clockT);
     if (view === 'home') renderHome();

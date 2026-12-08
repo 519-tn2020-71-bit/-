@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
-<link rel="stylesheet" href="style.css?v=19">
+<link rel="stylesheet" href="style.css?v=29">
 </head>
 <body>
 <canvas id="snow" aria-hidden="true"></canvas>
@@ -120,14 +120,14 @@
 
   <section class="view" id="v-frame">
     <a href="#home" class="back">← 처음으로</a>
-    <div class="exp-head"><p class="tag" style="color:#d4570f">FRAME LENS</p><h2>프레임 렌즈</h2><p>같은 사건을 두 언론사가 어떻게 보도했는지 <b>뉴스 데이터</b>(빅카인즈)로 견주어요. 제목, 보도량, 자주 쓴 말에서 기사의 <b>틀(프레임)</b>을 찾아 가설을 세워요.</p></div>
+    <div class="exp-head"><p class="tag" style="color:#d4570f">FRAME LENS</p><h2>프레임 렌즈</h2><p>같은 사건이 기사마다 어떤 낱말로 전해졌는지 <b>뉴스 데이터</b>(빅카인즈)로 견주어요. 제목, 보도량, 자주 쓴 말에서 낱말 선택이 만드는 <b>틀(프레임)</b>을 찾아 가설을 세워요. 어느 신문이 옳은지·정치 성향을 가리는 활동이 아니에요.</p></div>
     <div class="panel narrow" id="frameBox"></div>
   </section>
 
   <!-- 소원트리 -->
   <section class="view" id="v-tree">
     <a href="#home" class="back">← 처음으로</a>
-    <div class="exp-head"><p class="tag" style="color:#6c5ce7">TOGETHER</p><h2>디지털 소원트리</h2><p>새해 소원을 적으면 장식이 되어 우리 학교 트리에 달려요. 장식을 누르면 다른 친구의 소원을 볼 수 있어요.</p></div>
+    <div class="exp-head"><p class="tag" style="color:#6c5ce7">TOGETHER</p><h2>디지털 소원트리</h2><p>새해 소원을 적으면 장식이 되어 트리에 달려요. 장식을 누르면 소원이 보이고, 꾹 눌러 끌면 원하는 자리로 옮길 수 있어요.</p></div>
     <div class="two tree-wrap">
       <div class="panel tree-panel">
         <svg id="treeSvg" viewBox="0 0 400 600" role="img" aria-label="소원 장식이 달린 트리"></svg>
@@ -150,12 +150,12 @@
     <div class="panel narrow teacher">
       <h2>선생님용 안내</h2>
       <ol>
-        <li>학생이 필수 2가지(감사 엽서·설문)와 선택 체험 3개를 마치면 학번이 저절로 <b>교환권 명단</b>에 올라가요. 아래에서 날짜별로 보고, 완성한 <b>다음 날 오후</b>에 교환권을 한 장씩 나눠 주세요.</li>
+        <li>학생이 필수 2가지(감사 엽서·설문)와 선택 체험 2개를 마치면 학번이 저절로 <b>교환권 명단</b>에 올라가요. 아래 <b>교환 대기</b>에서 학생을 체크해 쿠폰을 인쇄하고, 나눠 준 뒤 <b>교환 완료</b>를 누르면 명단에서 빠져요(완성한 다음 날 오후 배부).</li>
         <li>명단은 학생 휴대전화가 보낸 것이라, 받을 때 학번이 본인인지 확인해 주세요. 한 사람에게 한 장이에요.</li>
         <li>휴대전화가 없는 학생은 공용 태블릿으로 체험하고 똑같이 확인받으면 돼요. AI 앱을 쓸 수 없는 학생은 친구와 짝을 지어 친구의 AI로 함께 하면 돼요.</li>
       </ol>
       <p class="hint" id="cafeNote"></p>
-      <h3>교환권 명단</h3>
+      <h3>관리: 교환권 명단 · 활동 기록</h3>
       <form id="doneForm" class="done-form"><input id="donePw" type="password" placeholder="관리 비밀번호(카드방 관리와 같음)" autocomplete="current-password" required> <button class="btn">명단 보기</button></form>
       <div id="doneList"></div>
     </div>
@@ -175,11 +175,12 @@
 </div>
 
 <div class="toast" id="toast" role="status"></div>
+<div id="printArea" aria-hidden="true"></div>
 <canvas id="fx" aria-hidden="true"></canvas>
 
-<script src="config.js?v=8"></script>
-<script src="data.js?v=17"></script>
-<script src="app.js?v=31"></script>
+<script src="config.js?v=10"></script>
+<script src="data.js?v=18"></script>
+<script src="app.js?v=42"></script>
 <script src="reindeer.js?v=8"></script>
 </body>
 </html>
