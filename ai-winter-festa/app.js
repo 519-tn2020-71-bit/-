@@ -384,7 +384,7 @@
   const D = window.DESIGN;
   const AEMPTY = () => ({ stage: 'interview', qi: 0, a: {}, name: '', built: [], back: false });
   S.app2 = { ...AEMPTY(), ...(S.app2 || {}) };
-  const AP = () => S.app2;
+  const AP = () => S.app2 || (S.app2 = AEMPTY());   // 학번을 바꾸면 S가 새로 만들어져 app2가 없을 수 있다(2026-12-09)
   const slotOf = (id) => D.slots.find((s) => s.id === id);
   const valOf = (id) => { const x = AP().a[id]; return x ? x.v : (slotOf(id).multi ? [] : ''); };
   const txtOf = (id) => { const v = valOf(id); return Array.isArray(v) ? v.join(', ') : v; };
