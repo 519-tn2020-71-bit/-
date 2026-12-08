@@ -150,6 +150,27 @@ mark{background:light-dark(#fff1b8,#4d4214);color:inherit;border-radius:3px;padd
 .co u{display:block;height:8px;border-radius:4px;background:var(--b);text-decoration:none}
 .co span{text-align:right;font-size:13px;font-weight:600;color:var(--sub);white-space:nowrap;line-height:1.4}
 .blk .tag{margin:0}
+.lensload{position:fixed;inset:0;z-index:30;background:var(--bg);overflow:hidden;opacity:0;transition:opacity .3s}.lensload.on{opacity:1}
+.ll-field{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.ll-row{position:absolute;left:0;display:flex;white-space:nowrap;animation:llmove linear infinite}
+.ll-row span{display:inline-flex;align-items:center;gap:14px;padding-right:14px;font-size:15px;font-weight:600}
+.ll-row b{display:inline-block;height:12px;border-radius:6px;background:currentColor;opacity:.5}
+.ll-row i{font-style:normal;opacity:.5}
+@keyframes llmove{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.ll-blur{color:var(--mute);filter:blur(3px);opacity:.5}
+.ll-sharp{color:var(--ink);-webkit-mask:radial-gradient(circle 59px at calc(var(--x) - 74px) var(--y),#000 96%,transparent 100%),radial-gradient(circle 59px at calc(var(--x) + 74px) var(--y),#000 96%,transparent 100%);mask:radial-gradient(circle 59px at calc(var(--x) - 74px) var(--y),#000 96%,transparent 100%),radial-gradient(circle 59px at calc(var(--x) + 74px) var(--y),#000 96%,transparent 100%)}
+.ll-tint,.ll-frame{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.ll-tint .ta{fill:var(--aS)}.ll-tint .tb{fill:var(--bS)}
+.ll-frame{color:var(--ink);filter:drop-shadow(0 6px 10px var(--shadow))}
+.ll-card{position:absolute;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(88vw,420px);background:var(--card);border-radius:22px;padding:20px 22px;box-shadow:0 10px 30px var(--shadow)}
+.ll-card>b{font-size:18px}
+.ll-card ol{list-style:none;padding:0;margin:12px 0;display:grid;gap:6px;font-size:15px;color:var(--mute)}
+.ll-card li::before{content:"○";display:inline-block;width:1.4em;color:var(--line)}
+.ll-card li.now{color:var(--ink);font-weight:700}.ll-card li.now::before{content:"◉";color:var(--blue)}
+.ll-card li.done{color:var(--sub)}.ll-card li.done::before{content:"✓";color:var(--ok)}
+.ll-card small{font-weight:500;color:var(--mute)}
+.ll-card .track{height:6px;border-radius:3px;background:var(--bg2);overflow:hidden}.ll-card .fill{height:100%;width:0;background:var(--blue);transition:width .3s}
+.ll-msg{margin:10px 0 0}
 .stack{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--bg2)}.stack i{display:block;height:100%}
 .emo-row{margin:18px 0}.emo-row>b{display:block;font-size:15px;margin-bottom:6px}.emo-row>.note{display:block;margin-top:5px}
 .chip small{margin-left:6px}
@@ -183,7 +204,7 @@ mark{background:light-dark(#fff1b8,#4d4214);color:inherit;border-radius:3px;padd
 <section class="step on" data-s="0">
   <h2>1. 들여다볼 영상 고르기</h2>
   <p class="lead">유튜브 댓글을 모아 <b>형태소 분석</b>(바른 API)으로 낱말을 나눈 뒤, 어떤 말이 많이 나오고 어떤 말이 공감받는지 직접 탐구해요.</p>
-  <div id="picks"></div>
+  <div id="picks"></div><div id="pickAsk"></div>
   <label class="f" for="url">또는 유튜브 링크 붙여 넣기</label>
   <input type="url" id="url" inputmode="url" placeholder="https://youtu.be/…">
   <div class="opts">
@@ -212,6 +233,7 @@ mark{background:light-dark(#fff1b8,#4d4214);color:inherit;border-radius:3px;padd
   <div class="tabs" role="tablist" id="ftabs"></div>
   <div id="freq"></div>
   <div class="check" id="predCheck"></div>
+  <div id="grp"></div>
 </section>
 
 <section class="step" data-s="3">
@@ -286,7 +308,7 @@ mark{background:light-dark(#fff1b8,#4d4214);color:inherit;border-radius:3px;padd
 
 <nav class="nav"><div class="wrap"><button class="btn ghost" id="prev">이전</button><button class="btn" id="next">다음</button><small id="hint"></small></div></nav>
 
-<script src="comment-picks.js?v=1"></script>
+<script src="comment-picks.js?v=2"></script>
 <script>
 {
 const SID=(new URLSearchParams(location.search).get("sid")||"").replace(/D/g,"").slice(0,4);
@@ -307,15 +329,15 @@ const jo=(w,a,b)=>{const c=w.charCodeAt(w.length-1);return w+(c>=0xac00&&c<=0xd7
 const pj=(w,a,b)=>jo(w,a,b).slice(w.length);
 const pct=x=>Math.round(x*100)+"%";
 
-const S={netFocus:null,lk:"sum",emo:"pos",step:0,src:null,url:"",n:300,order:"relevance",data:null,ftab:"n",open:null,cmp:"like",co:null,mood:null,pw:["","",""],predWhy:"",find:"",why:"",rebut:"",final:"",path:null,paths:{}};
+const S={netFocus:null,lk:"sum",emo:"pos",step:0,src:null,url:"",n:500,order:"relevance",data:null,ftab:"n",open:null,cmp:"like",co:null,mood:null,pw:["","",""],predWhy:"",find:"",why:"",rebut:"",final:"",path:null,paths:{}};
 const store={get(){try{return JSON.parse(localStorage.getItem("commentLens2"+(SID?"_"+SID:""))||"null")}catch(e){return null}},set(v){try{localStorage.setItem("commentLens2"+(SID?"_"+SID:""),JSON.stringify(v))}catch(e){}}};
 const save=()=>store.set(S);
 
 /* ---------- 수집 ---------- */
 function vidOf(u){u=(u||"").trim();const m=u.match(/(?:v=|youtu\.be\/|shorts\/|embed\/|live\/)([\w-]{11})/);return m?m[1]:/^[\w-]{11}$/.test(u)?u:null}
-const prog=(p,m)=>{$("load").hidden=false;$("fill").style.width=p+"%";$("loadMsg").textContent=m};
+const prog=(p,m)=>{loaderProg(p,m);$("load").hidden=false;$("fill").style.width=p+"%";$("loadMsg").textContent=m};
 async function collect(){
-  if(S.src==="sample"){const d=JSON.parse(JSON.stringify(SAMPLE));d.engine="예시용으로 미리 나눈 낱말";d.comments.forEach(c=>{c.n=c.n.filter(x=>!STOP_N.has(x));c.p=c.p.filter(x=>!STOP_P.has(x.slice(0,-1)))});prog(100,"가상 예시 댓글을 불러왔어요");return d}
+  if(S.src==="sample"){const d=JSON.parse(JSON.stringify(SAMPLE));d.engine="예시용으로 미리 나눈 낱말";d.comments.forEach(c=>{c.n=c.n.filter(x=>!STOP_N.has(x));c.p=c.p.filter(x=>!STOP_P.has(x.slice(0,-1)))});loaderFeed(d.comments);prog(100,"가상 예시 댓글을 불러왔어요");return d}
   const id=S.src==="url"?vidOf(S.url):S.src;
   if(!id)throw new Error("유튜브 링크를 확인해 주세요.");
   prog(10,"댓글을 모으는 중…");
@@ -324,7 +346,7 @@ async function collect(){
   const j=await r.json().catch(()=>({}));
   if(!r.ok)throw new Error(j.error||"댓글을 가져오지 못했어요.");
   if(!j.comments||j.comments.length<20)throw new Error("댓글이 너무 적어요(20개 미만). 다른 영상을 골라 주세요.");
-  j.order=S.order==="time"?"최신순":"인기순";
+  j.order=S.order==="time"?"최신순":"인기순";j.pick=CONFIG.picks.some(p=>p.id===id)?id:null;loaderFeed(j.comments);
   prog(40,`댓글 ${j.comments.length}개를 모았어요. 낱말을 나누는 중…`);
   await tokenize(j);
   return j;
@@ -522,6 +544,68 @@ function netMark(){
   G.lines.forEach((l,k)=>{const e=G.edges[k],on=e.s===sel||e.t===sel;l.setAttribute("stroke",on?"var(--blue)":"#b9c2cd");l.setAttribute("stroke-opacity",on?.85:.55)});
 }
 
+/* ---------- 탐구 질문 낱말 묶음 (선생님이 추천 영상마다 comment-picks.js 에 정해 둠) ---------- */
+const PH={find:$("find").placeholder,why:$("why").placeholder};
+const pickOf=()=>S.data&&S.data.pick?CONFIG.picks.find(p=>p.id===S.data.pick)||null:null;
+function grpStats(){const P=pickOf();if(!P||!Array.isArray(P.groups))return null;const cs=S.data.comments,N=cs.length||1;
+  return P.groups.map(g=>{const l=cs.filter(c=>g.w.some(w=>c.t.includes(w)));return{t:g.t,w:g.w,n:l.length,p:l.length/N,avg:l.length?l.reduce((s,c)=>s+c.l,0)/l.length:0,l}})}
+function rGrp(){const el=$("grp");if(!el)return;const P=pickOf(),st=grpStats();if(!st){el.innerHTML="";return}
+  const mx=Math.max(.01,...st.map(x=>x.p));
+  el.innerHTML=`<div class="card"><h3 style="margin-top:0">탐구 질문으로 묶어 보기</h3><div class="q" style="margin:14px 0">${esc(P.ask||"")}</div>
+  <p class="mute">선생님이 정한 낱말 묶음마다 그 말이 든 댓글이 몇 %인지 셌어요. 묶음을 누르면 실제 댓글이 보여요.</p>
+  ${st.map((g,i)=>{const op=S.open==="g"+i;return`<button class="fr" data-gi="${i}" aria-expanded="${op}"><span class="rk">${i+1}</span><b>${esc(g.t)}</b><u style="width:${(g.p/mx*100).toFixed(1)}%"></u><span class="v">${pct(g.p)}</span>${op?`<span class="kw"><span class="note">댓글 ${g.n}개 · 좋아요 평균 ♥${fmtN(g.avg)}<br>찾은 말: ${g.w.map(esc).join(", ")}</span>${[...g.l].sort((a,b)=>b.l-a.l).slice(0,4).map(c=>`<p>${hlMany(short(c.t),g.w.filter(w=>c.t.includes(w)))} <span class="note">♥${c.l}</span></p>`).join("")||'<p class="note">이 묶음의 댓글이 없어요.</p>'}</span>`:""}</button>`}).join("")}
+  <p class="note">글자가 들어 있는지로 세어서 뜻이 다른 말이 섞일 수 있어요. 댓글을 열어 확인하고, 빠진 말은 없는지 찾아보세요. ‘사겠다’고 쓴 것이 정말 샀다는 뜻은 아니라는 것도 기억해요.</p></div>`;
+}
+function grpLines(){const P=pickOf(),st=grpStats();if(!st)return"";
+  return`- 탐구 질문: ${P.ask}\n- 낱말 묶음별 댓글 비율(글자가 든 댓글을 셈): ${st.map(g=>`${g.t} ${pct(g.p)}(${g.n}개, 좋아요 평균 ${Math.round(g.avg)})`).join(", ")}\n`}
+function rPickAsk(){const el=$("pickAsk");if(!el)return;const P=CONFIG.picks.find(p=>p.id===S.src);
+  el.innerHTML=P&&P.ask?`<div class="check"><b>탐구 질문</b><br>${esc(P.ask)}${P.hint?`<br><span class="note">${esc(P.hint)}</span>`:""}</div>`:""}
+function phHyp(){const P=pickOf();$("find").placeholder=P&&P.ex&&P.ex.find||PH.find;$("why").placeholder=P&&P.ex&&P.ex.why||PH.why}
+
+/* ---------- 로딩: 안경 렌즈로 댓글을 들여다보는 장면 ----------
+   흐린 댓글 층 위에 같은 댓글 층을 두고, 안경 렌즈 두 개 모양으로만 또렷한 층을 보이게 한다. */
+const LL={el:null,t0:0,raf:0,p:0};
+function llRows(texts){
+  const H=innerHeight,rows=Math.ceil(H/38)+1,src=texts.length?texts:null;let k=0;const out=[];
+  for(let r=0;r<rows;r++){let s="";
+    if(src){const bits=[];while(bits.join("").length<160){bits.push(src[k++%src.length])}s=bits.map(esc).join('<i>·</i>')}
+    else s=Array.from({length:8},(_,i)=>`<b style="width:${50+((r*7+i*13)%6)*22}px"></b>`).join("");
+    out.push(`<div class="ll-row" style="top:${r*38+8}px;animation-duration:${46+(r*17)%30}s;animation-direction:${r%2?"reverse":"normal"}"><span>${s}</span><span>${s}</span></div>`)}
+  return out.join("");
+}
+function loaderShow(){
+  if(!LL.el){LL.el=document.createElement("div");LL.el.className="lensload";document.body.appendChild(LL.el)}
+  LL.el.innerHTML=`<div class="ll-field ll-blur"></div>
+  <svg class="ll-tint" aria-hidden="true"><circle class="ta" r="60"/><circle class="tb" r="60"/></svg>
+  <div class="ll-field ll-sharp"></div>
+  <svg class="ll-frame" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"><circle class="fa" r="62"/><circle class="fb" r="62"/><path class="br"/><path class="ea"/><path class="eb"/></g></svg>
+  <div class="ll-card"><b>댓글 렌즈로 들여다보는 중</b>
+    <ol><li data-k="0">댓글 모으기</li><li data-k="1">낱말 나누기 <small>형태소 분석</small></li><li data-k="2">렌즈 초점 맞추기</li></ol>
+    <div class="track"><div class="fill"></div></div><p class="mute ll-msg"></p></div>`;
+  LL.el.querySelectorAll(".ll-field").forEach(f=>f.innerHTML=llRows([]));
+  LL.el.hidden=false;LL.t0=performance.now();LL.p=0;requestAnimationFrame(()=>LL.el.classList.add("on"));
+  loaderProg(4,"댓글을 모으는 중…");
+  const still=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const tick=t=>{if(!LL.el||LL.el.hidden)return;const W=innerWidth,H=innerHeight,s=(t-LL.t0)/1000;
+    const x=W/2+(still?0:Math.sin(s*.7)*Math.min(W*.3,260)),y=H*.36+(still?0:Math.sin(s*1.1)*Math.min(H*.1,70));
+    LL.el.style.setProperty("--x",x+"px");LL.el.style.setProperty("--y",y+"px");
+    const a=[x-74,y],b=[x+74,y];
+    LL.el.querySelectorAll(".ta,.fa").forEach(c=>{c.setAttribute("cx",a[0]);c.setAttribute("cy",a[1])});
+    LL.el.querySelectorAll(".tb,.fb").forEach(c=>{c.setAttribute("cx",b[0]);c.setAttribute("cy",b[1])});
+    LL.el.querySelector(".br").setAttribute("d",`M${x-12} ${y-6}q12-12 24 0`);
+    LL.el.querySelector(".ea").setAttribute("d",`M${x-136} ${y-12}l-18-16`);
+    LL.el.querySelector(".eb").setAttribute("d",`M${x+136} ${y-12}l18-16`);
+    LL.raf=requestAnimationFrame(tick)};
+  cancelAnimationFrame(LL.raf);LL.raf=requestAnimationFrame(tick);
+}
+function loaderFeed(cs){if(!LL.el||LL.el.hidden)return;const t=cs.slice(0,80).map(c=>short(c.t)).filter(Boolean);
+  const html=llRows(t);LL.el.querySelectorAll(".ll-field").forEach(f=>f.innerHTML=html)}
+function loaderProg(p,m){if(!LL.el||LL.el.hidden)return;LL.p=p;LL.el.querySelector(".fill").style.width=p+"%";LL.el.querySelector(".ll-msg").textContent=m||"";
+  const k=p<40?0:p<95?1:2;LL.el.querySelectorAll("li").forEach(li=>{const i=+li.dataset.k;li.className=i<k?"done":i===k?"now":""})}
+async function loaderHide(fail){if(!LL.el||LL.el.hidden)return;
+  if(!fail){loaderProg(100,"렌즈 초점을 맞췄어요");const left=1900-(performance.now()-LL.t0);if(left>0)await new Promise(r=>setTimeout(r,left));await new Promise(r=>setTimeout(r,350))}
+  LL.el.classList.remove("on");await new Promise(r=>setTimeout(r,300));LL.el.hidden=true;cancelAnimationFrame(LL.raf)}
+
 /* ---------- 화면 ---------- */
 const STEPS=10;
 let lastStep=-1,enterT=0;
@@ -556,7 +640,7 @@ let busy=false;
 function rPick(){
   const ps=[...CONFIG.picks.map(p=>({id:p.id,title:p.title,why:p.why||""})),{id:"sample",title:SAMPLE.title,why:"연습용 가짜 댓글 170개",sample:1}];
   $("picks").innerHTML=ps.map(p=>`<button class="pick" data-src="${esc(p.id)}" aria-pressed="${S.src===p.id}"><b>${esc(p.title)}${p.sample?'<span class="tag">가상 예시</span>':""}</b><span>${esc(p.why)}</span></button>`).join("");
-  $("url").value=S.url;
+  $("url").value=S.url;rPickAsk();
   document.querySelectorAll("#segN button").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.n===S.n));
   document.querySelectorAll("#segO button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.o===S.order));
 }
@@ -574,7 +658,7 @@ function rFreq(){
   $("ftabs").innerHTML=tabs.map(([k,l])=>`<button role="tab" data-ft="${k}" aria-selected="${S.ftab===k}">${l}</button>`).join("");
   const t=top(field(),15),mx=t.length?t[0][1]:1,hits=new Set(predHits().map(h=>h.word).filter(Boolean));
   $("freq").innerHTML=t.map(([w,k],i)=>{const op=S.open===w;return`<button class="fr${hits.has(w)?" hit":""}" data-w="${esc(w)}" aria-expanded="${op}"><span class="rk">${i+1}</span><b>${esc(w)}</b><u style="width:${(k/mx*100).toFixed(1)}%"></u><span class="v">${k}개</span>${op?`<span class="kw">${withWord(w,3).map(c=>`<p>${hl(short(c.t),w)} <span class="note">♥${c.l}</span></p>`).join("")}</span>`:""}</button>`}).join("");
-  $("predCheck").innerHTML=predHtml();
+  $("predCheck").innerHTML=predHtml();rGrp();
 }
 function predHtml(){return`<b>내 예측 확인</b><br>`+predHits().map(h=>`‘${esc(h.w)}’ → ${h.rank?`전체 ${h.rank}위${h.word!==h.w?` (‘${esc(h.word)}’로 셈)`:""}`:"상위 400위 안에 없음"}`).join("<br>")+`<br>분위기 예측: <b>${esc(S.mood||"")}</b> — 낱말과 댓글을 보고 직접 판단해 보세요.`}
 function rCmp(){
@@ -595,7 +679,7 @@ function rCo(){
   $("coList").innerHTML=`<p class="side">‘${esc(S.co)}’${pj(S.co,"이","가")} 나온 댓글 ${r.n}개에서 유난히 자주 함께 나온 말</p>`+(r.list.length?r.list.map(x=>`<div class="co"><b>${esc(x.x)}</b><u style="width:${(x.lift/mx*100).toFixed(1)}%"></u><span>평소의 ${x.lift.toFixed(1)}배<br>${x.k}개 댓글</span></div>`).join(""):'<p class="note">함께 자주 나온 말이 아직 없어요. 댓글을 더 모으면 보일 수 있어요.</p>')+
    `<div class="kw" style="padding-left:0">${r.ex.map(c=>`<p>${hl(short(c.t),S.co)} <span class="note">♥${c.l}</span></p>`).join("")}</div>`;
 }
-function rHyp(){$("predCheck2").innerHTML=predHtml();$("predWhy").value=S.predWhy;$("find").value=S.find;$("why").value=S.why}
+function rHyp(){$("predCheck2").innerHTML=predHtml();$("predWhy").value=S.predWhy;$("find").value=S.find;$("why").value=S.why;phHyp()}
 function dataBlock(){
   const d=S.data,f=top("n",12),p=top("p",8),c=compare(),g=groups(),saveCmp=S.cmp;
   S.cmp=saveCmp==="like"?"time":"like";const c2=compare(),g2=groups();S.cmp=saveCmp;
@@ -613,7 +697,7 @@ ${p.length?`- 많이 나온 동사·형용사(기본형으로 묶음): ${p.map((
 - ${T[0].la} vs ${T[0].lb}
   · 초기 댓글에 더 많은 말: ${wl(T[1].A)}
   · 나중 댓글에 더 많은 말: ${wl(T[1].B)}
-${likeLines()}${emoLines()}${co&&co.list.length?`- '${S.co}'${pj(S.co,"과","와")} 함께 자주 나온 말(평소의 몇 배): ${co.list.map(x=>`${x.x} ${x.lift.toFixed(1)}배`).join(", ")}\n`:""}- 좋아요가 가장 많은 댓글 8개:
+${grpLines()}${likeLines()}${emoLines()}${co&&co.list.length?`- '${S.co}'${pj(S.co,"과","와")} 함께 자주 나온 말(평소의 몇 배): ${co.list.map(x=>`${x.x} ${x.lift.toFixed(1)}배`).join(", ")}\n`:""}- 좋아요가 가장 많은 댓글 8개:
 ${like}
 `}
 function likeLines(){const s=S.lk;S.lk="sum";const a=likeRank().slice(0,8);S.lk="avg";const b=likeRank().slice(0,8);S.lk=s;
@@ -730,6 +814,7 @@ document.addEventListener("click",e=>{
   if(d.emo){S.emo=d.emo;return render()}
   if(d.lw){S.open=S.open===d.lw?null:d.lw;return render()}
   if(d.netall){S.netFocus=null;return render()}
+  if(d.gi!==undefined){const k="g"+d.gi;S.open=S.open===k?null:k;return render()}
   if(d.co){S.co=d.co;return render()}
   if(d.path){S.path=d.path;S.paths[S.path]=S.paths[S.path]||{};render();return scrollTo(0,0)}
   if(d.back){S.path=null;return render()}
@@ -746,8 +831,8 @@ document.addEventListener("input",e=>{const t=e.target;
 $("next").addEventListener("click",async()=>{
   if(gate()||busy)return;
   if(S.step===0){busy=true;upd();$("err").textContent="";
-    try{const d=await collect();d.comments.forEach(c=>{c.n=c.n||[];c.p=c.p||[]});S.data=d;resetWork();S.step=1;busy=false;$("load").hidden=true;render();scrollTo(0,0)}
-    catch(err){busy=false;$("err").textContent=err.message;$("load").hidden=true;upd()}return}
+    loaderShow();try{const d=await collect();await loaderHide();d.comments.forEach(c=>{c.n=c.n||[];c.p=c.p||[]});S.data=d;resetWork();S.step=1;busy=false;$("load").hidden=true;render();scrollTo(0,0)}
+    catch(err){await loaderHide(true);busy=false;$("err").textContent=err.message;$("load").hidden=true;upd()}return}
   if(S.step===9){S.step=0;S.data=null;S.src=null;resetWork()}else S.step++;
   render();scrollTo(0,0);
 });
@@ -757,7 +842,7 @@ $("again").addEventListener("click",()=>{S.step=0;S.data=null;S.src=null;resetWo
 $("copyP").addEventListener("click",()=>copy(buildPrompt(),$("copied")));
 $("copyR").addEventListener("click",()=>copy(resultText(),$("copied2")));
 
-const old=store.get();if(old&&old.data&&old.data.comments){Object.assign(S,old)}else if(old){S.n=old.n||300;S.order=old.order||"relevance"}
+const old=store.get();if(old&&old.data&&old.data.comments){Object.assign(S,old)}else if(old){S.n=old.n===100?100:500;S.order=old.order||"relevance"}
 if(!S.data)S.step=0;
 render();
 }

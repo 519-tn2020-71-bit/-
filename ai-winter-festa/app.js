@@ -1066,7 +1066,7 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
   function lensRender(id) {
     const L = LENS[id], box = $('#' + id + 'Box');
     if ($('#lnFrame-' + id)) { paintLens(id); return; }   // 창을 다시 만들면 처음부터 열리므로 그대로 둔다
-    const src = `lens/${L.file}.html?v=4&sid=${encodeURIComponent(S.sid || '')}`;
+    const src = `lens/${L.file}.html?v=5&sid=${encodeURIComponent(S.sid || '')}`;
     box.innerHTML = `<ol class="rules-ol">${L.rules.map((r) => `<li>${r}</li>`).join('')}</ol>
       <div class="frame-wrap" id="lnWrap-${id}"><div class="frame-bar"><span>${L.name}</span><button type="button" class="btn" id="lnBig-${id}">크게 보기</button></div>
         <iframe class="lnFrame" id="lnFrame-${id}" src="${src}" title="${L.name}"></iframe></div>
