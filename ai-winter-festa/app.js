@@ -777,7 +777,7 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
     if (S.surveyed) { box.innerHTML = '<div class="panel"><p class="hint"><b>설문을 냈어요. 고마워요!</b> 쿠폰함에서 남은 것을 확인해요.</p><p><a class="btn pri" href="#passport">쿠폰함 보기</a></p></div>'; return; }
     if (!SV) {
       box.innerHTML = '<p class="hint">설문을 불러오는 중…</p>';
-      try { SV = await import('./card/survey.js?v=7'); } catch (e) { box.innerHTML = '<p class="warn bad">설문을 불러오지 못했어요. 인터넷을 확인하고 다시 들어와 주세요.</p>'; return; }
+      try { SV = await import('./card/survey.js?v=9'); } catch (e) { box.innerHTML = '<p class="warn bad">설문을 불러오지 못했어요. 인터넷을 확인하고 다시 들어와 주세요.</p>'; return; }
     }
     S.survey = S.survey || {};
     const { SURVEY, SCALE, missing, shown } = SV;
@@ -798,7 +798,8 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
       ${sec.items.filter((it) => it.type !== 'pickq').map(q).join('')}
       <p class="dt-msg" id="svMsg" role="status"></p>
       <p class="sv-row">${pg ? '<button type="button" class="btn" id="svBack">앞 쪽으로</button>' : ''}<button type="button" class="btn pri" id="svNext">${pg < SURVEY.length - 1 ? '다음 쪽' : '설문 내기'}</button></p></div>`;
-    const relayout = () => { let n = base; sec.items.forEach((it) => { const f = box.querySelector(`[data-q="${it.k}"]`); if (!f) return; const on = shown(it, S.survey); f.classList.toggle('hide', !on); if (on) f.querySelector('em').textContent = ++n + '. '; }); };
+    const relayout = () => { let n = base; sec.items.forEach((it) => { const f = box.querySelector(`[data-q="${it.k}"]`); if (!f) return; const on = shown(it, S.survey); f.classList.toggle('hide', !on); if (on) f.querySelector('em').textContent = ++n + '. ';
+      if (it.from) { const got = S.survey[it.from] || []; f.querySelectorAll('button').forEach((x) => { x.hidden = !got.includes(x.dataset.o); }); if (S.survey[it.k] && !got.includes(S.survey[it.k])) { S.survey[it.k] = ''; f.querySelectorAll('button').forEach((x) => x.classList.remove('on')); } } }); };   // from: 앞 문항에서 고른 보기만 보임
     relayout();
     box.querySelectorAll('.sv-scale').forEach((sc) => sc.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; S.survey[sc.dataset.k] = +b.dataset.v; save(); sc.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); });
     box.querySelectorAll('.sv-opts').forEach((op) => op.onclick = (e) => {

@@ -2,9 +2,9 @@
 // 2026-12-03 교사 요청으로 'AI 디지털 선도학교 설문'으로 바꿈(옛 카드 쓰기 설문은 _작업원본/마음카드방/before_survey3/survey.js).
 // 같은 날 "진짜를 가려라로 가능한 거는 빼": 그 진단과 겹치는 것(진짜를 가려라 되묻기, 리터러시 주제)을 덜어 냄(진로 계열·학교 환경 문항은 교사 뜻으로 넣지 않음).
 // 같은 날 "더 구체적으로" 요청으로 4쪽: 수업에서 한 활동·도구·좋았던 점·아쉬운 점, 프로그램마다 따로 묻기, 배우고 싶은 주제·방식, 때·횟수·길이.
-// 문항의 if(답) 이 false면 그 문항은 보이지 않고 묻지도 않는다. none 은 고르면 다른 보기가 풀리는 보기. opt 는 답하지 않아도 되는 문항.
+// from 은 앞 문항(예 fDid)에서 고른 보기만 보이는 문항. 문항의 if(답) 이 false면 그 문항은 보이지 않고 묻지도 않는다. none 은 고르면 다른 보기가 풀리는 보기. opt 는 답하지 않아도 되는 문항.
 export const SCALE = ['전혀 아니다', '아니다', '보통이다', '그렇다', '매우 그렇다'];
-export const SURVEY_V = 6;
+export const SURVEY_V = 7;
 // 진짜를 가려라는 행사 사후 진단에서 따로 물으므로, 프로그램별 되묻기에서 뺀다
 const ASKED_ELSEWHERE = 'AI 활용 윤리 교육 「진짜를 가려라」';
 const NONE_P = '참여한 것이 없다';
@@ -16,6 +16,10 @@ const joined = a => Array.isArray(a.prog) && a.prog.some(x => x !== NONE_P);
 const perProgram = PROGRAMS.flatMap((name, i) => name === ASKED_ELSEWHERE ? [] : [
   { k: 'p' + i + 'r', type: 'scale', if: a => has(a, 'prog', name), t: `[${name}] 참여해서 도움이 되었다` },
 ]);
+// AI 윈터 페스타 활동(data.js 의 부스 이름과 맞춤)
+export const FESTA = ['우리 학교를 바꾸는 웹앱', '기출 자기주도 앱', '감사 엽서 공방', '디지털 소원트리', '종이에서 튀어나와!', '쉽게 고전 익히기(웹툰·RPG)', '의도 파악 추리게임', '댓글 렌즈', '프레임 렌즈'];
+const FNONE = '아직 해 본 것이 없다';
+const didF = a => Array.isArray(a.fDid) && a.fDid.some(x => x !== FNONE);
 export const SURVEY = [
   {
     sec: '수업에서 만난 AI',
@@ -46,6 +50,23 @@ export const SURVEY = [
       { k: 'progHelp', type: 'scale', if: joined, t: '선도학교 프로그램 덕분에 AI를 더 잘, 더 바르게 쓰게 되었다' },
       { k: 'notWhy', type: 'multi', opt: 1, if: a => !(Array.isArray(a.prog) && PROGRAMS.every(p => a.prog.includes(p))) && Array.isArray(a.prog) && a.prog.length > 0,
         t: '참여하지 않은 프로그램이 있다면, 그 까닭은? (모두 고르기, 선택)', opts: ['열리는지 몰랐다', '시간이 맞지 않았다', '관심 있는 주제가 아니었다', '신청했지만 자리가 없었다', '어려울 것 같았다', '기타'] },
+    ],
+  },
+  {
+    // 2026-12-08 교사 요청: 축제 활동 중 인상 깊은 것과 까닭, 궁금한 활동, 내년에 체험판이 아니라 제대로 만들었으면 하는 활동
+    sec: 'AI 윈터 페스타',
+    items: [
+      { k: 'fDid', type: 'multi', none: FNONE, t: 'AI 윈터 페스타에서 해 본 활동을 모두 골라 주세요', opts: [...FESTA, FNONE] },
+      { k: 'fBest', type: 'one', if: didF, from: 'fDid', t: '해 본 활동 중 가장 인상 깊었던 것 하나를 골라 주세요', opts: FESTA },
+      { k: 'fBestWhy', type: 'text', req: 10, if: didF, t: '그 활동이 인상 깊었던 까닭을 구체적으로 써 주세요',
+        ph: '예: 댓글 렌즈 — 광고 영상 댓글에 제품 이야기가 생각보다 적어서 놀랐다' },
+      { k: 'fNext', type: 'multi', none: '없다', t: '내년에는 체험판이 아니라 제대로 만들어졌으면 하는 활동을 모두 골라 주세요',
+        opts: ['고전 소설 웹툰을 EBS 교재 작품 위주로', '고전 소설 RPG 게임을 더 많은 작품으로', '프레임 렌즈·댓글 렌즈를 탐구·보고서에 쓸 만큼 고도화', '기출 자기주도 앱을 실제 공부용으로', '우리 학교를 바꾸는 웹앱을 실제로 만들어 쓰기', '의도 파악 추리게임을 수업으로', '종이에서 튀어나와 게임을 더 크게', '감사 엽서·마음 우체통을 다시', '없다'] },
+      { k: 'fNextHow', type: 'text', req: 5, if: a => Array.isArray(a.fNext) && a.fNext.some(x => x !== '없다'),
+        t: '고른 활동이 내년에 어떻게 바뀌면 좋을지 구체적으로 써 주세요',
+        ph: '예: 고전 소설 웹툰을 올해 EBS 교재에 나오는 작품으로 만들어 주세요 / 프레임 렌즈에서 기사 본문까지 분석하게 해 주세요' },
+      { k: 'fCurious', type: 'text', opt: 1, t: '궁금한 활동이나 더 알고 싶은 것이 있으면 써 주세요 (선택)',
+        ph: '예: 종이에서 튀어나와는 그림을 어떻게 게임으로 바꾸는지 궁금해요' },
     ],
   },
   {
@@ -84,6 +105,7 @@ export function missing(ans, hasQuestions = true, usedAI = true, items = ITEMS) 
     if (it.opt || !shown(it, ans)) continue;
     if (it.type === 'scale' && !(v >= 1 && v <= 5)) return it.t;
     if (it.type === 'one' && !(it.opts || []).includes(v)) return it.t;
+    if (it.from && !(Array.isArray(ans[it.from]) && ans[it.from].includes(v))) return it.t;
     if (it.type === 'multi' && !(Array.isArray(v) && v.length)) return it.t;
     if (it.type === 'pickq' && hasQuestions && !v) return it.t;
     if (it.type === 'text' && it.req && String(v || '').replace(/\s/g, '').length < it.req) return it.t + ` (${it.req}자 이상)`;

@@ -680,3 +680,4 @@ body.gated { overflow: hidden; }
 .lnFrame { display: block; width: 100%; height: min(80vh, 760px); border: 0; background: #fff; }
 @media (min-width: 900px) { .lnFrame { height: min(calc(82vh / var(--zm)), 820px); } }
 .frame-wrap.big .lnFrame { flex: 1; height: auto; }
+.sv-opt[hidden]{display:none!important}
