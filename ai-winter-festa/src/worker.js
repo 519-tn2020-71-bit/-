@@ -1,6 +1,6 @@
 // AI 윈터 페스타 Worker: 축제 화면은 정적 파일, /card/ 아래는 감사 엽서 공방(카드방 코드, 데이터는 이 Worker의 D1),
 // /api/suggest 는 웹앱 설계 부스의 'AI 기능 추천'(키는 카드방과 같은 OPENROUTER_KEY, 없으면 화면이 정해 둔 추천을 씀).
-import card from './card.js';
+import card, { screenText } from './card.js';
 import { ITEMS, missing, shown } from '../card/survey.js';
 
 // 카드방 코드는 자기가 사이트 맨 위(/)에 있다고 알고 있다. /card를 떼어 넘기고, 화면 파일은 /card/ 아래에서 찾게 한다.
@@ -274,9 +274,69 @@ async function bareunApi(req, env) {
   return JS(out);
 }
 
+/* ───── 공유 소원트리(2026-12-08) ─────
+   wishes: 학번마다 소원 3개까지. 화면에는 닉네임(없으면 'n학년 친구')만, 학번은 관리 화면에만.
+   욕설·비방은 감사 엽서와 같은 거르기(낱말 목록 + AI)로 막고, 선생님이 관리 화면에서 숨길 수 있다. */
+const TREE_CAP = 24, WISH_MAX = 3;
+async function wishPrep(db) {
+  await db.prepare('CREATE TABLE IF NOT EXISTS wishes (id INTEGER PRIMARY KEY AUTOINCREMENT, sid TEXT, nick TEXT, wish TEXT, shape TEXT, color TEXT, x REAL, y REAL, t INTEGER, at INTEGER, hidden INTEGER DEFAULT 0)').run();
+}
+const WISH_SHAPES = ['ball', 'star', 'gift', 'flake', 'heart', 'bell', 'candy', 'sock', 'mitten', 'ginger', 'snowman', 'moon', 'bow', 'pine', 'cup', 'drop'];
+const clampN = (v, a, b) => Math.max(a, Math.min(b, Number(v) || 0));
+async function wishApi(req, env) {
+  const db = env.DB;
+  await wishPrep(db);
+  const url = new URL(req.url);
+  const pw = String(env.ADMIN_PASSWORD || '').trim();
+  const isAdm = !!pw && req.headers.get('x-admin') === pw;
+  if (req.method === 'GET') {
+    const sid = url.searchParams.get('sid') || '';
+    if (isAdm && url.searchParams.get('all')) {
+      const { results } = await db.prepare('SELECT * FROM wishes ORDER BY id DESC LIMIT 2000').all();
+      return J({ list: results });
+    }
+    const { results } = await db.prepare('SELECT id, sid, nick, wish, shape, color, x, y, t FROM wishes WHERE hidden=0 ORDER BY id').all();
+    return J({ cap: TREE_CAP, max: WISH_MAX, list: results.map((w) => ({ id: w.id, nick: w.nick || (w.sid[0] + '학년 친구'), wish: w.wish, shape: w.shape, color: w.color, x: w.x, y: w.y, t: w.t, mine: SID_RE.test(sid) && w.sid === sid })) });
+  }
+  const b = await body(req);
+  if (b.op === 'hide') {
+    if (!isAdm) return J({ error: '비밀번호' }, 401);
+    await db.prepare('UPDATE wishes SET hidden=? WHERE id=?').bind(b.hidden ? 1 : 0, Number(b.id) || 0).run();
+    return J({ ok: true });
+  }
+  const sid = String(b.sid || '');
+  if (!SID_RE.test(sid)) return J({ error: '학번을 먼저 넣어 주세요.' }, 400);
+  if (b.op === 'move') {
+    await db.prepare('UPDATE wishes SET x=?, y=? WHERE id=? AND sid=?').bind(clampN(b.x, 30, 370), clampN(b.y, 60, 440), Number(b.id) || 0, sid).run();
+    return J({ ok: true });
+  }
+  if (b.op === 'del') {
+    await db.prepare('DELETE FROM wishes WHERE id=? AND sid=?').bind(Number(b.id) || 0, sid).run();
+    return J({ ok: true });
+  }
+  const wish = String(b.wish || '').replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, 30);
+  if (wish.replace(/\s/g, '').length < 2) return J({ error: '소원을 적어 주세요.' }, 400);
+  const nick = String(b.nick || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 10);
+  const mine = await db.prepare('SELECT COUNT(*) n FROM wishes WHERE sid=? AND hidden=0').bind(sid).first();
+  if (mine.n >= WISH_MAX) return J({ error: `소원은 한 사람에 ${WISH_MAX}개까지 달 수 있어요. 내 장식을 눌러 지운 뒤 다시 달아 주세요.` }, 400);
+  const sc = await screenText(env, wish + ' / ' + nick);
+  if (sc.block) return J({ error: `모두가 보는 트리라 달 수 없어요. ${sc.reason}`, screened: true }, 400);
+  /* 앞 트리부터 자리가 남은 곳에 단다 */
+  const { results: cnt } = await db.prepare('SELECT t, COUNT(*) n FROM wishes WHERE hidden=0 GROUP BY t').all();
+  const used = Object.fromEntries(cnt.map((r) => [r.t, r.n]));
+  let t = 0; while ((used[t] || 0) >= TREE_CAP) t++;
+  const shape = WISH_SHAPES.includes(b.shape) ? b.shape : 'ball';
+  const color = /^#[0-9a-f]{6}$/i.test(b.color || '') ? b.color : '#e74c3c';
+  const r = await db.prepare('INSERT INTO wishes (sid, nick, wish, shape, color, x, y, t, at) VALUES (?,?,?,?,?,?,?,?,?)')
+    .bind(sid, nick, wish, shape, color, clampN(b.x, 30, 370), clampN(b.y, 60, 440), t, Date.now()).run();
+  await logEv(db, sid, 'wish');
+  return J({ ok: true, id: r.meta.last_row_id, t });
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
+    if (url.pathname === '/api/wishes') return wishApi(req, env);
     if (url.pathname === '/api/suggest') return suggest(req, env);
     if (url.pathname === '/api/yt') return ytApi(req, env);
     if (url.pathname === '/api/bareun') return bareunApi(req, env);

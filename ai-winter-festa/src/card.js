@@ -222,7 +222,7 @@ const SCREEN_SYSTEM = `너는 고등학생이 친구·선생님·가족에게 �
 막지 않는 것: 친한 사이의 가벼운 농담이나 장난스러운 말투라도 상대를 깎아내리지 않으면 통과, 맞춤법이 틀린 것, 서툰 표현, 슬픔·미안함 같은 감정.
 확실할 때만 막는다. 애매하면 통과시킨다.
 출력은 JSON 하나만: {"block":true 또는 false,"reason":"막는 까닭을 학생에게 말하듯 30자 안쪽(통과면 빈칸)","hit":"걸린 말을 글에 나온 그대로 20자 안쪽(통과면 빈칸)"}`;
-async function screenText(env, text) {
+export async function screenText(env, text) {
   const flat = text.toLowerCase().replace(/[\s.,!?~^*'"·_\-]/g, '');
   const w = BAD_WORDS.find(x => flat.includes(x));
   if (w) return { block: true, reason: '욕설이나 비속어가 들어 있어요.', hit: w };

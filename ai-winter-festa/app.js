@@ -1051,9 +1051,9 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
   }
   const ornDefs = () => `<defs>${ORN_COLORS.map((c) => `<radialGradient id="gO${c.hex.slice(1)}" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".28" stop-color="${c.hex}"/><stop offset="1" stop-color="${c.hex}"/></radialGradient>`).join('')}
     <radialGradient id="gGlow"><stop offset="0" stop-color="#fff3b0" stop-opacity=".95"/><stop offset="1" stop-color="#ffd76a" stop-opacity="0"/></radialGradient></defs>`;
-  function ornSVG(shape, hex, x, y, i) {
+  function ornSVG(shape, hex, x, y, i, mine = true) {
     const sh = '<ellipse cx="1.5" cy="10" rx="7" ry="2.2" fill="#0d3b22" opacity=".22"/>';
-    return `<g class="orn mine" data-i="${i}" transform="translate(${x} ${y}) scale(1.3)" tabindex="0" role="button" aria-label="내 소원 보기, 끌어서 옮길 수 있어요"><circle r="17" fill="url(#gGlow)" opacity=".55"/>${sh}${ornShape(shape, 'gO' + hex.slice(1))}</g>`;
+    return `<g class="orn${mine ? ' mine' : ''}" data-i="${i}" transform="translate(${x} ${y}) scale(1.3)" tabindex="0" role="button" aria-label="${mine ? '내 소원 보기, 끌어서 옮길 수 있어요' : '친구 소원 보기'}">${mine ? '<circle r="17" fill="url(#gGlow)" opacity=".55"/>' : ''}${sh}${ornShape(shape, 'gO' + hex.slice(1))}</g>`;
   }
   /* 모양 고르기: 단추마다 지금 고른 색으로 그린 생김새를 위에, 이름을 아래에 */
   function renderOrnPickers() {
@@ -1088,52 +1088,80 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
   /* 2026-12-08 교사 요청: 한 트리가 가득 차면(TREE_CAP개) 다음 트리로 넘어간다. 장식마다 몇 번째 트리인지(t) 기억 */
   const TREE_CAP = 24;
   let treePage = 0;
+  /* 2026-12-08 교사 요청: 모두가 함께 보는 공유 트리. 목록은 서버(/api/wishes)에, 내 장식(mine)만 옮기고 지울 수 있다 */
+  let WL = [], WMAX = 3, wLoaded = 0, wTimer = 0;
   const treeOf = (w) => w.t || 0;
-  const nextTree = () => { let t = 0; while (S.wishes.filter((w) => treeOf(w) === t).length >= TREE_CAP) t++; return t; };
+  const nextTree = () => { let t = 0; while (WL.filter((w) => treeOf(w) === t).length >= TREE_CAP) t++; return t; };
   function freeSlot(t = 0) {
-    const used = S.wishes.filter((w) => w.x != null && treeOf(w) === t);
+    const used = WL.filter((w) => w.x != null && treeOf(w) === t);
     for (const s of TREE_SLOTS) if (!used.some((w) => Math.hypot(w.x - s[0], w.y - s[1]) < 18)) return clampTree(s[0], s[1]);
     return clampTree(120 + Math.random() * 160, 200 + Math.random() * 200);
   }
-  function drawTree(highlightLast) {
-    S.wishes.forEach((w) => { if (w.t == null) w.t = 0; });
-    S.wishes.forEach((w) => { if (w.x == null) { if (S.wishes.filter((v) => v !== w && v.x != null && treeOf(v) === treeOf(w)).length >= TREE_CAP) w.t = nextTree(); const [x, y] = freeSlot(treeOf(w)); w.x = x; w.y = y; } });
-    const who = S.nick ? `${S.nick} (나)` : '나';
-    allWishes = S.wishes.map((w) => ({ ...w, who }));
-    const pages = Math.max(1, ...S.wishes.map((w) => treeOf(w) + 1));
-    treePage = Math.min(treePage, pages - 1);
-    $('#treeSvg').innerHTML = `${ornDefs()}
-      <image href="img/tree.jpg?v=1" x="0" y="0" width="400" height="600" preserveAspectRatio="xMidYMid slice"/>
-      ${allWishes.map((w, i) => (treeOf(w) === treePage ? ornSVG(w.shape, w.color, w.x, w.y, i) : '')).join('')}`;
-    const onPage = allWishes.filter((w) => treeOf(w) === treePage).length;
-    $('#treeCount').innerHTML = (pages > 1 ? `<span class="tree-nav"><button type="button" class="btn" id="treePrev" ${treePage ? '' : 'disabled'} aria-label="앞 트리">◀</button><b>트리 ${treePage + 1}/${pages}</b><button type="button" class="btn" id="treeNext" ${treePage < pages - 1 ? '' : 'disabled'} aria-label="다음 트리">▶</button></span>` : '')
-      + (allWishes.length ? `이 트리 장식 ${onPage}/${TREE_CAP}개 · 모두 ${allWishes.length}개. 장식을 꾹 눌러 끌면 자리를 옮길 수 있어요${onPage >= TREE_CAP ? '. 이 트리가 가득 차서 새 장식은 다음 트리에 달려요' : ''}` : '아직 장식이 없어요. 소원을 적어 첫 장식을 달아 보세요.');
-    if ($('#treePrev')) { $('#treePrev').onclick = () => { treePage--; $('#treePop').hidden = true; drawTree(false); }; $('#treeNext').onclick = () => { treePage++; $('#treePop').hidden = true; drawTree(false); }; }
-    window.__shownWishes = allWishes;
-    if (highlightLast) {
-      const g = $$('#treeSvg .orn.mine').pop();
-      if (g) { g.classList.add('pop'); showWish(allWishes.length - 1); }
-    }
+  async function loadWishes(force) {
+    if (!force && Date.now() - wLoaded < 8000) return;
+    try {
+      const r = await api('api/wishes?sid=' + encodeURIComponent(S.sid || ''));
+      if (r && r.list) { WL = r.list; WMAX = r.max || 3; wLoaded = Date.now(); }
+    } catch (e) { /* 인터넷이 끊기면 가진 목록으로 */ }
+  }
+  /* 트리를 보고 있는 동안 30초마다 친구들 장식을 새로 받아 온다 */
+  function treeLive(on) {
+    clearInterval(wTimer);
+    if (on) wTimer = setInterval(async () => { if ((location.hash || '').slice(1) !== 'tree') return treeLive(false); if (drag) return; await loadWishes(true); drawTree(false); }, 30000);
+  }
+  async function openTree() {
+    drawTree(false);
+    await loadWishes(true);
+    const mineT = WL.filter((w) => w.mine).map(treeOf);
+    if (mineT.length) treePage = Math.max(...mineT);
+    drawTree(false);
+    treeLive(true);
   }
   let allWishes = [];
+  function drawTree(highlightId) {
+    allWishes = WL.map((w) => ({ ...w, who: w.mine ? (w.nick ? w.nick + ' (나)' : '나') : w.nick }));
+    const pages = Math.max(1, ...WL.map((w) => treeOf(w) + 1));
+    treePage = Math.min(treePage, pages - 1);
+    const orns = (mine) => allWishes.map((w, i) => (treeOf(w) === treePage && !!w.mine === mine ? ornSVG(w.shape, w.color, w.x, w.y, i, mine) : '')).join('');
+    $('#treeSvg').innerHTML = `${ornDefs()}
+      <image href="img/tree.jpg?v=1" x="0" y="0" width="400" height="600" preserveAspectRatio="xMidYMid slice"/>
+      ${orns(false)}${orns(true)}`;
+    const onPage = allWishes.filter((w) => treeOf(w) === treePage).length;
+    const myN = WL.filter((w) => w.mine).length;
+    $('#treeCount').innerHTML = (pages > 1 ? `<span class="tree-nav"><button type="button" class="btn" id="treePrev" ${treePage ? '' : 'disabled'} aria-label="앞 트리">◀</button><b>트리 ${treePage + 1}/${pages}</b><button type="button" class="btn" id="treeNext" ${treePage < pages - 1 ? '' : 'disabled'} aria-label="다음 트리">▶</button></span>` : '')
+      + (allWishes.length ? `모두가 함께 꾸미는 트리예요. 이 트리 장식 ${onPage}/${TREE_CAP}개 · 모두 ${allWishes.length}개 · 내 소원 ${myN}/${WMAX}개. 반짝이는 내 장식은 꾹 눌러 끌면 옮길 수 있어요${onPage >= TREE_CAP ? '. 이 트리가 가득 차서 새 장식은 다음 트리에 달려요' : ''}` : '아직 장식이 없어요. 소원을 적어 첫 장식을 달아 보세요.');
+    if ($('#treePrev')) { $('#treePrev').onclick = () => { treePage--; $('#treePop').hidden = true; drawTree(false); }; $('#treeNext').onclick = () => { treePage++; $('#treePop').hidden = true; drawTree(false); }; }
+    window.__shownWishes = allWishes;
+    if (highlightId) {
+      const i = allWishes.findIndex((w) => w.id === highlightId);
+      const g = $(`#treeSvg .orn[data-i="${i}"]`);
+      if (g) { g.classList.add('pop'); showWish(i); }
+    }
+  }
   function showWish(i) {
     const w = window.__shownWishes[i];
     if (!w) return;
     const p = $('#treePop');
     p.hidden = false;
-    p.textContent = `"${w.wish}" — ${w.who}`;
+    p.innerHTML = `"${esc(w.wish)}" — ${esc(w.who)}${w.mine ? ' <button type="button" class="linkbtn" id="wishDel">내 소원 떼기</button>' : ''}`;
+    if ($('#wishDel')) $('#wishDel').onclick = async () => {
+      if (!confirm('이 소원 장식을 트리에서 뗄까요?')) return;
+      await api('api/wishes', { op: 'del', sid: S.sid, id: w.id });
+      p.hidden = true; await loadWishes(true); drawTree(false);
+    };
   }
-  /* 끌어서 옮기기: 6px 넘게 움직이면 옮기기, 아니면 눌러 소원 보기 */
+  /* 끌어서 옮기기(내 장식만): 6px 넘게 움직이면 옮기기, 아니면 눌러 소원 보기 */
   let drag = null;
   const svgPt = (e) => { const svg = $('#treeSvg'), p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); };
+  const saveMove = (w) => api('api/wishes', { op: 'move', sid: S.sid, id: w.id, x: w.x, y: w.y }).catch(() => {});
   $('#treeSvg').addEventListener('pointerdown', (e) => {
     const g = e.target.closest('.orn'); if (!g) return;
     e.preventDefault();
-    drag = { g, i: Number(g.dataset.i), sx: e.clientX, sy: e.clientY, moved: false };
+    drag = { g, i: Number(g.dataset.i), mine: g.classList.contains('mine'), sx: e.clientX, sy: e.clientY, moved: false };
     g.setPointerCapture(e.pointerId);
   });
   $('#treeSvg').addEventListener('pointermove', (e) => {
-    if (!drag) return;
+    if (!drag || !drag.mine) return;
     if (!drag.moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 6) return;
     drag.moved = true; drag.g.classList.add('dragging');
     const p = svgPt(e), [x, y] = clampTree(p.x, p.y);
@@ -1143,7 +1171,8 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
   const endDrag = () => {
     if (!drag) return;
     const d = drag; drag = null; d.g.classList.remove('dragging');
-    if (d.moved && d.x != null) { S.wishes[d.i].x = d.x; S.wishes[d.i].y = d.y; save(); $('#treePop').hidden = true; } else showWish(d.i);
+    const w = allWishes[d.i];
+    if (d.moved && d.x != null && w) { const o = WL.find((v) => v.id === w.id); if (o) { o.x = d.x; o.y = d.y; saveMove(o); } $('#treePop').hidden = true; } else showWish(d.i);
   };
   $('#treeSvg').addEventListener('pointerup', endDrag);
   $('#treeSvg').addEventListener('pointercancel', endDrag);
@@ -1151,22 +1180,36 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
     const g = e.target.closest('.orn'); if (!g) return;
     const i = Number(g.dataset.i), mv = { ArrowLeft: [-6, 0], ArrowRight: [6, 0], ArrowUp: [0, -6], ArrowDown: [0, 6] }[e.key];
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showWish(i); }
-    else if (mv) { e.preventDefault(); const w = S.wishes[i]; [w.x, w.y] = clampTree(w.x + mv[0], w.y + mv[1]); save(); g.setAttribute('transform', `translate(${w.x} ${w.y}) scale(1.3)`); }
+    else if (mv && g.classList.contains('mine')) {
+      e.preventDefault();
+      const o = WL.find((v) => v.id === allWishes[i].id); if (!o) return;
+      [o.x, o.y] = clampTree(o.x + mv[0], o.y + mv[1]);
+      g.setAttribute('transform', `translate(${o.x} ${o.y}) scale(1.3)`);
+      clearTimeout(o._mv); o._mv = setTimeout(() => saveMove(o), 500);
+    }
   });
-  $('#treeForm').addEventListener('submit', (e) => {
+  let wishBusy = false;
+  $('#treeForm').addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (wishBusy) return;
+    if (!SID_RE.test(S.sid || '')) { toast('처음 화면에서 학번을 먼저 넣어 주세요'); return; }
     const wish = $('#treeForm').wish.value.trim();
     const flat = wish.replace(/[\s.,!?~]/g, '');
     if (BAD_WORDS.some((b) => flat.includes(b))) { toast('AI 필터: 모두가 볼 수 있는 말로 다시 적어 주세요'); return; }
-    const t = nextTree(), [x, y] = freeSlot(t);
-    S.wishes.push({ wish, shape: orn.shape, color: colorHex(orn.color), at: Date.now(), x, y, t });
-    if (t !== treePage) toast(t > 0 && S.wishes.filter((w) => treeOf(w) === t).length === 1 ? `트리 ${t}이(가) 가득 차서 새 트리 ${t + 1}에 달았어요` : `트리 ${t + 1}에 달았어요`);
-    treePage = t;
-    save();
-    $('#treeForm').reset();
-    orn.auto = true;
-    renderOrnPickers();
-    drawTree(true);
+    wishBusy = true;
+    try {
+      await loadWishes(true);
+      const t = nextTree(), [x, y] = freeSlot(t);
+      const r = await api('api/wishes', { sid: S.sid, nick: S.nick || '', wish, shape: orn.shape, color: colorHex(orn.color), x, y });
+      if (!r || r.error) { toast(r && r.error ? r.error : '잠시 뒤에 다시 달아 주세요'); return; }
+      await loadWishes(true);
+      if (r.t > 0 && WL.filter((w) => treeOf(w) === r.t).length === 1) toast(`트리 ${r.t}이(가) 가득 차서 새 트리 ${r.t + 1}에 달았어요`);
+      treePage = r.t;
+      $('#treeForm').reset();
+      orn.auto = true;
+      renderOrnPickers();
+      drawTree(r.id);
+    } finally { wishBusy = false; }
     // 소원트리는 2026-12-08 교사 결정으로 도장(쿠폰) 대상에서 뺌: 너무 간단함
   });
 
@@ -1176,6 +1219,8 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
     if (ev === 'enter') return '처음 입장';
     if (ev === 'survey') return '설문 냄 · 필수';
     if (ev === 'done') return '쿠폰 완성!';
+    if (ev === 'wish') return '소원트리에 소원 닮';
+    if (ev === 'reject') return '감사 엽서 반려됨';
     if (ev === 'exchange') return '교환권 받음';
     if (ev === 'unexchange') return '교환 되돌림';
     if (ev.startsWith('stamp:')) return '도장 · ' + stampName(ev.slice(6));
@@ -1192,10 +1237,15 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
     $('#doneForm').hidden = true;
     admRender();
   }
+  async function admWishes() {
+    const r = await fetch('api/wishes?all=1', { headers: { 'x-admin': adm.pw } }).then((x) => x.json()).catch(() => ({}));
+    adm.wishes = r.list || [];
+    if (adm.tab === 'wish') admRender();
+  }
   function admRender() {
     const D = adm.data, rows = D.rows || [];
     const wait = rows.filter((r) => !r.exchanged_at), got = rows.filter((r) => r.exchanged_at);
-    const tabs = [['wait', `교환 대기 ${wait.length}`], ['got', `받음 ${got.length}`], ['log', '활동 기록'], ['booth', '부스별']];
+    const tabs = [['wait', `교환 대기 ${wait.length}`], ['got', `받음 ${got.length}`], ['log', '활동 기록'], ['booth', '부스별'], ['wish', '소원트리']];
     const head = `<div class="adm-sum"><span>입장 <b>${D.people}</b>명</span><span>설문 <b>${D.surveys}</b>명</span><span>쿠폰 완성 <b>${rows.length}</b>명</span><span>교환 <b>${got.length}</b>명</span><button type="button" class="linkbtn" id="admRe">새로 고침</button></div>
       <div class="adm-tabs" role="tablist">${tabs.map(([k, t]) => `<button type="button" role="tab" aria-selected="${adm.tab === k}" class="pk${adm.tab === k ? ' on' : ''}" data-tab="${k}">${t}</button>`).join('')}</div>`;
     let body = '';
@@ -1214,6 +1264,11 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
       body = `<label class="adm-q">학번으로 찾기 <input id="admQ" inputmode="numeric" maxlength="4" value="${esc(q)}" placeholder="예) 1307"></label>
         <table class="adm-table"><tr><th>때</th><th>학번</th><th>학년·반·번호</th><th>한 일</th></tr>${log.slice(0, 400).map((l) => `<tr class="ev-${esc(l.ev.split(':')[0])}"><td>${kTime(l.at)}</td><td>${esc(l.sid)}</td><td>${esc(sidText(l.sid))}</td><td>${esc(EV_NAME(l.ev))}</td></tr>`).join('')}</table>
         <p class="hint">최근 ${Math.min(log.length, 400)}건(${q ? '찾은 것' : '모두'} ${log.length}건). 글 내용은 남기지 않고 무엇을 했는지만 남겨요.</p>`;
+    } else if (adm.tab === 'wish') {
+      const W = adm.wishes;
+      if (!W) { body = '<p class="hint">불러오는 중…</p>'; admWishes(); }
+      else body = '<p class="hint">모두가 함께 보는 소원트리예요(새것부터). 욕설·비방은 달기 전에 걸러지지만, 어색한 소원은 [숨기기]로 트리에서 내려요. 학번은 이 화면에만 보여요.</p>'
+        + (W.length ? '<table class="adm-table"><tr><th>때</th><th>학번</th><th>닉네임</th><th>소원</th><th>트리</th><th></th></tr>' + W.map((w) => `<tr${w.hidden ? ' style="opacity:.5"' : ''}><td>${kTime(w.at)}</td><td>${esc(w.sid)}</td><td>${esc(w.nick || '')}</td><td>${esc(w.wish)}</td><td>${(w.t || 0) + 1}</td><td><button type="button" class="linkbtn" data-wh="${w.id}" data-on="${w.hidden ? 0 : 1}">${w.hidden ? '다시 걸기' : '숨기기'}</button></td></tr>`).join('') + '</table>' : '<p class="hint">아직 소원이 없어요.</p>');
     } else {
       const cnt = Object.fromEntries((D.booths || []).map((b) => [b.id, b.n]));
       const all = [...STAMPABLE, SURVEY_X];
@@ -1222,7 +1277,8 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
     }
     $('#doneList').innerHTML = head + body;
     $$('#doneList [data-tab]').forEach((b) => { b.onclick = () => { adm.tab = b.dataset.tab; adm.pick.clear(); admRender(); }; });
-    $('#admRe').onclick = () => admLoad();
+    $('#admRe').onclick = () => { adm.wishes = null; admLoad(); };
+    $('#doneList [data-wh]').forEach((b) => { b.onclick = async () => { await fetch('api/wishes', { method: 'POST', headers: { 'content-type': 'application/json', 'x-admin': adm.pw }, body: JSON.stringify({ op: 'hide', id: +b.dataset.wh, hidden: b.dataset.on === '1' }) }); toast(b.dataset.on === '1' ? '트리에서 내렸어요' : '다시 걸었어요'); admWishes(); }; });
     $$('.admPick').forEach((c) => { c.onchange = () => { if (c.checked) adm.pick.add(c.value); else adm.pick.delete(c.value); admRender(); }; });
     if ($('#admAll')) $('#admAll').onchange = (e) => { $$('.admPick').forEach((c) => (e.target.checked ? adm.pick.add(c.value) : adm.pick.delete(c.value))); admRender(); };
     if ($('#admQ')) $('#admQ').oninput = (e) => { adm.q = e.target.value; admRender(); const q = $('#admQ'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); };
@@ -1341,7 +1397,7 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
     if (view === 'survey') surveyRender();
     if (view === 'pitch') pitchRender();
     if (view === 'thanks') thanksRender();
-    if (view === 'tree') { renderOrnPickers(); drawTree(false); }
+    if (view === 'tree') { renderOrnPickers(); openTree(); }
     if (view === 'teacher') renderTeacher();
     showGate(view !== 'teacher' && !SID_RE.test(S.sid || ''));
     refreshChrome();
