@@ -179,7 +179,7 @@ legend { font-weight: 700; font-size: 15px; margin-bottom: 6px; padding: 0; }
 
 /* 트리 */
 .tree-panel { position: relative; padding: 12px; }
-#treeSvg { display: block; width: 100%; height: auto; max-height: 68vh; }
+#treeSvg { display: block; width: 100%; height: auto; max-height: 78vh; border-radius: 22px; }
 .orn { cursor: pointer; }
 .orn.pop { animation: pop .7s ease; transform-box: fill-box; }
 @keyframes pop { 0% { opacity: 0; } 50% { opacity: 1; } }

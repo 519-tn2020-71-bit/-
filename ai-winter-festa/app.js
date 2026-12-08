@@ -953,22 +953,27 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
     orn.shape = s; orn.color = c;
     renderOrnPickers();
   });
+  /* 2026-12-08 교사 의견 '테두리가 있어 곤란': 장식은 선 없이 빛과 그림자로만(색마다 둥근 그라데이션 gO-색) */
   function ornSVG(shape, hex, x, y, i, mine) {
-    const sw = 'stroke="#0b1426" stroke-width="1.5"';
+    const id = 'gO' + hex.replace('#', '');
+    const sh = '<ellipse cx="1.5" cy="9" rx="7" ry="2.2" fill="#0d3b22" opacity=".25"/>';
     const shapes = {
-      ball: `<line x1="0" y1="-14" x2="0" y2="-9" stroke="#ccc" stroke-width="1.5"/><rect x="-3.5" y="-10" width="7" height="4" fill="#d9c27a"/><circle r="8" fill="${hex}" ${sw}/><circle cx="-3" cy="-3" r="2" fill="#fff" opacity=".7"/>`,
-      star: `<polygon points="0,-10 2.9,-3.2 9.5,-3.1 4.3,1.3 6,8 0,4.2 -6,8 -4.3,1.3 -9.5,-3.1 -2.9,-3.2" fill="${hex}" ${sw}/>`,
-      gift: `<rect x="-8" y="-7" width="16" height="14" rx="2" fill="${hex}" ${sw}/><rect x="-1.5" y="-7" width="3" height="14" fill="#fff" opacity=".85"/><path d="M0 -7 c-6 -6 -9 0 0 0 c6 -6 9 0 0 0" fill="none" stroke="#fff" stroke-width="2"/>`,
-      flake: `<g stroke="${hex}" stroke-width="2.5" stroke-linecap="round"><line x1="0" y1="-9" x2="0" y2="9"/><line x1="-8" y1="-4.5" x2="8" y2="4.5"/><line x1="-8" y1="4.5" x2="8" y2="-4.5"/></g><circle r="2.5" fill="${hex}"/>`
+      ball: `${sh}<path d="M0 -15 V-9" stroke="#e9d9a6" stroke-width="1.2" opacity=".8"/><rect x="-3" y="-11" width="6" height="3.5" rx="1" fill="#e8c66a"/><circle r="8.5" fill="url(#${id})"/><ellipse cx="-3" cy="-3.5" rx="2.6" ry="1.8" fill="#fff" opacity=".75"/>`,
+      star: `${sh}<polygon points="0,-11 3.1,-3.4 10.4,-3.3 4.7,1.4 6.6,8.8 0,4.6 -6.6,8.8 -4.7,1.4 -10.4,-3.3 -3.1,-3.4" fill="url(#${id})" stroke="url(#${id})" stroke-width="2.2" stroke-linejoin="round"/><circle cx="-2" cy="-3" r="1.6" fill="#fff" opacity=".8"/>`,
+      gift: `${sh}<rect x="-8" y="-7" width="16" height="14" rx="3" fill="url(#${id})"/><rect x="-1.6" y="-7" width="3.2" height="14" fill="#fff" opacity=".8"/><path d="M0 -7 c-6 -6 -9 0 0 0 c6 -6 9 0 0 0" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".9"/>`,
+      flake: `<g stroke="url(#${id})" stroke-width="3" stroke-linecap="round"><line x1="0" y1="-9" x2="0" y2="9"/><line x1="-8" y1="-4.5" x2="8" y2="4.5"/><line x1="-8" y1="4.5" x2="8" y2="-4.5"/></g><circle r="3" fill="#fff"/>`
     };
-    return `<g class="orn${mine ? ' mine' : ''}" data-i="${i}" transform="translate(${x} ${y})" tabindex="0" role="button" aria-label="소원 보기">${mine ? '<circle r="15" fill="#ffc857" opacity=".25"/>' : ''}${shapes[shape] || shapes.ball}</g>`;
+    return `<g class="orn${mine ? ' mine' : ''}" data-i="${i}" transform="translate(${x} ${y})" tabindex="0" role="button" aria-label="소원 보기">${mine ? '<circle r="16" fill="url(#gGlow)"/>' : ''}${shapes[shape] || shapes.ball}</g>`;
   }
+  const ornDefs = () => `<defs>${ORN_COLORS.map((c) => `<radialGradient id="gO${c.hex.slice(1)}" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".28" stop-color="${c.hex}"/><stop offset="1" stop-color="${c.hex}" stop-opacity="1"/><stop offset="1" stop-color="#000"/></radialGradient>`).join('')}
+    <radialGradient id="gGlow"><stop offset="0" stop-color="#fff3b0" stop-opacity=".95"/><stop offset="1" stop-color="#ffd76a" stop-opacity="0"/></radialGradient></defs>`;
   let allWishes = [];
   function drawTree(highlightLast) {
+    /* 장식 자리: 그림(img/tree.jpg, 400×600 기준) 속 나무 원뿔 안쪽. 꼭대기 (200, 80), 잎 아래 끝 y≈430 */
     const slots = [];
     for (let r = 0; r < 11; r++) {
-      const y = 104 + r * 30;
-      const half = (y - 56) * 0.5;
+      const y = 118 + r * 29;
+      const half = (y - 80) * 0.46;
       const n = Math.max(1, Math.floor((half * 2) / 30));
       for (let k = 0; k < n; k++) {
         const x = 200 - half + 14 + (k * (half * 2 - 28)) / Math.max(1, n - 1) + (r % 2 ? 7 : -7);
@@ -981,13 +986,9 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
     allWishes = [...samples, ...mine];
     const shown = allWishes.slice(-order.length);
     const ornaments = shown.map((w, i) => ornSVG(w.shape, w.color, order[i][0], order[i][1], i, w.mine)).join('');
-    const layers = [[56, 150, 110], [110, 230, 140], [180, 330, 170], [260, 430, 200]].map(([top, bot, half]) => `<polygon points="200,${top} ${200 + half},${bot} ${200 - half},${bot}" fill="#1f7a58" stroke="#155a41" stroke-width="3"/>`).join('');
-    $('#treeSvg').innerHTML = `
-      <ellipse cx="200" cy="462" rx="170" ry="14" fill="#dfe9f7" opacity=".9"/>
-      <rect x="182" y="428" width="36" height="34" fill="#6b4a2b"/>
-      ${layers}
-      <path d="M120 190 Q200 220 282 180 M96 280 Q200 318 306 268 M70 380 Q200 420 330 366" stroke="#ffc857" stroke-width="2" fill="none" stroke-dasharray="2 7" stroke-linecap="round"/>
-      <polygon points="200,18 209,40 233,40 214,54 221,78 200,64 179,78 186,54 167,40 191,40" fill="#ffc857" stroke="#fff3c4" stroke-width="2"/>
+    /* 2026-12-08: 선으로 그린 트리 대신 Codex로 그린 입체 트리 그림(_작업원본/AI윈터페스타/트리/jobs_tree.sh tree1) 위에 장식을 단다 */
+    $('#treeSvg').innerHTML = `${ornDefs()}
+      <image href="img/tree.jpg?v=1" x="0" y="0" width="400" height="600" preserveAspectRatio="xMidYMid slice"/>
       ${ornaments}`;
     $('#treeCount').textContent = `장식 ${shown.length}개 · 예시 소원 ${samples.length}개 포함`;
     window.__shownWishes = shown;

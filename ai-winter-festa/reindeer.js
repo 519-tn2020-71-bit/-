@@ -25,24 +25,24 @@
 
     const scene = new T.Scene();
     const cam = new T.OrthographicCamera(0, 1, 0, -1, -500, 500);
-    scene.add(new T.HemisphereLight(0xffffff, 0x8fb4d9, 0.95));
-    const sun = new T.DirectionalLight(0xffffff, 0.55);
+    scene.add(new T.HemisphereLight(0xffffff, 0xb7c9e4, 0.78));   // 2026-12-08 교사 의견 '경계가 너무 구분돼': 테두리 없이 부드러운 빛으로만
+    scene.add(new T.AmbientLight(0xfff4ea, 0.22));
+    const sun = new T.DirectionalLight(0xfff6ee, 0.5);
     sun.position.set(-2, 3, 4);
     scene.add(sun);
 
     /* ── 흰 동글이 친구 만들기(지도 속 얼굴 없는 하얀 사람, 파란 목도리. 단위: 키 ≈ 2.3) ──
        2026-12-08 교사 의견 "도형을 뭉쳐 놓은 느낌": 몸과 머리를 한 덩어리로 돌려 깎고(목이 살짝 잘록), 팔다리는 끝이 둥근 막대로 몸에 묻히게 붙였다. */
-    const toon = (c) => new T.MeshLambertMaterial({ color: c, transparent: true });
-    const WHITE = toon(0xffffff), BLUE = toon(0x2f7fd8), NAVY = new T.MeshBasicMaterial({ color: 0x1b2a4a, side: T.BackSide, transparent: true });
-    const MATS = [WHITE, BLUE, NAVY];
+    const toon = (c, sh = 14) => new T.MeshPhongMaterial({ color: c, shininess: sh, specular: 0x2a2a2a, transparent: true });
+    const WHITE = toon(0xffffff), BLUE = toon(0x3d8be0), EYE = toon(0x2b2f3a, 60), CHEEK = toon(0xffa3b5, 4);
+    const MATS = [WHITE, BLUE, EYE, CHEEK];
     /* 남색 테두리: 면을 바깥쪽으로 조금 부풀린 껍데기의 뒷면만 칠한다(모양이 어떻든 두께가 고름) */
     function line(m, th = 0.055) {
       const g = m.geometry.clone();
       g.computeVertexNormals();
       const p = g.attributes.position, n = g.attributes.normal;
       for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) + n.getX(i) * th, p.getY(i) + n.getY(i) * th, p.getZ(i) + n.getZ(i) * th);
-      m.add(new T.Mesh(g, NAVY));
-      return m;
+      return m;   // 2026-12-08: 남색 테두리 껍데기는 더 붙이지 않음(옛 판 _작업원본/AI윈터페스타/reindeer_before_soft.js)
     }
     const lathe = (pts, m) => new T.Mesh(new T.LatheGeometry(pts.map(([x, y]) => new T.Vector2(x, y)), 28), m);
     /* 끝이 둥근 막대(위 끝이 0, 아래로 len만큼) */
@@ -62,6 +62,11 @@
     for (let i = 0; i <= 14; i++) { const a = -1.05 + (i / 14) * (Math.PI / 2 + 1.05); prof.push([Math.max(0.001, HR * Math.cos(a)), HC + HR * Math.sin(a)]); }
     const body = line(lathe(prof, WHITE)); bod.add(body);
     const head = new T.Group(); head.position.set(0, HC, 0); bod.add(head);   // (머리 갸웃은 몸 전체로)
+    /* 얼굴: 작은 눈 둘과 발그레한 볼(앞은 +x 쪽) */
+    for (const z of [0.2, -0.2]) {
+      const e = new T.Mesh(new T.SphereGeometry(0.075, 16, 12), EYE); e.position.set(HR * 0.93, 0.04, z); e.scale.set(0.55, 1.15, 1); head.add(e);
+      const c = new T.Mesh(new T.SphereGeometry(0.1, 16, 12), CHEEK); c.position.set(HR * 0.86, -0.13, z * 1.6); c.scale.set(0.35, 0.6, 1); head.add(c);
+    }
     const legs = [], arms = [];
     for (const z of [0.2, -0.2]) {
       const g = new T.Group(); g.position.set(0, 0.5, z);
