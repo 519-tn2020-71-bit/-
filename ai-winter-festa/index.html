@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
 <canvas id="snow" aria-hidden="true"></canvas>
@@ -22,7 +22,8 @@
   <!-- 홈 -->
   <section class="view" id="v-home">
     <div class="map" id="map">
-      <img src="img/map.jpg?v=3" width="1024" height="1536" alt="눈 덮인 우리 학교 축제장 지도: 가운데 소원트리, 왼쪽 위 웹앱 부스, 오른쪽 위 공부 부스, 왼쪽 아래 엽서 공방, 오른쪽 츄러스 간식차, 아래 계단 앞 종이 게임 부스">
+      <img src="img/map.jpg?v=4" width="1024" height="1536" alt="눈 덮인 우리 학교 축제장 지도: 가운데 소원트리, 왼쪽 위 웹앱 부스, 오른쪽 위 공부 부스, 왼쪽 엽서 공방, 오른쪽 츄러스 간식차. 아래 울타리 친 콘텐츠존에 종이 게임 천막, 한옥 고전 정자, 보라색 수사 천막">
+      <p class="zone-sign" aria-hidden="true">콘텐츠존</p>
       <div class="map-title">
         <p class="pill" id="schoolName"></p>
         <h1>AI 윈터 페스타</h1>
@@ -43,15 +44,15 @@
       <div class="pc-stamps" id="homeStamps"></div>
     </a>
 
-    <div class="zones" id="expGrid"></div>
+    <div class="zone-groups" id="expGrid"></div>
 
     <div class="howto">
       <h2>이렇게 참여해요</h2>
       <ol>
         <li><b>AI 앱 준비</b>내 폰에 있는 AI 앱이면 뭐든 OK! (챗GPT, 제미나이, 뤼튼, 클로바X 등) 이 사이트가 AI에게 보낼 말을 만들어 주면, 복사해서 내 앱에 붙여 넣어요.</li>
-        <li><b>체험하기</b>학교를 바꾸는 웹앱을 설계하고, 공부 앱을 써 보고, 고마운 사람에게 엽서를 전해요.</li>
-        <li><b>도장 모으기</b>체험을 끝내면 WINTER CAFE 쿠폰에 도장이 찍혀요. <span id="needText"></span></li>
-        <li><b>쿠폰 받기</b>쿠폰함의 '사용 가능' 쿠폰을 <span class="desk"></span>께 보여 주면 실물 쿠폰을 받아요.</li>
+        <li><b>체험하기</b>체험존에서는 AI로 웹앱을 설계하고 엽서를 전하고, 콘텐츠존에서는 웹툰을 읽고 수사 게임을 풀어요.</li>
+        <li><b>도장 모으기</b><span>체험을 끝내면 WINTER CAFE 쿠폰에 도장이 찍혀요. <span id="needText"></span></span></li>
+        <li><b>교환권 받기</b><span>도장을 다 모으면 학번이 명단에 올라가고, <strong id="handoutText"></strong>에 교환권을 나눠 줍니다. 문의는 <span class="desk"></span>로 해요.</span></li>
         <li><b>WINTER CAFE</b>간식차에서 쿠폰을 츄러스 등 간식으로 바꿔요.</li>
       </ol>
     </div>
@@ -93,6 +94,18 @@
     <div class="panel narrow" id="paperBox"></div>
   </section>
 
+  <section class="view" id="v-webtoon">
+    <a href="#home" class="back">← 처음으로</a>
+    <div class="exp-head"><p class="tag" style="color:#b3402a">EASY CLASSICS</p><h2>쉽게 고전 익히기</h2><p>어렵게만 느껴지던 고전 소설을 <b>세로 웹툰</b>으로 읽고, 인물이 되어 작품 속을 걷는 <b>고전 RPG 게임</b>으로도 만나요.</p></div>
+    <div class="panel narrow" id="webtoonBox"></div>
+  </section>
+
+  <section class="view" id="v-detect">
+    <a href="#home" class="back">← 처음으로</a>
+    <div class="exp-head"><p class="tag" style="color:#6a3fa0">MIND DETECTIVE</p><h2>의도 파악 추리게임</h2><p>철산 고을에 새로 온 현감이 되어 사라진 소녀 사건을 풀어요. 사람들의 말을 듣고 <b>겉으로 한 말</b>과 <b>그 말로 하려는 것</b>을 나눠 짐작하며 범인을 찾는 게임이에요. 고전 소설 「장화홍련전」의 짜임을 빌린 지어낸 이야기예요.</p></div>
+    <div class="panel narrow" id="detectBox"></div>
+  </section>
+
   <!-- 소원트리 -->
   <section class="view" id="v-tree">
     <a href="#home" class="back">← 처음으로</a>
@@ -118,15 +131,15 @@
     <a href="#home" class="back">← 처음으로</a>
     <div class="panel narrow teacher">
       <h2>선생님용 안내</h2>
-      <p>오늘의 암호</p>
-      <p class="today-word" id="todayWord"></p>
       <ol>
-        <li>학생이 보여 주는 <b>쿠폰 화면</b>에서 네 가지를 확인해 주세요.
-          <ul><li>쿠폰의 <b>학번</b>이 이미 쿠폰을 받은 학생이 아닌지(명렬표)</li><li>시계의 <b>초가 움직이는지</b>(멈춰 있으면 캡처 화면이에요)</li><li><b>오늘의 암호</b>가 위와 같은지</li><li>도장이 <b>2개 이상</b>인지</li></ul></li>
-        <li>명렬표의 그 학번에 체크하고 실물 쿠폰을 한 장 주세요. 한 사람에게 한 장이에요.</li>
+        <li>학생이 도장을 다 모으면 학번이 저절로 <b>교환권 명단</b>에 올라가요. 아래에서 날짜별로 보고, 완성한 <b>다음 날 오후</b>에 교환권을 한 장씩 나눠 주세요.</li>
+        <li>명단은 학생 휴대전화가 보낸 것이라, 받을 때 학번이 본인인지 확인해 주세요. 한 사람에게 한 장이에요.</li>
         <li>휴대전화가 없는 학생은 공용 태블릿으로 체험하고 똑같이 확인받으면 돼요. AI 앱을 쓸 수 없는 학생은 친구와 짝을 지어 친구의 AI로 함께 하면 돼요.</li>
       </ol>
       <p class="hint" id="cafeNote"></p>
+      <h3>교환권 명단</h3>
+      <form id="doneForm" class="done-form"><input id="donePw" type="password" placeholder="관리 비밀번호(카드방 관리와 같음)" autocomplete="current-password" required> <button class="btn">명단 보기</button></form>
+      <div id="doneList"></div>
     </div>
   </section>
 </main>
@@ -146,8 +159,9 @@
 <div class="toast" id="toast" role="status"></div>
 <canvas id="fx" aria-hidden="true"></canvas>
 
-<script src="config.js?v=4"></script>
-<script src="data.js?v=8"></script>
-<script src="app.js?v=10"></script>
+<script src="config.js?v=6"></script>
+<script src="data.js?v=11"></script>
+<script src="app.js?v=14"></script>
+<script src="reindeer.js?v=4"></script>
 </body>
 </html>

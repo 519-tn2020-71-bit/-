@@ -69,10 +69,35 @@ async function suggest(req, env) {
   }
 }
 
+/* 교환권 명단: 도장을 다 모은 학번(학생 휴대전화가 보냄). 선생님은 관리 비밀번호로 본다. */
+async function done(req, env) {
+  const db = env.DB;
+  await db.prepare('CREATE TABLE IF NOT EXISTS festa_done (sid TEXT PRIMARY KEY, first_at INTEGER, last_at INTEGER, n INTEGER, ids TEXT)').run();
+  if (req.method === 'GET') {
+    const pw = String(env.ADMIN_PASSWORD || '').trim();
+    if (!pw || req.headers.get('x-admin') !== pw) return J({ error: '비밀번호' }, 401);
+    const { results } = await db.prepare('SELECT sid, first_at, n, ids FROM festa_done ORDER BY first_at').all();
+    return J({ rows: results });
+  }
+  if (req.method !== 'POST') return J({ error: 'POST만 돼요.' }, 405);
+  let b = {};
+  try { b = await req.json(); } catch (e) {}
+  const sid = String(b.sid || '');
+  if (!/^[1-3][1-9](0[1-9]|[1-4][0-9])$/.test(sid)) return J({ error: '학번' }, 400);
+  const OK = ['pitch', 'study', 'thanks', 'tree', 'paper', 'webtoon', 'detect'];
+  const ids = [...new Set((Array.isArray(b.ids) ? b.ids : []).map(String).filter((x) => OK.includes(x)))];
+  if (ids.length < 4) return J({ error: '도장이 모자라요' }, 400);
+  const now = Date.now();
+  await db.prepare('INSERT INTO festa_done (sid, first_at, last_at, n, ids) VALUES (?,?,?,?,?) ON CONFLICT(sid) DO UPDATE SET last_at=excluded.last_at, n=MAX(n, excluded.n), ids=excluded.ids')
+    .bind(sid, now, now, ids.length, ids.join(',')).run();
+  return J({ ok: true });
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     if (url.pathname === '/api/suggest') return suggest(req, env);
+    if (url.pathname === '/api/done') return done(req, env);
     if (url.pathname === '/card') return Response.redirect(url.origin + '/card/' + url.search, 301);
     if (url.pathname.startsWith('/card/')) {
       const u = new URL(url);

@@ -4,8 +4,9 @@ window.FESTA = {
   title: '2026 AI WINTER FESTA',
   slogan: 'AI로 만나는 새로운 나, 새로운 세상',
   period: '체험 12. 14.(월) ~ 12. 17.(목) · WINTER CAFE 12. 18.(금)', // 예시 날짜
-  ticketDesk: '제1교무실 미래교육부 한예지 선생님', // 쿠폰 화면을 보여 주고 실물 쿠폰을 받는 곳
-  need: 2,          // 쿠폰을 쓰려면 모아야 하는 도장 수
+  ticketDesk: '제1교무실 미래교육부', // 문의하는 곳
+  handout: '다음 날 오후', // 도장을 다 모은 학생에게 교환권을 나눠 주는 때(명단은 #teacher 화면)
+  need: 4,          // 교환권 명단에 오르려면 모아야 하는 도장 수(2026-12-07 2→4)
   cafeMenu: '츄러스 등 간식 1개', // 쿠폰으로 바꿔 주는 것
   cafeLimit: 200,   // 준비한 간식 수(안내 문구에 사용)
 
@@ -25,5 +26,20 @@ window.FESTA = {
   studyUrl: 'https://gichul-demo.jihan10.workers.dev/',
 
   /* '종이에서 튀어나와!'(내 그림으로 하는 발판 게임) 주소. 한 판 끝나면 게임이 알려 와서 도장이 저절로 찍혀요. */
-  paperUrl: 'https://paper-pop-game.jihan10.workers.dev/'
+  paperUrl: 'https://paper-pop-game.jihan10.workers.dev/',
+
+  /* 콘텐츠존: 이춘풍전 웹툰(이 사이트 안 webtoon/1~4.html, 한 화를 끝까지 내리면 도장)과
+     젖은 발자국(듣기 판정 하나를 끝내면 게임이 알려 와서 도장) */
+  webtoon: [
+    { n: 1, t: '다락골의 한량' }, { n: 2, t: '평양, 추월의 집' }, { n: 3, t: '눈에는 풍년, 입에는 흉년' }, { n: 4, t: '비장이 된 아내' }
+  ],
+  /* 쉽게 고전 익히기: 고전 RPG 게임(새 탭으로 연결) */
+  rpg: [
+    { t: '비장이 된 아내', w: '이춘풍전', u: 'https://519-tn2020-71-bit.github.io/leechunpung/' },
+    { t: '피리 소리, 바다 건너', w: '최척전', u: 'https://519-tn2020-71-bit.github.io/choicheok/' },
+    { t: '연광정의 북소리', w: '옥단춘전', u: 'https://519-tn2020-71-bit.github.io/okdanchun/' },
+    { t: '풍운의 증표', w: '장풍운전', u: 'https://519-tn2020-71-bit.github.io/jangpungun/' },
+    { t: '굴러라, 금방울', w: '금방울전', u: 'https://519-tn2020-71-bit.github.io/geumbanguljeon/' }
+  ],
+  detectUrl: 'https://519-tn2020-71-bit.github.io/wet-footprints/'
 };

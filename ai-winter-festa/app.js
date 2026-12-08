@@ -53,8 +53,22 @@
     S.stamps[id] = Date.now();
     save();
     const n = stampCount();
-    toast(n === F.need ? `도장 쾅! WINTER CAFE 쿠폰 사용 가능 (${n}/${F.need})` : `도장 쾅! 쿠폰 ${Math.min(n, F.need)}/${F.need}`);
+    toast(n === F.need ? `도장 쾅! 도장 완성! ${F.handout} 교환권을 나눠 줍니다` : `도장 쾅! 쿠폰 ${Math.min(n, F.need)}/${F.need}`);
     refreshChrome();
+    report();
+  }
+
+  /* 도장을 다 모으면 학번을 서버 명단에 올린다(교환권은 다음 날 오후에 명단으로 나눠 줌). 실패하면 다음에 열 때 다시. */
+  let reporting = false;
+  async function report() {
+    if (!ready() || !SID_RE.test(S.sid || '') || S.reported === S.sid || reporting) return;
+    reporting = true;
+    try {
+      const r = await fetch('api/done', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sid: S.sid, ids: STAMPABLE.filter((e) => S.stamps[e.id]).map((e) => e.id) }) }).then((x) => x.json());
+      if (r.ok) { S.reported = S.sid; save(); }
+    } catch (e) { /* 인터넷이 끊기면 다음에 */ }
+    reporting = false;
+    if ((location.hash || '#home') === '#passport') renderPassport();
   }
 
   let toastT;
@@ -84,7 +98,7 @@
     $('#passChip').textContent = ready() ? '쿠폰 사용 가능' : `쿠폰 ${n}/${F.need}`;
     $('#passChip').classList.toggle('done', ready());
     $('#homePassSub').textContent = ready()
-      ? `WINTER CAFE 쿠폰을 쓸 수 있어요. ${F.ticketDesk}께 보여 주세요 →`
+      ? `도장 완성! ${F.handout}에 교환권을 나눠 줍니다 →`
       : `도장 ${F.need}개를 모으면 WINTER CAFE 쿠폰(${F.cafeMenu})! (${Math.min(n, F.need)}/${F.need})`;
     $('#homeStamps').innerHTML = Array.from({ length: F.need }, (_, i) => `<span class="st ${i < n ? 'on' : ''}">${i < n ? 'OK' : ''}</span>`).join('');
   }
@@ -93,6 +107,7 @@
     $('#schoolName').textContent = F.school;
     $('#slogan').textContent = F.slogan;
     $$('.desk').forEach((el) => { el.textContent = F.ticketDesk; });
+    $('#handoutText').textContent = F.handout;
     $('#period').innerHTML = String(F.period).split(' · ').map(esc).join('<br>');
     $('#needText').textContent = `${F.need}개를 모으면 쿠폰을 쓸 수 있어요.`;
     /* 지도 위 이름표: 끝낸 부스는 노랗게 켜지고 도장 표시 */
@@ -100,26 +115,37 @@
       const got = S.stamps[x.id];
       return `<a class="pin ${got ? 'got' : ''}" href="#${x.id}" style="left:${x.pin.x}%;top:${x.pin.y}%;--d:${i * 0.3}s;--z:${x.color}">
         <b>${got ? '✓' : i + 1}</b>${esc(x.pin.label)}</a>`;
-    }).join('') + `<a class="pin cafe ${ready() ? 'got' : ''}" href="#passport" style="left:84%;top:46%;--d:1.2s"><b>☕</b>WINTER CAFE</a>`;
+    }).join('') + `<a class="pin cafe ${ready() ? 'got' : ''}" href="#passport" style="left:84%;top:40%;--d:1.2s"><b>☕</b>WINTER CAFE</a>`;
     /* 지도 아래 부스 목록(지도가 작게 보일 때, 화면 읽기 프로그램용) */
-    $('#expGrid').innerHTML = EXPERIENCES.map((x, i) => {
+    const card = (x) => {
+      const i = EXPERIENCES.indexOf(x);
       const got = S.stamps[x.id];
       return `<a class="zone ${got ? 'got' : ''}" href="#${x.id}" style="--z:${x.color}">
         <span class="z-no">${got ? '✓' : i + 1}</span>
         <span class="z-body"><span class="z-name">${esc(x.name)}</span><span class="z-ko">${esc(x.title)}</span>
         <span class="z-sub">${esc(x.sub)}</span>
         <span class="z-meta">${esc(x.time)} · ${got ? '도장 완료' : '도장 1개'}</span></span></a>`;
-    }).join('');
+    };
+    const grp = (t, sub, list) => `<h3 class="zone-h">${t}<small>${sub}</small></h3><div class="zones">${list.map(card).join('')}</div>`;
+    $('#expGrid').innerHTML = grp('체험존', 'AI로 만들고 써 보는 부스', EXPERIENCES.filter((x) => x.zone !== 'content'))
+      + grp('콘텐츠존', '읽고, 그리고, 풀어 보는 부스', EXPERIENCES.filter((x) => x.zone === 'content'));
   }
 
   document.addEventListener('click', (e) => {
     const p = e.target.closest('#pins .pin');
     if (!p || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     e.preventDefault();
+    if (p.dataset.busy) return;
+    p.dataset.busy = 1;
     const map = $('#map');
-    map.style.transformOrigin = `${p.style.left} ${p.style.top}`;
-    map.classList.add('zoom');
-    setTimeout(() => { location.hash = p.getAttribute('href'); map.classList.remove('zoom'); }, 420);
+    const go = () => {
+      map.style.transformOrigin = `${p.style.left} ${p.style.top}`;
+      map.classList.add('zoom');
+      setTimeout(() => { location.hash = p.getAttribute('href'); map.classList.remove('zoom'); delete p.dataset.busy; }, 420);
+    };
+    /* 지도 위 루돌프(reindeer.js)가 있으면 그 부스까지 통통 뛰어간 뒤 넘어간다 */
+    if (window.Rudolph) Promise.race([window.Rudolph.runTo(p.getAttribute('href').slice(1)), sleep(5000)]).then(go);   // 그림이 멈춰도 5초면 넘어감
+    else go();
   });
 
   /* ───────── 쿠폰함: 체험 도장을 모으면 WINTER CAFE 쿠폰 ───────── */
@@ -139,14 +165,14 @@
         <p class="cp-title">WINTER CAFE<br>쿠폰</p>
         <p class="cp-rule">도장 <b>${F.need}개</b>를 모으면 <b>${esc(F.cafeMenu)}</b>로 바꿔 드려요</p>
         <div class="cp-slots">${slots}</div>
-        <p class="cp-count">${ok ? `도장 ${n}개 · 쿠폰을 쓸 수 있어요!` : `도장 ${n}/${F.need} · ${F.need - n}개 더 모으면 쓸 수 있어요`}</p>
+        <p class="cp-count">${ok ? `도장 ${n}개 · 도장 완성!` : `도장 ${n}/${F.need} · ${F.need - n}개 더 모으면 쓸 수 있어요`}</p>
       </div>
       <div class="cp-stub">${ok ? `
-        <p class="cp-use">사용 가능</p>
+        <p class="cp-use">도장 완성</p>
         <p class="t-nick" id="tNick"></p>
-        <p class="t-clock" id="tClock"></p>
-        <p class="t-word">오늘의 암호 <b>${esc(todayWord())}</b></p>
-        <p class="t-help">이 화면을 <b>${esc(F.ticketDesk)}</b>께 보여 주면 실물 쿠폰 1장을 받아요.</p>`
+        <p class="t-help"><b>${esc(F.handout)}</b>에 교환권을 나눠 줍니다.</p>
+        <p class="t-sync ${S.reported === S.sid ? 'ok' : ''}">${S.reported === S.sid ? '✓ 교환권 명단에 올라갔어요' : '명단에 올리는 중… 인터넷이 연결되면 저절로 올라가요'}</p>
+        <p class="t-help small">문의: ${esc(F.ticketDesk)}</p>`
         : `<p class="cp-lock">잠김</p><p class="t-help">도장 ${F.need}개를 모으면 이 칸이 열려요. 어느 체험이든 괜찮아요.</p>`}
       </div>
     </div>`;
@@ -160,12 +186,10 @@
     $('#sidChange').onclick = () => { $('#gateSid').value = S.sid || ''; showGate(true); };
     if (ok) {
       const tick = () => {
-        const d = new Date();
-        $('#tClock').textContent = `${d.getMonth() + 1}월 ${d.getDate()}일 ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`;
         $('#tNick').textContent = (S.sid ? `${S.sid} · ${sidText(S.sid)}` : '') + (S.nick ? ` · ${S.nick}` : '');
       };
       tick();
-      clockT = setInterval(tick, 1000);
+      report();
       $('#nickForm').addEventListener('submit', (e) => { e.preventDefault(); S.nick = $('#nickIn').value.trim(); save(); tick(); toast('닉네임을 저장했어요'); });
     }
   }
@@ -593,6 +617,90 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
   });
   window.addEventListener('hashchange', () => paperBig(false));
 
+  /* ───────── 콘텐츠존: 이춘풍전 웹툰 (이 사이트 안 webtoon/n.html, 같은 출처라 창 안 스크롤을 직접 본다) ───────── */
+  function webtoonBig(on) {
+    const w = $('#wtWrap');
+    if (!w) return;
+    w.classList.toggle('big', on);
+    document.body.classList.toggle('noscroll', on);
+    $('#wtBig').textContent = on ? '작게 보기' : '크게 보기';
+  }
+  function paintWebtoon() {
+    const el = $('#wtEnd');
+    if (el) el.innerHTML = S.stamps.webtoon ? `<p class="hint"><b>한 화를 끝까지 읽어 도장을 받았어요!</b> 다음 화도 이어서 읽어 보세요.</p>${aha('webtoon')}` : '<p class="hint">웹툰 한 화를 <b>끝까지</b> 내려 읽으면 도장이 찍혀요. 몇 화부터 읽어도 괜찮아요.</p>';
+  }
+  function webtoonOpen(n) {
+    const f = $('#wtFrame');
+    f.src = `webtoon/${n}.html`;
+    $$('#wtEps .pk').forEach((b) => b.classList.toggle('on', Number(b.dataset.n) === n));
+    $('#wtTitle').textContent = `${n}화 · ${(F.webtoon.find((e) => e.n === n) || {}).t || ''}`;
+    f.onload = () => {
+      let d; try { d = f.contentDocument; } catch (e) { return; }
+      if (!d) return;
+      const check = () => {
+        const se = d.scrollingElement || d.documentElement;
+        if (se.scrollHeight > 1200 && se.scrollTop + f.clientHeight >= se.scrollHeight - 160) {
+          if (!S.stamps.webtoon) { stamp('webtoon'); paintWebtoon(); }
+        }
+      };
+      f.contentWindow.addEventListener('scroll', check, { passive: true });
+    };
+  }
+  function webtoonRender() {
+    const box = $('#webtoonBox');
+    if ($('#wtFrame')) { paintWebtoon(); return; }
+    box.innerHTML = `<div class="wt-tabs" role="tablist"><button type="button" role="tab" class="wt-tab on" data-tab="wt" aria-selected="true">고전 웹툰</button><button type="button" role="tab" class="wt-tab" data-tab="rpg" aria-selected="false">고전 RPG 게임</button></div>
+      <div id="wtPane"><h3 class="sub-h">고전 웹툰 · 「이춘풍전」</h3>
+      <p class="hint">집안 재산을 다 날린 한량 이춘풍과, 남편을 구하려 비장이 되어 평양으로 가는 아내 이야기예요. 화를 골라 위에서 아래로 내려 읽고, <b>밑줄 친 옛말</b>을 누르면 뜻이 떠요.</p>
+      <div class="pk-row" id="wtEps">${F.webtoon.map((e) => `<button type="button" class="pk" data-n="${e.n}">${e.n}화 · ${esc(e.t)}</button>`).join('')}</div>
+      <div class="frame-wrap" id="wtWrap"><div class="frame-bar"><span id="wtTitle"></span><button type="button" class="btn" id="wtBig">크게 보기</button></div>
+        <iframe id="wtFrame" title="고전 웹툰 이춘풍전"></iframe></div>
+      <div id="wtEnd"></div></div>
+      <div id="rpgPane" hidden><h3 class="sub-h">고전 RPG 게임</h3>
+      <p class="hint">인물이 되어 작품 속을 걸으며 원문을 끝까지 읽는 게임이에요. 새 탭에서 열려요.</p>
+      <div class="rpg-list">${(F.rpg || []).map((g) => `<a class="rpg" href="${esc(g.u)}" target="_blank" rel="noopener"><img src="${esc(g.u)}art/cover.jpg" alt="" loading="lazy"><span><b>${esc(g.t)}</b><small>고전 소설 「${esc(g.w)}」</small></span></a>`).join('')}</div></div>`;
+    box.querySelector('.wt-tabs').onclick = (e) => { const b = e.target.closest('.wt-tab'); if (!b) return; const r = b.dataset.tab === 'rpg'; $('#wtPane').hidden = r; $('#rpgPane').hidden = !r; box.querySelectorAll('.wt-tab').forEach((x) => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-selected', on); }); };
+    $('#wtEps').onclick = (e) => { const b = e.target.closest('.pk'); if (b) webtoonOpen(Number(b.dataset.n)); };
+    $('#wtBig').onclick = () => webtoonBig(!$('#wtWrap').classList.contains('big'));
+    webtoonOpen(1);
+    paintWebtoon();
+  }
+
+  /* ───────── 콘텐츠존: 젖은 발자국 (게임은 새 탭의 원래 사이트에서. 무거워서 창 안에 넣지 않음)
+     수사를 끝까지 하고 돌아와 범인과 그 근거를 둘 다 맞히면 도장. 범인·근거는 게임 대본(_작업원본/철산괴담/게임/src/story.js)과 같다. */
+  const DETECT_Q = [
+    { q: '연이를 해친 범인은 누구일까요?', opts: ['송 객주(연이 아버지)', '오씨(새어머니)', '마 서방(장부 담당 차인)', '돌쇠(객주집 머슴)'], ans: 2 },
+    { q: '그 사람을 범인으로 가리키는 단서로 알맞은 것은?', opts: ['우물가 판자 틈에서 은비녀가 나왔다', '은자 주머니의 네모진 상인 매듭이 그 사람만 묶는 장부 끈 매듭과 같다', '장터 주막에서 "딸이 돈을 훔쳐 달아났다"는 말을 떠들었다', '삼 년 전 장터 큰손에게 삼백 냥 빚을 졌다'], ans: 1 }
+  ];
+  let dtPick = [null, null], dtLock = 0;
+  function detectRender() {
+    const box = $('#detectBox');
+    const done = S.stamps.detect;
+    box.innerHTML = `<ol class="rules-ol">
+        <li>아래 단추로 게임을 <b>새 탭</b>에서 열고 <b>처음부터</b>를 눌러요. 소리가 나니 이어폰이 있으면 좋아요.</li>
+        <li>사람들의 말을 듣고 <b>듣기 판정</b>(겉으로 한 말 → 하려는 것 → 근거)을 하며 단서를 모아요. 앞 장을 건너뛰고 싶으면 <b>장 고르기</b>.</li>
+        <li>범인을 알아냈으면 이 화면으로 돌아와 <b>범인과 그 근거</b>를 골라요. 둘 다 맞아야 도장이 찍혀요.</li>
+      </ol>
+      ${F.detectUrl ? `<p><a class="btn pri" href="${esc(F.detectUrl)}" target="_blank" rel="noopener">추리게임 열기 (새 탭) ↗</a></p>` : '<p class="warn bad">게임 주소가 아직 설정되지 않았어요.</p>'}
+      <div class="dt-quiz">${done ? `<p class="hint"><b>범인과 근거를 모두 맞혀 도장을 받았어요!</b></p>${aha('detect')}` : DETECT_Q.map((d, i) => `<div class="dt-q"><p class="dt-qt">${i + 1}. ${esc(d.q)}</p>
+        <div class="pk-col">${d.opts.map((o, j) => `<button type="button" class="pk ${dtPick[i] === j ? 'on' : ''}" data-q="${i}" data-j="${j}">${esc(o)}</button>`).join('')}</div></div>`).join('')
+        + '<p><button type="button" class="btn pri" id="dtCheck">수사 결과 확인</button></p><p class="dt-msg" id="dtMsg" role="status"></p>'}</div>`;
+    if (done) return;
+    box.querySelector('.dt-quiz').onclick = (e) => {
+      const b = e.target.closest('.pk');
+      if (b) { dtPick[Number(b.dataset.q)] = Number(b.dataset.j); detectRender(); return; }
+      if (!e.target.closest('#dtCheck')) return;
+      const msg = $('#dtMsg');
+      if (Date.now() < dtLock) { msg.textContent = `조금만 기다렸다가 다시 확인해요. 그사이 게임에서 단서를 한 번 더 살펴봐요.`; return; }
+      if (dtPick.some((x) => x == null)) { msg.textContent = '두 문제 모두 골라 주세요.'; return; }
+      const ok = DETECT_Q.map((d, i) => dtPick[i] === d.ans);
+      if (ok[0] && ok[1]) { stamp('detect'); detectRender(); return; }
+      dtLock = Date.now() + 20000;
+      msg.textContent = !ok[0] ? '아직 범인이 아니에요. 미움받는 사람이나 소문난 사람이 아니라, 증거가 가리키는 사람을 찾아요. (20초 뒤 다시)'
+        : '범인은 맞았어요! 그런데 그 단서는 그 사람을 가리키지 않아요. 누구의 손이 무엇을 묶었는지 떠올려 봐요. (20초 뒤 다시)';
+    };
+  }
+
   /* ───────── 감사 엽서 (마음을 그리는 AI 공방으로 연결) ───────── */
   /* 감사 엽서: 이 사이트 안 /card/(카드방 코드, 기록은 이 사이트 D1)를 창으로 연다.
      그 앱은 우리 사이트에 알려 주지 않으므로 도장은 학생이 어떻게 전했는지 눌러 받는다. */
@@ -737,14 +845,39 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
 
   /* ───────── 선생님 ───────── */
   function renderTeacher() {
-    $('#todayWord').textContent = todayWord();
     $('#cafeNote').textContent = `간식은 ${F.cafeLimit}개 준비 기준이에요. 참여 학생이 더 많을 수 있으니, 선착순 기준 등을 미리 정해 두세요.`;
+    $('#doneForm').onsubmit = async (e) => {
+      e.preventDefault();
+      const out = $('#doneList');
+      out.innerHTML = '<p class="hint">불러오는 중…</p>';
+      try {
+        const res = await fetch('api/done', { headers: { 'x-admin': $('#donePw').value } });
+        if (res.status === 401) { out.innerHTML = '<p class="warn bad">비밀번호가 맞지 않아요.</p>'; return; }
+        const rows = (await res.json()).rows || [];
+        const DAY = ['일', '월', '화', '수', '목', '금', '토'];
+        const kday = (t) => new Date(t + 9 * 3600e3).toISOString().slice(0, 10);
+        const label = (d, plus) => { const x = new Date(Date.parse(d) + plus * 864e5); return `${x.getUTCMonth() + 1}. ${x.getUTCDate()}.(${DAY[x.getUTCDay()]})`; };
+        const by = {};
+        rows.forEach((r) => { (by[kday(r.first_at)] ||= []).push(r); });
+        const days = Object.keys(by).sort();
+        out.innerHTML = days.length ? days.map((d) => {
+          const list = by[d].sort((a, b) => a.sid.localeCompare(b.sid));
+          return `<div class="done-day"><h4>${label(d, 0)} 완성 → <b>${label(d, 1)} 오후 배부</b> · ${list.length}명</h4>
+            <table><tr><th>학번</th><th>학년·반·번호</th><th>도장</th><th>받음</th></tr>${list.map((r) => `<tr><td>${esc(r.sid)}</td><td>${esc(sidText(r.sid))}</td><td>${r.n}</td><td>□</td></tr>`).join('')}</table></div>`;
+        }).join('') + '<p><button type="button" class="btn" id="doneCsv">CSV 내려받기</button> <button type="button" class="btn" onclick="print()">인쇄</button></p>'
+          : '<p class="hint">아직 도장을 다 모은 학생이 없어요.</p>';
+        if ($('#doneCsv')) $('#doneCsv').onclick = () => {
+          const csv = '\ufeff완성한 날,배부할 날,학번,학년·반·번호,도장 수\n' + days.flatMap((d) => by[d].map((r) => [label(d, 0), label(d, 1) + ' 오후', r.sid, sidText(r.sid), r.n].join(','))).join('\n');
+          const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = '교환권_명단.csv'; a.click();
+        };
+      } catch (err) { out.innerHTML = '<p class="warn bad">불러오지 못했어요. 인터넷을 확인해 주세요.</p>'; }
+    };
   }
 
   /* ───────── 이동 ───────── */
   function route() {
     const r = (location.hash || '#home').slice(1);
-    const known = ['home', 'passport', 'pitch', 'study', 'thanks', 'tree', 'paper', 'teacher'];
+    const known = ['home', 'passport', 'pitch', 'study', 'thanks', 'tree', 'paper', 'webtoon', 'detect', 'teacher'];
     const view = known.includes(r) ? r : 'home';
     $$('.view').forEach((v) => v.classList.toggle('on', v.id === `v-${view}`));
     clearInterval(clockT);
@@ -752,6 +885,8 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
     if (view === 'passport') renderPassport();
     if (view === 'study') studyRender();
     if (view === 'paper') paperRender();
+    if (view === 'webtoon') webtoonRender();
+    if (view === 'detect') detectRender();
     if (view === 'pitch') pitchRender();
     if (view === 'thanks') thanksRender();
     if (view === 'tree') { renderOrnPickers(); drawTree(false); }
@@ -762,6 +897,7 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
   }
   window.addEventListener('hashchange', route);
   route();
+  report();
 
   /* ───────── 눈 내리는 배경 ───────── */
   const cv = $('#snow');
