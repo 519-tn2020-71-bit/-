@@ -65,7 +65,7 @@ document.addEventListener('pointerdown', e => {
   b.appendChild(s); setTimeout(() => s.remove(), 600);
 });
 
-function track(n) { return `<nav class="track" aria-label="진행 단계">${STEPS.map((t, i) => `<span class="${i < n ? 'done' : i === n ? 'on' : ''}"><i>${i < n ? '✓' : i + 1}</i>${t}</span>`).join('')}</nav>`; }
+function track(n) { if (S && S.surveyed) { n = n > 5 ? n - 1 : n; } const ST = S && S.surveyed ? STEPS.filter((x) => x !== '설문') : STEPS; return `<nav class="track" aria-label="진행 단계">${ST.map((t, i) => `<span class="${i < n ? 'done' : i === n ? 'on' : ''}"><i>${i < n ? '✓' : i + 1}</i>${t}</span>`).join('')}</nav>`; }
 function sheet(step, inner, inside = true) {
   const c = CORNER[step];
   return `${track(step)}<section class="sheet ${inside ? 'inside' : ''}">${c ? `<span class="corner"><img src="art/${c}.png" alt=""></span>` : ''}${inner}</section>`;
@@ -388,7 +388,7 @@ function check() {
   ${WARN}
   <div id="err" class="err"></div>
   <div class="row mt2"><button class="btn sub" id="back">앞면 다시 고르기</button><button class="btn" id="next">${S.surveyed ? '우체통에 넣기' : '다음: 설문'}</button></div>
-  ${S.surveyed ? '<p class="small" style="text-align:center">설문은 첫 카드 때 답해서 이번에는 건너뛰어요.</p>' : ''}`));
+`));
   const NOTE = { front: `인쇄한 앞면을 ${CONTACT()}께 받아, 안쪽에 내 손으로 옮겨 써서 전해요. 인쇄는 며칠 걸릴 수 있어요(다 되면 알려 드려요).`,
     both: '안쪽 글도 인쇄돼요. 글씨는 인쇄되지만, 글은 처음부터 내가 쓴 거예요. 인쇄는 며칠 걸릴 수 있어요(다 되면 알려 드려요).',
     none: cmail ? '종이 카드 없이 반 친구들 우체통으로만 가요. 마지막 화면에서 내 휴대폰에 그림으로 저장할 수도 있어요.' : tmail || fmail ? '종이 카드 없이 우편함으로만 가요(학번을 넣었을 때). 마지막 화면에서 내 휴대폰에 그림으로 저장할 수도 있어요.' : '종이 카드는 없어요. 마지막 화면에서 카드를 그림으로 저장해 메시지로 보내요.' };

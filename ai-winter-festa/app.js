@@ -124,7 +124,7 @@
         <span class="z-no">${got ? '✓' : i + 1}</span>
         <span class="z-body"><span class="z-name">${esc(x.name)}</span><span class="z-ko">${esc(x.title)}</span>
         <span class="z-sub">${esc(x.sub)}</span>
-        <span class="z-meta">${esc(x.time)} · ${got ? '도장 완료' : '도장 1개'}</span></span></a>`;
+        <span class="z-meta">${esc(x.time)} · ${x.kind !== 'stamp' ? '도장 없이 자유 참여' : got ? '도장 완료' : '도장 1개'}</span></span></a>`;
     };
     const grp = (t, sub, list) => `<h3 class="zone-h">${t}<small>${sub}</small></h3><div class="zones">${list.map(card).join('')}</div>`;
     $('#expGrid').innerHTML = grp('체험존', 'AI로 만들고 써 보는 부스', EXPERIENCES.filter((x) => x.zone !== 'content'))
@@ -531,18 +531,19 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
 
   /* ───────── 기출 자기주도 앱 체험판 (사이트 안의 창으로) ─────────
      체험판이 창 안에서 한 일을 알려 오면(postMessage) 체크와 도장을 저절로 한다. 기록 내용은 오지 않는다. */
-  const STUDY_ITEMS = ['기출 문제를 한 세트 풀어 봤다', '틀린 문제를 힌트로 다시 풀어 봤다', '모아 보기에서 내가 약한 유형을 확인했다'];
+  /* 2026-12-08 교사 결정: 채점만으로는 도장 없음. 한 세트를 모두 맞히거나, 틀린 문항은 까닭을 적고 끝까지 간 것(체험판이 'set-done'을 알림)일 때만 도장. 학생이 직접 체크하는 단추는 없앰 */
+  const STUDY_ITEMS = ['한 세트를 채점했다', '틀린 문제를 다시 풀어 맞혔다', '모아 보기에서 내가 약한 유형을 확인했다', '세트를 끝까지 마쳤다 (모두 맞히거나, 틀린 문항은 까닭까지 적기) → 도장'];
   const studyDid = () => (S.studyDid = S.studyDid || []);
   function paintStudy() {
     const did = studyDid(), el = $('#stChk');
     if (!el) return;
-    el.innerHTML = STUDY_ITEMS.map((c, i) => `<button type="button" class="pk ${did.includes(i) ? 'on' : ''}" data-i="${i}">${did.includes(i) ? '☑' : '☐'} ${c}</button>`).join('');
+    el.innerHTML = STUDY_ITEMS.map((c, i) => `<p class="pk ${did.includes(i) ? 'on' : ''}">${did.includes(i) ? '☑' : '☐'} ${c}</p>`).join('');
     if (S.stamps.study && !$('#stAha')) $('#stEnd').innerHTML = `<div id="stAha">${aha('study')}</div>`;
   }
   function markStudy(i) {
     const did = studyDid();
     if (!did.includes(i)) { did.push(i); save(); }
-    stamp('study');
+    if (i === 3) stamp('study');
     paintStudy();
   }
   function studyBig(on) {
@@ -558,24 +559,23 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
     box.innerHTML = `<ol class="rules-ol">
         <li>아래 창에서 <b>체험 시작</b>을 누르고 기출 문제를 풀어요. 화면이 좁으면 <b>크게 보기</b>를 눌러요.</li>
         <li>틀린 문제는 AI 힌트로 <b>스스로</b> 다시 풀어 봐요. 정답부터 물어보지 않기!</li>
-        <li>한 세트를 채점하면 도장이 저절로 찍혀요.</li>
+        <li>채점만 해서는 도장이 안 찍혀요. 한 세트를 <b>모두 맞히거나</b>, 틀린 문항은 <b>왜 틀렸는지 적고 끝까지</b> 풀면 도장이 저절로 찍혀요.</li>
       </ol>
       ${F.studyUrl ? `<div class="frame-wrap" id="stWrap"><div class="frame-bar"><span>기출 자기주도 앱 체험판</span><button type="button" class="btn" id="stBig">크게 보기</button></div>
         <iframe id="stFrame" src="${esc(F.studyUrl)}" title="기출 자기주도 앱 체험판"></iframe></div>
-        <a class="linkbtn" href="${esc(F.studyUrl)}" target="_blank" rel="noopener">창이 안 보이면 새 탭에서 열기</a>` : '<p class="warn bad">체험판 주소가 아직 설정되지 않았어요. 선생님께 알려 주세요.</p>'}
+        <a class="linkbtn" href="${esc(F.studyUrl)}" target="_blank" rel="noopener">창이 안 보이면 새 탭에서 열기</a><p class="hint">새 탭에서 하면 도장이 찍히지 않아요. 이 창 안에서 해 주세요.</p>` : '<p class="warn bad">체험판 주소가 아직 설정되지 않았어요. 선생님께 알려 주세요.</p>'}
       <p class="q-label">오늘 해 본 것</p>
       <div class="pick col" id="stChk"></div>
-      <p class="hint">창 안에서 하면 저절로 체크돼요. 새 탭에서 했다면 직접 눌러 주세요.</p>
+      <p class="hint">창 안에서 하면 저절로 체크돼요.</p>
       <div id="stEnd"></div>`;
     paintStudy();
-    $('#stChk').onclick = (e) => { const b = e.target.closest('.pk'); if (b) markStudy(Number(b.dataset.i)); };
     if ($('#stBig')) $('#stBig').onclick = () => studyBig(!$('#stWrap').classList.contains('big'));
   }
   window.addEventListener('message', (e) => {
     if (!F.studyUrl) return;
     let origin; try { origin = new URL(F.studyUrl).origin; } catch (err) { return; }
     if (e.origin !== origin || !e.data || e.data.from !== 'gichul-demo') return;
-    const i = { graded: 0, 'retry-right': 1, collect: 2 }[e.data.ev];
+    const i = { graded: 0, 'retry-right': 1, collect: 2, 'set-done': 3 }[e.data.ev];
     if (i != null) markStudy(i);
   });
   window.addEventListener('hashchange', () => studyBig(false));
@@ -840,7 +840,7 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
     $('#treeForm').reset();
     orn.auto = true;
     drawTree(true);
-    stamp('tree');
+    // 소원트리는 2026-12-08 교사 결정으로 도장(쿠폰) 대상에서 뺌: 너무 간단함
   });
 
   /* ───────── 선생님 ───────── */

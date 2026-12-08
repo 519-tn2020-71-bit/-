@@ -1,5 +1,7 @@
 // 감사 엽서 공방(AI 윈터 페스타 /card/) — 마음으로 전하는 카드방(마음카드방/앱/src/worker.js)을 _작업원본/AI윈터페스타/card_merge.mjs로 들여옴. 고칠 때는 원본이 아니라 이 파일과 card/를 고친다.
 import { ITEMS, missing, shown } from '../card/survey.js';
+/* 축제 엽서 공방은 설문을 받지 않는다(2026-12-08 교사 결정). 설문은 축제가 끝난 뒤 쿠폰 받기 조건으로 따로 옮길 예정 */
+const NO_SURVEY = true;
 // AI는 OpenRouter(키는 Secret OPENROUTER_KEY). 키가 없으면 연습 모드(정해 둔 질문, 흉내 그림).
 // 카드 글은 서버에 남기지 않는다. 예외: '앞·안쪽 모두 인쇄'를 고른 카드의 글(인쇄 끝 표시하면 그림과 함께 지움), 마음 게시판에 올리기로 한 글,
 // '선생님께 바로 보내기'를 고른 카드의 글·그림(mail 표, 받은 선생님이 지울 때까지).
@@ -13,7 +15,7 @@ export const WALL_KIND = '전체 선생님';
 const DEFAULTS = { open: 1, grades: '1,2', dayImages: 1200, wallApprove: 1, event: '마음으로 전하는 카드방', school: '경포고등학교',
   // 포스터·결과 보고에 쓰는 일정(관리 화면 설정에서 고침)
   // 2026-12-02 교사가 정함: 카드방 12. 7.~12. 21.(점심시간만이 아니라 기간 내내), 간식 교환 12. 22. 점심시간(장소는 아직 안 정함)
-  dates: '12. 14.(월) ~ 12. 17.(목)', place: '', truck: '12. 18.(금) WINTER CAFE', url: '',
+  dates: '12. 9.(수) ~ 12. 21.(월)', place: '', truck: '12. 22.(화) WINTER CAFE', url: '',
   // 문의·교환권·인쇄한 카드 받는 곳(학생 화면·포스터·홍보 영상에 쓰임)
   contact: '제1교무실 미래교육부 한예지 선생님',
   // 학년마다 반 수('반 친구들'에게 보낼 때 고르는 반)
@@ -277,7 +279,7 @@ export default {
 
       if (p === '/api/start') {
         const sv = await db.prepare(`SELECT sid FROM survey WHERE sid=?`).bind(sid).first();
-        return J({ ok: true, askLeft: LIMIT.ask - me.ask_n, drawLeft: LIMIT.draw - me.draw_n, spellLeft: LIMIT.spell - (me.spell_n || 0), ticket: me.canceled_at ? null : me.ticket || null, surveyed: !!sv, canceled: !!me.canceled_at });
+        return J({ ok: true, askLeft: LIMIT.ask - me.ask_n, drawLeft: LIMIT.draw - me.draw_n, spellLeft: LIMIT.spell - (me.spell_n || 0), ticket: me.canceled_at ? null : me.ticket || null, surveyed: NO_SURVEY || !!sv, canceled: !!me.canceled_at });
       }
       // 참여가 취소된 학생은 묻기·그리기·보내기를 할 수 없다(내 카드 상태 보기만 됨)
       if (me.canceled_at && p !== '/api/status') return J({ error: `참여가 취소되어 카드를 만들 수 없어요. ${s.contact}께 여쭤 주세요.`, canceled: true }, 403);
@@ -374,7 +376,7 @@ export default {
         }
         // 두 번째 카드부터는 설문을 다시 받지 않는다(첫 설문을 그대로 둠)
         const had = await db.prepare(`SELECT sid FROM survey WHERE sid=?`).bind(sid).first();
-        const skipSurvey = had && !b.survey;
+        const skipSurvey = NO_SURVEY || (had && !b.survey);
         const sv = b.survey || {}, ans = {};
         for (const it of ITEMS) {
           const v = sv[it.k];

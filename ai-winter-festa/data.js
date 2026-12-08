@@ -7,7 +7,7 @@ window.EXPERIENCES = [
     lit: { word: '자기주도', text: 'AI에게 정답을 바로 묻는 것보다 힌트를 받아 스스로 푸는 쪽이 훨씬 오래 기억에 남아요.' } },
   { id: 'thanks', kind: 'stamp', name: 'THANK YOU', color: '#0e8f66', pin: { x: 17, y: 39, label: '감사 엽서 공방' }, title: '마음을 그리는 감사 엽서', sub: '마음으로 전하는 카드방에서 고마운 사람에게 카드를 써서 우체통에 넣어요. 그림은 AI와 같이, 편지는 내가', time: '6분',
     lit: { word: '진심', text: 'AI는 질문으로 기억을 꺼내 줄 뿐이에요. 카드를 특별하게 만드는 건 나만 아는 그 순간의 기억과 내 말이에요.' } },
-  { id: 'tree', kind: 'stamp', name: 'TOGETHER', color: '#6c5ce7', pin: { x: 50, y: 31, label: '소원트리' }, title: '디지털 소원트리', sub: '내 새해 소원을 장식으로 달아 함께 트리 완성', time: '2분',
+  { id: 'tree', kind: 'free', name: 'TOGETHER', color: '#6c5ce7', pin: { x: 50, y: 31, label: '소원트리' }, title: '디지털 소원트리', sub: '내 새해 소원을 장식으로 달아 함께 트리 완성', time: '2분',
     lit: { word: '함께', text: '모두가 쓰는 공간에는 필터가 필요해요. 이 트리에도 바르지 않은 말을 거르는 필터가 있어요.' } },
   { id: 'paper', kind: 'stamp', zone: 'content', name: 'PAPER POP', color: '#1f7fbf', pin: { x: 18, y: 57, label: '종이에서 튀어나와' }, title: '종이에서 튀어나와!', sub: '종이에 그린 주인공·적·모을 것을 찍어 올리면 내 그림이 달리고 뛰는 게임이 돼요', time: '8분',
     lit: { word: '규칙', text: '사진에서 종이를 지우고 그림만 오려 내는 일은 AI가 아니라 휴대폰 안에서 정해진 계산 규칙으로 해요. 똑똑해 보이는 기능이 모두 AI인 것은 아니에요.' } },

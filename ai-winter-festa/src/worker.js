@@ -84,7 +84,7 @@ async function done(req, env) {
   try { b = await req.json(); } catch (e) {}
   const sid = String(b.sid || '');
   if (!/^[1-3][1-9](0[1-9]|[1-4][0-9])$/.test(sid)) return J({ error: '학번' }, 400);
-  const OK = ['pitch', 'study', 'thanks', 'tree', 'paper', 'webtoon', 'detect'];
+  const OK = ['pitch', 'study', 'thanks', 'paper', 'webtoon', 'detect'];
   const ids = [...new Set((Array.isArray(b.ids) ? b.ids : []).map(String).filter((x) => OK.includes(x)))];
   if (ids.length < 4) return J({ error: '도장이 모자라요' }, 400);
   const now = Date.now();
