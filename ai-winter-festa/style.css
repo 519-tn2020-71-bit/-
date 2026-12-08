@@ -648,5 +648,5 @@ body.gated { overflow: hidden; }
 @media (max-width: 560px) { .pass-card { flex-wrap: wrap; } .pass-card > div:first-child { flex: 1 1 100%; } .pc-stamps { flex: 1 1 100%; } }
 /* 쉽게 고전 익히기: 웹툰 / RPG 탭 */
 .wt-tabs { display: flex; gap: 8px; margin: 4px 0 14px; }
-.wt-tab { flex: 1; padding: 12px 10px; border: 3px solid var(--line); border-radius: 14px; background: #fff; font: 700 16px inherit; font-family: inherit; color: var(--ink); cursor: pointer; }
+.wt-tab { flex: 1; padding: 12px 10px; border: 3px solid var(--line); border-radius: 14px; background: #fff; font-family: inherit; font-weight: 800; font-size: 16px; color: var(--ink); cursor: pointer; }
 .wt-tab.on { background: #b3402a; color: #fff; }

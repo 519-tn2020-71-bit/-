@@ -658,12 +658,75 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
       <div id="wtEnd"></div></div>
       <div id="rpgPane" hidden><h3 class="sub-h">고전 RPG 게임</h3>
       <p class="hint">인물이 되어 작품 속을 걸으며 원문을 끝까지 읽는 게임이에요. 새 탭에서 열려요.</p>
-      <div class="rpg-list">${(F.rpg || []).map((g) => `<a class="rpg" href="${esc(g.u)}" target="_blank" rel="noopener"><img src="${esc(g.u)}art/cover.jpg" alt="" loading="lazy"><span><b>${esc(g.t)}</b><small>고전 소설 「${esc(g.w)}」</small></span></a>`).join('')}</div></div>`;
+      <div class="rpg-list">${(F.rpg || []).map((g) => `<a class="rpg" href="${esc(g.u)}" target="_blank" rel="noopener"><img src="${esc(g.u)}art/cover.jpg" alt="" loading="lazy"><span><b>${esc(g.t)}</b><small>고전 소설 「${esc(g.w)}」</small></span></a>`).join('')}</div>
+      <div class="dt-quiz" id="rpgQuiz"></div></div>`;
+    rpgQuizRender();
     box.querySelector('.wt-tabs').onclick = (e) => { const b = e.target.closest('.wt-tab'); if (!b) return; const r = b.dataset.tab === 'rpg'; $('#wtPane').hidden = r; $('#rpgPane').hidden = !r; box.querySelectorAll('.wt-tab').forEach((x) => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-selected', on); }); };
     $('#wtEps').onclick = (e) => { const b = e.target.closest('.pk'); if (b) webtoonOpen(Number(b.dataset.n)); };
     $('#wtBig').onclick = () => webtoonBig(!$('#wtWrap').classList.contains('big'));
     webtoonOpen(1);
     paintWebtoon();
+  }
+
+  /* ───────── 고전 RPG 확인 문제(2026-12-08 교사 결정): 게임은 다른 사이트라 축제 사이트가 진행을 알 수 없으므로,
+     고른 게임·편의 1장을 끝까지 해야 맞힐 수 있는 두 문항을 다 맞히면 '쉽게 고전 익히기' 도장. 문항과 답은 각 게임의 교사용 안내(장별 내용과 문제)를 따름 */
+  const RPG_Q = {
+    '이춘풍전': [{ p: '두 편 모두', qs: [
+      { q: '1장에서 춘풍이 아내에게 써 준 글은 무엇인가요?', opts: ['혼인을 청하는 혼서', '다시는 그러지 않겠다는 약속을 적은 수기', '장사를 맡기는 계약서', '호조에서 보낸 공문'], ans: 1 },
+      { q: '춘풍이 평양으로 떠나려고 마련한 돈은?', opts: ['아내가 삯바느질로 모은 돈', '추월에게 꾼 돈', '호조(나라 관청)에서 빌린 돈', '처가에서 받은 돈'], ans: 2 }] }],
+    '최척전': [{ p: '두 편 모두', qs: [
+      { q: '옥영이 답장에서 바란 것은?', opts: ['중매를 두어 예에 따라 혼인하는 것', '몰래 만나 함께 떠나는 것', '과거에 급제한 뒤 찾아오는 것', '피리를 불어 마음을 전하는 것'], ans: 0 },
+      { q: '옥영이 최척을 고른 까닭은?', opts: ['집안이 넉넉해서', '피리를 잘 불어서', '성실하게 배우는 모습을 보아서', '벼슬이 높아서'], ans: 2 }] }],
+    '옥단춘전': [
+      { p: '이혈룡 편', qs: [
+        { q: '어린 혈룡과 진희가 글방에서 약속한 것은?', opts: ['함께 과거를 보러 가기로', '먼저 귀하게 된 사람이 다른 사람을 돕기로', '평양에서 다시 만나기로', '서로의 집안끼리 혼인하기로'], ans: 1 },
+        { q: '혈룡이 노자를 마련하려고 저자의 쌀가게에 가져간 것은?', opts: ['아내가 자른 머리', '집안의 족보', '진희의 편지', '은가락지'], ans: 0 }] },
+      { p: '옥단춘 편', qs: [
+        { q: '연광정에서 끌려가는 사람을 두고 들은 말은?', opts: ['평양 장사꾼의 아들이다', '감사의 원수 집안 사람이다', '서울 이 정승의 아들이고, 감사의 옛 친구다', '과거에 떨어진 선비다'], ans: 2 },
+        { q: '옥단춘이 그 사람을 살리려고 한 일은?', opts: ['감사에게 직접 빌었다', '사공을 매수했다', '군사를 불러 막았다', '집에 숨겨 주었다'], ans: 1 }] }],
+    '장풍운전': [
+      { p: '장풍운 편', qs: [
+        { q: '어머니가 떠나는 풍운에게 준 것은?', opts: ['죽절 반쪽', '진주 투심 반쪽', '송금단 저고리', '작은 칼'], ans: 0 },
+        { q: '도사의 말대로라면 풍운은 언제 부모를 다시 만날까요?', opts: ['열 살이 되기 전에', '스무 살 무렵, 과거에 급제한 뒤에', '전쟁이 끝나자마자', '혼인한 날에'], ans: 1 }] },
+      { p: '경패 편', qs: [
+        { q: '경패가 다시 만날 날의 증표로 풍운에게 준 것은?', opts: ['송금단 저고리', '죽절 반쪽', '진주로 만든 투심의 절반', '아버지의 유서'], ans: 2 },
+        { q: '경패는 풍운의 여비를 어떻게 마련했나요?', opts: ['반지와 금비녀를 팔아서', '아버지에게 받아서', '삯바느질을 해서', '호씨에게 빌려서'], ans: 0 }] }],
+    '금방울전': [
+      { p: '금방울 편', qs: [
+        { q: '아궁이 속에 던져진 금방울은 어떻게 되었나요?', opts: ['녹아서 작아졌다', '깨져서 둘로 나뉘었다', '빛이 더 생생해지고 향내가 났다', '연기와 함께 사라졌다'], ans: 2 },
+        { q: '겨울밤 방이 덥게 되는 일과 이어지는 보배는?', opts: ['붉은 부채', '오색 명주', '검은 기', '보검'], ans: 1 }] },
+      { p: '장해룡 편', qs: [
+        { q: '피란길에 버려진 해룡을 업어다 기른 사람은?', opts: ['무손', '변 씨', '장삼', '소룡'], ans: 2 },
+        { q: '해룡이 태어나기 전, 장공 부인의 몸으로 피한 이는?', opts: ['용자', '용녀', '요괴', '선관'], ans: 0 }] }]
+  };
+  let rq = { w: '', p: 0, pick: [null, null], lock: 0 };
+  function rpgQuizRender() {
+    const box = $('#rpgQuiz');
+    if (!box) return;
+    if (S.stamps.webtoon) { box.innerHTML = '<p class="hint"><b>쉽게 고전 익히기 도장을 받았어요!</b> 다른 게임도 더 해 봐요.</p>'; return; }
+    const works = (F.rpg || []).filter((g) => RPG_Q[g.w]);
+    const sets = rq.w ? RPG_Q[rq.w] : null, set = sets ? sets[rq.p] : null;
+    box.innerHTML = `<h3 class="sub-h">게임을 하고 왔다면, 확인 문제</h3>
+      <p class="hint">게임 하나를 골라 <b>1장을 끝까지</b> 하고 돌아와요. 그 장의 내용을 묻는 두 문제를 모두 맞히면 도장이 찍혀요.</p>
+      <p class="dt-qt">어떤 게임을 했나요?</p>
+      <div class="pk-row">${works.map((g) => `<button type="button" class="pk ${rq.w === g.w ? 'on' : ''}" data-w="${esc(g.w)}">${esc(g.t)}</button>`).join('')}</div>
+      ${sets && sets.length > 1 ? `<p class="dt-qt">어느 편으로 했나요?</p><div class="pk-row">${sets.map((x, i) => `<button type="button" class="pk ${rq.p === i ? 'on' : ''}" data-p="${i}">${esc(x.p)}</button>`).join('')}</div>` : ''}
+      ${set ? set.qs.map((d, i) => `<div class="dt-q"><p class="dt-qt">${i + 1}. ${esc(d.q)}</p>
+        <div class="pk-col">${d.opts.map((o, j) => `<button type="button" class="pk ${rq.pick[i] === j ? 'on' : ''}" data-q="${i}" data-j="${j}">${esc(o)}</button>`).join('')}</div></div>`).join('')
+        + '<p><button type="button" class="btn pri" id="rqCheck">확인</button></p><p class="dt-msg" id="rqMsg" role="status"></p>' : ''}`;
+    box.onclick = (e) => {
+      const b = e.target.closest('.pk');
+      if (b && b.dataset.w) { rq = { w: b.dataset.w, p: 0, pick: [null, null], lock: rq.lock }; rpgQuizRender(); return; }
+      if (b && b.dataset.p) { rq.p = Number(b.dataset.p); rq.pick = [null, null]; rpgQuizRender(); return; }
+      if (b && b.dataset.q) { rq.pick[Number(b.dataset.q)] = Number(b.dataset.j); rpgQuizRender(); return; }
+      if (!e.target.closest('#rqCheck') || !set) return;
+      const msg = $('#rqMsg');
+      if (Date.now() < rq.lock) { msg.textContent = '조금만 기다렸다가 다시 확인해요. 그사이 게임 속 그 대목을 한 번 더 살펴봐요.'; return; }
+      if (rq.pick.some((x) => x == null)) { msg.textContent = '두 문제 모두 골라 주세요.'; return; }
+      if (set.qs.every((d, i) => rq.pick[i] === d.ans)) { stamp('webtoon'); rpgQuizRender(); return; }
+      rq.lock = Date.now() + 20000;
+      msg.textContent = '아직 아니에요. 게임의 1장으로 돌아가 그 대목을 다시 읽어 봐요. (20초 뒤 다시)';
+    };
   }
 
   /* ───────── 콘텐츠존: 젖은 발자국 (게임은 새 탭의 원래 사이트에서. 무거워서 창 안에 넣지 않음)
