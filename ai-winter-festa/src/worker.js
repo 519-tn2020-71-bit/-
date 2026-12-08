@@ -190,7 +190,7 @@ async function ytApi(req, env) {
     if (!r.ok) {
       const why = JSON.stringify(r.j.error || '');
       if (/commentsDisabled/.test(why)) return J({ error: '이 영상은 댓글을 막아 두었어요. 다른 영상을 골라 주세요.' }, 400);
-      if (/quota/i.test(why)) return J({ error: '오늘 유튜브 댓글 모으기 한도를 다 썼어요. ‘가상 예시’로 해 보세요.' }, 429);
+      if (/quota/i.test(why)) return J({ error: '오늘 유튜브 댓글 모으기 한도를 다 썼어요.' }, 429);
       if (comments.length) break;
       return J({ error: '댓글을 가져오지 못했어요. 잠시 뒤 다시 해 보세요.' }, 502);
     }
