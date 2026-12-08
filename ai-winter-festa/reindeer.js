@@ -111,15 +111,16 @@
 
     /* 지도 그림의 길(가로·세로 %). 캐릭터는 이 점들을 잇는 길로만 걷고, 부스마다 입구 앞(door)에 선다.
        콘텐츠존과 위쪽 마당은 한옥 정자와 보라 천막 사이 좁은 틈(ln1–ln2)으로 이어지고, 그 틈을 지날 땐 반쯤 흐려진다(천막 뒤로 지나가는 느낌). */
+    /* 지도 5판(2026-12-08, 그림 위에 하늘 280px을 덧대어 세로 %는 1816 기준): 아래 입구 → 콘텐츠존 → (한옥 정자 뒤로) 탐구존 → 소원트리 광장 → AI 도구존 → 필수존 → 맨 위 WINTER CAFE */
     const N = {
-      stairs: [50, 95], gate: [50, 89.5], pc: [50, 86], pl: [33, 84.5], pr: [67, 84.5], ln2: [65.5, 80], ln1: [65.5, 57],
-      r2: [66, 52.5], r1: [63, 42], s: [49, 31.5], l1: [36, 40.5], l2: [36, 52.5], mid: [50, 54],
-      pitch: [29, 41], thanks: [25, 54.5], tree: [42, 53.5], study: [75, 41], passport: [79, 54],
-      paper: [27, 84], webtoon: [50, 83], detect: [77, 82.5]
+      stairs: [49, 97.5], gate: [49, 93.2], pl: [38, 93.7], pr: [61, 93.7], h1: [46, 79.7], a1: [45, 71.2], tp: [43, 65.3], a2: [56, 57.4], tr: [62, 64.7],
+      a3: [47, 48.4], a4: [54, 42.5],
+      paper: [30, 92.8], webtoon: [49, 91.1], detect: [69, 92.8], comment: [38, 74.6], frame: [57, 77.6], tree: [48, 66.2],
+      pitch: [37, 55.2], study: [62, 56.9], thanks: [41, 44.2], survey: [61, 45], passport: [56, 34.9]
     };
-    const E = [['stairs', 'gate'], ['gate', 'pc'], ['pc', 'pl'], ['pc', 'pr'], ['pc', 'webtoon'], ['pl', 'paper'], ['pr', 'detect'], ['pr', 'ln2'],
-      ['ln2', 'ln1', 1], ['ln1', 'r2'], ['ln1', 'mid'], ['r2', 'r1'], ['r1', 's'], ['s', 'l1'], ['l1', 'l2'], ['l2', 'mid'], ['mid', 'r2'],
-      ['l1', 'pitch'], ['l2', 'thanks'], ['l2', 'tree'], ['mid', 'tree'], ['r1', 'study'], ['r2', 'passport']];
+    const E = [['stairs', 'gate'], ['gate', 'webtoon'], ['gate', 'pl'], ['pl', 'paper'], ['gate', 'pr'], ['pr', 'detect'],
+      ['gate', 'h1', 1], ['h1', 'comment'], ['h1', 'frame'], ['h1', 'a1'], ['a1', 'tp'], ['tp', 'tree'], ['tree', 'tr'], ['tr', 'a2'],
+      ['a2', 'pitch'], ['a2', 'study'], ['a2', 'a3'], ['a3', 'thanks'], ['a3', 'a4'], ['a4', 'survey'], ['a4', 'passport']];
     const ADJ = {}; for (const k in N) ADJ[k] = [];
     for (const [p, q, h] of E) { ADJ[p].push([q, !!h]); ADJ[q].push([p, !!h]); }
     const dist = (p, q) => Math.hypot((N[p][0] - N[q][0]) * W / 100, (N[p][1] - N[q][1]) * H / 100);

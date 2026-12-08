@@ -151,24 +151,35 @@
     $('#period').innerHTML = String(F.period).split(' · ').map(esc).join('<br>');
     $('#needText').textContent = `필수 2가지(감사 엽서·설문)와 선택 체험 ${F.need}개를 마치면 쿠폰을 쓸 수 있어요.`;
     /* 지도 위 이름표: 끝낸 부스는 노랗게 켜지고 도장 표시 */
+    /* 지도 5판(2026-12-08): 아래 입구에서 S자 길로 올라가 맨 위 WINTER CAFE가 종착지.
+       선택존은 걷는 차례로 번호, 필수존(엽서·설문)은 '필수', 소원트리는 '쉼' */
+    const WALK = ['paper', 'webtoon', 'detect', 'comment', 'frame', 'pitch', 'study'];
+    const pinOf = (id, x, y, label, mark, got, cls, i, color) =>
+      `<a class="pin ${cls} ${got ? 'got' : ''}" href="#${id}" style="left:${x}%;top:${y}%;--d:${i * 0.25}s;--z:${color}"><b>${got ? '✓' : mark}</b>${esc(label)}</a>`;
     $('#pins').innerHTML = EXPERIENCES.filter((x) => x.pin).map((x, i) => {
-      const got = S.stamps[x.id];
-      return `<a class="pin ${got ? 'got' : ''}" href="#${x.id}" style="left:${x.pin.x}%;top:${x.pin.y}%;--d:${i * 0.3}s;--z:${x.color}">
-        <b>${got ? '✓' : i + 1}</b>${esc(x.pin.label)}</a>`;
-    }).join('') + `<a class="pin cafe ${ready() ? 'got' : ''}" href="#passport" style="left:84%;top:40%;--d:1.2s"><b>☕</b>WINTER CAFE</a>`;
+      const must = x.id === 'thanks';
+      return pinOf(x.id, x.pin.x, x.pin.y, x.pin.label, must ? '필수' : x.kind !== 'stamp' ? '쉼' : WALK.indexOf(x.id) + 1, S.stamps[x.id], must ? 'must' : '', i, x.color);
+    }).join('') + pinOf('survey', 75, 38.3, '선도학교 설문', '필수', S.surveyed, 'must', 10, SURVEY_X.color)
+      + `<a class="pin cafe ${ready() ? 'got' : ''}" href="#passport" style="left:80%;top:28.1%;--d:1.2s"><b>☕</b>WINTER CAFE</a>`;
     /* 지도 아래 부스 목록(지도가 작게 보일 때, 화면 읽기 프로그램용) */
     const card = (x) => {
-      const i = EXPERIENCES.indexOf(x);
+      const w = WALK.indexOf(x.id);
       const got = x.id === 'survey' ? S.surveyed : S.stamps[x.id];
       return `<a class="zone ${got ? 'got' : ''} ${x.id === 'thanks' || x.id === 'survey' ? 'must' : ''}" href="#${x.id}" style="--z:${x.color}">
-        <span class="z-no">${got ? '✓' : i < 0 ? '!' : i + 1}</span>
+        <span class="z-no">${got ? '✓' : w < 0 ? (x.kind === 'stamp' || x.id === 'survey' ? '!' : '쉼') : w + 1}</span>
         <span class="z-body"><span class="z-name">${esc(x.name)}</span><span class="z-ko">${esc(x.title)}</span>
         <span class="z-sub">${esc(x.sub)}</span>
         <span class="z-meta">${esc(x.time)} · ${x.id === 'survey' ? (got ? '설문 완료' : '쿠폰 필수') : x.kind !== 'stamp' ? '도장 없이 자유 참여' : got ? '도장 완료' : x.id === 'thanks' ? '쿠폰 필수' : '도장 1개'}</span></span></a>`;
     };
     const grp = (t, sub, list) => `<h3 class="zone-h">${t}<small>${sub}</small></h3><div class="zones">${list.map(card).join('')}</div>`;
-    $('#expGrid').innerHTML = grp('필수존', '쿠폰을 받으려면 두 가지 모두', [THANKS, SURVEY_X])
-      + grp('선택존', `이 가운데 ${F.need}개 이상 골라서`, EXPERIENCES.filter((x) => x.id !== 'thanks'));
+    /* 지도와 같은 차례: 아래에서 위로 걸어 올라가며 선택존 → 필수존 → WINTER CAFE */
+    const ex = (ids) => ids.map((id) => EXPERIENCES.find((x) => x.id === id)).filter(Boolean);
+    $('#expGrid').innerHTML = `<p class="zone-route">입구에서 길을 따라 올라가요: 선택존에서 체험 ${F.need}개 이상 → 필수존 두 곳 → 맨 위 WINTER CAFE</p>`
+      + grp('선택존 ① 콘텐츠', `선택존 전체에서 ${F.need}개 이상 골라서`, ex(['paper', 'webtoon', 'detect']))
+      + grp('선택존 ② 탐구', '데이터로 말을 들여다봐요', ex(['comment', 'frame']))
+      + grp('소원트리 광장', '도장 없이 쉬어 가요', ex(['tree']))
+      + grp('선택존 ③ AI 도구', 'AI로 만들고 공부해요', ex(['pitch', 'study']))
+      + grp('필수존', '체험을 마친 뒤 두 곳 모두, 그러면 WINTER CAFE 쿠폰', [THANKS, SURVEY_X]);
   }
 
   document.addEventListener('click', (e) => {

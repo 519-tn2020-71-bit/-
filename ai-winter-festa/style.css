@@ -519,7 +519,7 @@ input, textarea, .pk, .fix { background: #fff; border: 2px solid #9fb0c9; }
 }
 @media (min-width: 900px) {
   /* 지도는 화면 높이 안에 다 들어오게(지도 그림 2:3) */
-  #v-home > .map { width: min(100%, calc((100vh / var(--zm) - 110px) * 2 / 3)); justify-self: end; }
+  #v-home > .map { width: min(100%, calc((100vh / var(--zm) - 110px) * 1024 / 1816)); justify-self: end; }
   #v-home.on { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); }
   .panel.narrow { max-width: 680px; }
   #stFrame { height: min(calc(78vh / var(--zm)), 760px); }
@@ -535,7 +535,7 @@ body.noscroll main { zoom: 1; }
 .pin b { width: 1.5em; height: 1.5em; font-size: .9em; }
 @media (min-width: 900px) {
   #v-home.on { grid-template-columns: auto minmax(0, 1fr); }
-  #v-home > .map { width: min(calc((100vh / var(--zm) - 110px) * 2 / 3), calc(50vw / var(--zm) - 40px)); justify-self: start; }
+  #v-home > .map { width: min(calc((100vh / var(--zm) - 110px) * 1024 / 1816), calc(50vw / var(--zm) - 40px)); justify-self: start; }
   .map-title h1 { font-size: min(15cqw, 84px); }
 }
 /* 감사 엽서: 카드방 창(기출 체험판 창과 같은 모양) */
@@ -681,3 +681,7 @@ body.gated { overflow: hidden; }
 @media (min-width: 900px) { .lnFrame { height: min(calc(82vh / var(--zm)), 820px); } }
 .frame-wrap.big .lnFrame { flex: 1; height: auto; }
 .sv-opt[hidden]{display:none!important}
+/* 지도 5판(2026-12-08): 필수존 이름표는 빨간 테두리, 번호 자리에 '필수' */
+.pin.must { box-shadow: 0 0 0 2px #d62828, 0 3px 0 rgba(27,42,74,.35); }
+.pin.must b { width: auto; min-width: 1.5em; padding: 0 .45em; border-radius: 999px; background: #d62828; font-size: .72em; }
+.zone-route { margin: 4px 0 6px; padding: 10px 14px; border: 2px dashed var(--line); border-radius: 14px; font-weight: 700; font-size: 14px; line-height: 1.5; }
