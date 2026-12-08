@@ -213,16 +213,16 @@ async function bareunApi(req, env) {
   const key = String(env.BAREUN_KEY || '').trim();
   if (!key) return J({ error: '형태소 분석 키가 없어요(간이 분석으로 이어 가요).' }, 503);
   const b = await body(req);
-  const phrase = String(b.phrase || '').slice(0, 8000).trim();
+  const phrase = String(b.phrase || '').slice(0, 5000).trim();
   if (!phrase) return J({ error: '글이 비었어요.' }, 400);
   const db = env.DB; await lensPrep(db);
   const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(phrase)))].map((x) => x.toString(16).padStart(2, '0')).join('');
   const ck = 'br:' + h;
   const hit = await cacheGet(db, ck, 30 * 86400e3);
   if (hit) return JS(hit);
-  const url = String(env.BAREUN_URL || 'https://api.bareun.ai/bareun/api/v1/analyze').trim();
+  const url = String(env.BAREUN_URL || 'https://api.bareun.ai/bareun.LanguageService/AnalyzeSyntax').trim();
   const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', 'api-key': key },
-    body: JSON.stringify({ document: { content: phrase, language: 'ko-KR' }, encoding_type: 'UTF32' }) }).catch(() => null);
+    body: JSON.stringify({ document: { content: phrase, language: 'ko-KR' }, encoding_type: 'UTF8', auto_spacing: false, auto_jointing: false }) }).catch(() => null);
   if (!r || !r.ok) return J({ error: '형태소 분석 서버가 답하지 않아요(간이 분석으로 이어 가요).' }, 502);
   const j = await r.json().catch(() => ({}));
   const txt = (x) => (x && typeof x === 'object' ? x.content : x) || '';
