@@ -163,6 +163,11 @@ async function cacheGet(db, k, ttl) {
   const r = await db.prepare('SELECT v, at FROM lens_cache WHERE k=?').bind(k).first();
   return r && Date.now() - r.at < ttl ? r.v : null;
 }
+// API가 막히면(사람이 몰려 한도가 참 등) 오래된 것이라도 담아 둔 댓글을 줌. 같은 영상의 다른 개수·순서도 받음(2026-12-08)
+async function ytStale(db, v, n, o) {
+  const r = await db.prepare('SELECT k, v FROM lens_cache WHERE k LIKE ? ORDER BY (k = ?) DESC, at DESC LIMIT 1').bind('yt:' + v + ':%', 'yt:' + v + ':' + n + ':' + o).first();
+  return r ? r.v : null;
+}
 async function cachePut(db, k, v) { await db.prepare('INSERT OR REPLACE INTO lens_cache (k, v, at) VALUES (?,?,?)').bind(k, v, Date.now()).run(); }
 const JS = (text, status = 200) => new Response(text, { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 
@@ -173,8 +178,9 @@ async function ytApi(req, env) {
   const n = LENS_N.includes(+q.get('n')) ? +q.get('n') : 300;
   const o = q.get('o') === 'time' ? 'time' : 'relevance';
   const key = String(env.YT_KEY || '').trim();
-  if (!key) return J({ error: '실제 유튜브 댓글 모으기는 아직 준비 중이에요. 아래 ‘가상 예시’로 먼저 해 보세요.' }, 503);
   const db = env.DB; await lensPrep(db);
+  const stale = async (resp) => { const old = await ytStale(db, v, n, o); return old ? JS(old) : resp; };
+  if (!key) return stale(J({ error: '실제 유튜브 댓글 모으기는 아직 준비 중이에요.' }, 503));
   const ck = `yt:${v}:${n}:${o}`;
   const hit = await cacheGet(db, ck, 6 * 3600e3);
   if (hit) return JS(hit);
@@ -182,7 +188,7 @@ async function ytApi(req, env) {
   const base = 'https://www.googleapis.com/youtube/v3/';
   const vi = await G(`${base}videos?part=snippet&id=${v}&key=${encodeURIComponent(key)}`);
   const sn = vi.ok && vi.j.items && vi.j.items[0] && vi.j.items[0].snippet;
-  if (!sn) return J({ error: vi.ok ? '영상을 찾지 못했어요. 주소를 확인해 주세요.' : '유튜브에 연결하지 못했어요. 잠시 뒤 다시 해 보세요.' }, vi.ok ? 404 : 502);
+  if (!sn) return vi.ok ? J({ error: vi.ok ? '영상을 찾지 못했어요. 주소를 확인해 주세요.' : '유튜브에 연결하지 못했어요. 잠시 뒤 다시 해 보세요.' }, 404) : stale(J({ error: /quota/i.test(JSON.stringify(vi.j)) ? '오늘 유튜브 댓글 모으기 한도를 다 썼어요.' : '유튜브에 연결하지 못했어요. 잠시 뒤 다시 해 보세요.' }, 502));
   const comments = [];
   let page = '';
   while (comments.length < n) {
@@ -190,9 +196,9 @@ async function ytApi(req, env) {
     if (!r.ok) {
       const why = JSON.stringify(r.j.error || '');
       if (/commentsDisabled/.test(why)) return J({ error: '이 영상은 댓글을 막아 두었어요. 다른 영상을 골라 주세요.' }, 400);
-      if (/quota/i.test(why)) return J({ error: '오늘 유튜브 댓글 모으기 한도를 다 썼어요.' }, 429);
+      if (/quota/i.test(why) && !comments.length) return stale(J({ error: '오늘 유튜브 댓글 모으기 한도를 다 썼어요.' }, 429));
       if (comments.length) break;
-      return J({ error: '댓글을 가져오지 못했어요. 잠시 뒤 다시 해 보세요.' }, 502);
+      return stale(J({ error: '댓글을 가져오지 못했어요. 잠시 뒤 다시 해 보세요.' }, 502));
     }
     for (const it of r.j.items || []) {
       const s = it.snippet && it.snippet.topLevelComment && it.snippet.topLevelComment.snippet;
@@ -223,7 +229,7 @@ async function bareunApi(req, env) {
   const url = String(env.BAREUN_URL || 'https://api.bareun.ai/bareun.LanguageService/AnalyzeSyntax').trim();
   const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', 'api-key': key },
     body: JSON.stringify({ document: { content: phrase, language: 'ko-KR' }, encoding_type: 'UTF8', auto_spacing: false, auto_jointing: false }) }).catch(() => null);
-  if (!r || !r.ok) return J({ error: '형태소 분석 서버가 답하지 않아요(간이 분석으로 이어 가요).' }, 502);
+  if (!r || !r.ok) { const old = await cacheGet(db, ck, Infinity); return old ? JS(old) : J({ error: '형태소 분석 서버가 답하지 않아요(간이 분석으로 이어 가요).' }, 502); }
   const j = await r.json().catch(() => ({}));
   const txt = (x) => (x && typeof x === 'object' ? x.content : x) || '';
   // 화면이 쓰는 것만 남겨 작게

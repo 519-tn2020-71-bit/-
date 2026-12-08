@@ -687,6 +687,8 @@ function fgLines(){const st=fGroups();if(!st)return"";
   return`- 탐구 질문: ${S.ds.ask}\n- 낱말 묶음별로 그 말이 든 제목 비율 (${S.A} vs ${S.B}): ${st.map(g=>`${g.t} ${pct(g.a.p)} vs ${pct(g.b.p)}`).join(", ")}\n`}
 function phFrame(){const x=S.ds&&S.ds.ex;$("rebut").placeholder=x&&x.rebut||FPH.rebut;$("final").placeholder=x&&x.final||FPH.final}
 
+/* 가상 예시(지방소멸)는 뺌: 실제 주제(강릉 가뭄)가 있으므로(2026-12-08 교사 요청) */
+for(let i=DATASETS.length-1;i>=0;i--)if(DATASETS[i].sample)DATASETS.splice(i,1);
 /* ---------- 이벤트 ---------- */
 document.addEventListener("click",e=>{
   const t=e.target.closest("button");if(!t)return;

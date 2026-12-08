@@ -213,7 +213,8 @@ mark{background:light-dark(#fff1b8,#4d4214);color:inherit;border-radius:3px;padd
   </div>
   <div class="load" id="load" hidden><div class="track"><div class="fill" id="fill"></div></div><p class="mute" id="loadMsg"></p></div>
   <p class="err" id="err"></p>
-  <p class="note">실제 영상 댓글을 못 불러오면(오류가 나면) 기다리지 말고 <b>‘가상 예시’</b>로 탐구해도 돼요.</p>
+  <p class="note"><b>댓글이 많은 영상</b>(적어도 수백 개)이어야 분석할 가치가 있어요. 댓글이 적으면 몇 사람의 말이 모두의 생각처럼 보여요. 영상 아래 댓글 수를 먼저 확인하세요.</p>
+  <p class="note">실제 영상 댓글을 못 불러오면(오류가 나면) 기다리지 말고 <b>위 목록의 영상</b>(댓글을 미리 모아 둠)으로 탐구해도 돼요.</p>
   <p class="note">댓글 쓴 사람의 이름은 모으지 않아요. 거친 말은 화면에서 ●로 가려요.</p>
 </section>
 
@@ -343,9 +344,9 @@ async function collect(){
   if(!id)throw new Error("유튜브 링크를 확인해 주세요.");
   prog(10,"댓글을 모으는 중…");
   const r=await fetch(`${CONFIG.api}/yt?v=${encodeURIComponent(id)}&n=${S.n}&o=${S.order}`).catch(()=>null);
-  if(!r)throw new Error("서버에 연결하지 못했어요. 인터넷을 확인하거나 ‘가상 예시’로 먼저 해 보세요.");
+  if(!r)throw new Error("서버에 연결하지 못했어요. 인터넷을 확인해 주세요.");
   const j=await r.json().catch(()=>({}));
-  if(!r.ok){const m=j.error||"댓글을 가져오지 못했어요.";throw new Error(r.status===400||r.status===404?m:m+" 사람이 한꺼번에 몰리면 유튜브 댓글 사용 한도가 차서 이럴 수 있어요. 그럴 땐 위 목록의 ‘가상 예시’(예시 자료)를 골라 똑같이 탐구해 주세요. 도장도 똑같이 받아요.")}
+  if(!r.ok){const m=j.error||"댓글을 가져오지 못했어요.";throw new Error(r.status===400||r.status===404?m:m+" 사람이 한꺼번에 몰리면 유튜브 댓글 사용 한도가 차서 이럴 수 있어요. 그럴 땐 위 목록에 있는 영상을 골라 똑같이 탐구해 주세요. 목록의 영상은 댓글을 미리 모아 두어서 바로 열려요. 도장도 똑같이 받아요.")}
   if(!j.comments||j.comments.length<20)throw new Error("댓글이 너무 적어요(20개 미만). 다른 영상을 골라 주세요.");
   j.order=S.order==="time"?"최신순":"인기순";j.pick=CONFIG.picks.some(p=>p.id===id)?id:null;loaderFeed(j.comments);
   prog(40,`댓글 ${j.comments.length}개를 모았어요. 낱말을 나누는 중…`);
@@ -639,7 +640,7 @@ function gate(){
 function cites(t){t=(t||"").replace(/\s/g,"");if(t.length<6)return false;if(/\d/.test(t))return true;return top("all",150).some(([w])=>t.includes(w))}
 let busy=false;
 function rPick(){
-  const ps=[...CONFIG.picks.map(p=>({id:p.id,title:p.title,why:p.why||""})),{id:"sample",title:SAMPLE.title,why:"연습용 가짜 댓글 170개",sample:1}];
+  const ps=[...CONFIG.picks.map(p=>({id:p.id,title:p.title,why:p.why||""}))];
   $("picks").innerHTML=ps.map(p=>`<button class="pick" data-src="${esc(p.id)}" aria-pressed="${S.src===p.id}"><b>${esc(p.title)}${p.sample?'<span class="tag">가상 예시</span>':""}</b><span>${esc(p.why)}</span></button>`).join("");
   $("url").value=S.url;rPickAsk();
   document.querySelectorAll("#segN button").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.n===S.n));

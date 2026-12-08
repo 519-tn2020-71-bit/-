@@ -1042,7 +1042,7 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
      완료까지 가려면 예측·발견·가설을 쓰고, AI 반박을 받아 결론을 고치고, 탐구 방향 칸까지 채워야 한다(렌즈가 칸마다 검사). */
   const LENS = {
     comment: { file: 'comment', name: '댓글 렌즈', rules: [
-      '영상을 하나 골라요. 처음이면 <b>가상 예시</b>로 연습해도 돼요. 사람이 몰려 댓글을 못 불러오면(오류) <b>가상 예시(예시 자료)</b>로 탐구해요.',
+      '<b>댓글이 많은</b> 영상을 하나 골라요(댓글이 적으면 분석할 거리가 없어요). 사람이 몰려 댓글을 못 불러오면 <b>목록에 있는 예시 영상</b>으로 탐구해요.',
       '결과를 보기 전에 댓글창 분위기와 많이 나올 낱말을 <b>먼저 예측</b>해요.',
       '많이 나온 말 → 많이 쓴 말과 공감받은 말 → 함께 나온 말을 보고 <b>내 가설</b>을 세워요.',
       '가설을 <b>내 휴대폰 AI</b>에게 반박받아 결론을 고치고, 탐구 방향까지 정하면 끝!'] },
@@ -1066,7 +1066,7 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
   function lensRender(id) {
     const L = LENS[id], box = $('#' + id + 'Box');
     if ($('#lnFrame-' + id)) { paintLens(id); return; }   // 창을 다시 만들면 처음부터 열리므로 그대로 둔다
-    const src = `lens/${L.file}.html?v=6&sid=${encodeURIComponent(S.sid || '')}`;
+    const src = `lens/${L.file}.html?v=7&sid=${encodeURIComponent(S.sid || '')}`;
     box.innerHTML = `<ol class="rules-ol">${L.rules.map((r) => `<li>${r}</li>`).join('')}</ol>
       <div class="frame-wrap" id="lnWrap-${id}"><div class="frame-bar"><span>${L.name}</span><button type="button" class="btn" id="lnBig-${id}">크게 보기</button></div>
         <iframe class="lnFrame" id="lnFrame-${id}" src="${src}" title="${L.name}"></iframe></div>
