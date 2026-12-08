@@ -95,7 +95,7 @@ function cover() {
         <li>앞면은 AI가 그리거나 내가 그린 그림을 올려요. 누가 그렸는지 카드에 밝혀요.</li>
         <li>선생님께 쓴 카드는 고른 선생님 우편함으로 바로 가요. 그림으로 저장하거나, 원하면 인쇄도 할 수 있어요(인쇄는 며칠 걸려요).</li>
       </ol>
-      <p style="margin:6px 0 0">쓴 글은 이 휴대폰에만 남아요. 단, 안쪽 글까지 인쇄하는 카드는 인쇄할 때까지만 서버에 두고, 게시판에 올리기를 고른 카드는 모두가 보는 <a href="wall">마음 게시판</a>에, 친구 학번을 넣은 카드는 그 친구의 <a href="box">우체통</a>에 남아요.</p>
+      <p style="margin:6px 0 0">우체통에 넣은 카드(글과 작게 줄인 앞면)는 서버에 남아 <b>선생님이 모두 읽어요</b>. 성의 없거나 욕설·비방이 있으면 반려되고 쿠폰 도장도 사라져요. 게시판에 올리기를 고른 카드는 모두가 보는 <a href="wall">마음 게시판</a>에, 친구 학번을 넣은 카드는 그 친구의 <a href="box">우체통</a>에 남아요.</p>
       <p style="margin:6px 0 0"><b>문의</b> ${esc(CONTACT())}</p>
       <p style="margin:10px 0 0;text-align:center"><button type="button" class="opagain" id="opAgain">오프닝 다시 보기</button></p>
     </div>
@@ -122,8 +122,16 @@ function cover() {
       $('#fold').classList.add('open'); buzz(15);
       await sleep(REDUCED ? 0 : 1000);
       r.canceled ? canceledView() : route();
+      if (!r.canceled && r.rejected) rejectNote(r.rejected.note);
     } catch (e) { err(e.message); } finally { busy = false; }
   };
+}
+// 선생님이 카드를 반려했으면(성의 없음·욕설·비방) 처음 화면 위에 알린다(2026-12-08)
+function rejectNote(note) {
+  const d = document.createElement('div');
+  d.className = 'sheet'; d.style.cssText = 'border:2px solid var(--red);margin:12px auto;max-width:560px;padding:14px 16px';
+  d.innerHTML = `<b style="color:var(--red-d)">선생님이 지난 카드를 돌려보냈어요.</b>${note ? `<p class="small" style="margin:6px 0 0">까닭: ${esc(note)}</p>` : ''}<p class="small" style="margin:6px 0 0">받는 사람을 떠올리며 성의 있게, 고운 말로 다시 써서 우체통에 넣어 주세요. 그래야 쿠폰 도장을 받을 수 있어요.</p>`;
+  $('#app').prepend(d);
 }
 function fresh(sid) { return { v: 3, sid, step: 1, toKind: '', to: '', draft: '', first: '', base: '', questions: [], allQ: [], round: 0, scene: '', style: 'watercolor', images: [], pick: -1, sender: '', wallMode: 'name', survey: {}, spage: 0, srcTab: 'ai', agree: false, mode: 'none' }; }
 // 지금 고른 앞면이 AI 그림인가(직접 올린 그림이면 false)
@@ -489,7 +497,8 @@ async function post() {
       sid: S.sid, sender: S.sender, toKind: S.toKind, style: im.style, src: im.up ? 'upload' : 'ai',
       // 선생님 우편함에 오래 남으므로 앞면을 알맞은 크기로 줄여 보낸다
       image: dg ? await shrink(im.src, 900, 1200, .85) : im.src, tid: mailing() ? S.tid : null, toSid: !mailing() && fs2 ? fs2 : null, toClass: tc || null,
-      check: `To. ${S.to}\n\n${S.draft}\n\nFrom. ${S.sender}`,   // 욕설·비방 거르기용(서버는 남기지 않음)
+      check: `To. ${S.to}\n\n${S.draft}\n\nFrom. ${S.sender}`,   // 욕설·비방 거르기 + 선생님 확인용(관리 '학생 카드' 탭)
+      review: { thumb: wall ? wall.thumb : await shrink(im.src, 360, 480, .78) },
       mode: S.mode || 'none', body: S.mode === 'both' || dg ? `To. ${S.to}\n\n${S.draft}\n\nFrom. ${S.sender}` : '',
       survey: S.surveyed ? null : S.survey, hasQuestions: (S.allQ || []).length > 0,
       meta: { rounds: S.round, added: chars(S.draft) - chars(S.first), draws: S.images.filter(x => !x.up).length }, wall,

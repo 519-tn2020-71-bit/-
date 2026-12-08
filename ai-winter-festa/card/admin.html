@@ -40,6 +40,19 @@ th{background:var(--paper);font-weight:700}
 .wc{background:#fff;border:2px solid var(--line);border-radius:4px;padding:8px}.wc img{width:100%;aspect-ratio:3/4;object-fit:cover}.wc p{white-space:pre-wrap;font-size:.86rem;margin:6px 0;max-height:160px;overflow:auto}
 .wc.wait{border-color:var(--red)}.wc.hide{opacity:.5}
 .badge{display:inline-block;font-size:.72rem;font-weight:800;padding:1px 7px;border-radius:8px;background:var(--soft);margin-right:3px}
+.rvbar .chip{cursor:pointer}
+.rvl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(420px,100%),1fr));gap:12px}
+.rv{display:grid;grid-template-columns:110px 1fr;gap:10px;background:#fff;border:2px solid var(--line);border-radius:4px;padding:8px}
+.rv.reject{border-color:var(--red);background:#fff6f5}.rv.ok{border-color:#9cc9a6}
+.rv img{width:110px;aspect-ratio:3/4;object-fit:cover;background:var(--paper);display:block}
+.rv .noimg{width:110px;aspect-ratio:3/4;background:var(--paper);display:grid;place-items:center;font-size:.75rem;color:var(--ink-2)}
+.rv pre{white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;font:inherit;font-size:.9rem;margin:4px 0;max-height:220px;overflow:auto}
+.rv .meta{font-size:.78rem;color:var(--ink-2)}
+.rv .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.rv .acts .btn{width:auto;padding:6px 12px;font-size:.85rem}
+.rv .why{display:none;gap:6px;flex-wrap:wrap;margin-top:6px;align-items:center}.rv.asking .why{display:flex}
+.rv .why button{border:1px solid var(--red);background:#fff;color:var(--red-d);border-radius:14px;padding:4px 10px;cursor:pointer;font-weight:700;font-size:.82rem}
+.rv .why input{flex:1;min-width:140px;border:1px solid var(--kraft);border-radius:4px;padding:5px 8px}
+.badge.short{background:#fff0c2;color:#7a5a00}.badge.rej{background:var(--red);color:#fff}.badge.okb{background:#d8efdc;color:#1f6b31}
 .badge.both{background:var(--ink);color:#fff}.badge.up{background:var(--red-l);color:var(--red-d)}
 /* 인쇄 틀: 화면 밖에 두고(안쪽 글 크기를 재려고) 인쇄할 때만 보인다 */
 #print{position:absolute;left:-10000px;top:0}
@@ -113,6 +126,7 @@ th{background:var(--paper);font-weight:700}
     <div class="stats mt" id="stats"></div>
     <nav class="tabs" id="tabs">
       <button data-t="queue" class="on">출력 대기</button>
+      <button data-t="review">학생 카드 <span id="rvBadge"></span></button>
       <button data-t="tickets">교환권</button>
       <button data-t="wall">마음 게시판 <span id="wallBadge"></span></button>
       <button data-t="teach">선생님 우편함</button>
@@ -134,6 +148,19 @@ th{background:var(--paper);font-weight:700}
       <h3 class="mt2">받아 갈 카드 <span class="small" id="readyN"></span></h3>
       <div class="bar mt"><a class="btn sub" href="queue" target="_blank" style="text-decoration:none">대기 화면 열기</a><span class="small">카드방 모니터에 띄우면 접수 번호만 보여요. 학생에게 카드를 건네면 [받아 감]을 누르세요.</span></div>
       <div id="readyList" class="readyl"></div>
+    </section>
+    <section id="t-review" class="hide">
+      <div class="bar rvbar">
+        <button class="chip on" data-rv="wait">확인 전 <span id="rvN0"></span></button>
+        <button class="chip" data-rv="ok">통과 <span id="rvN1"></span></button>
+        <button class="chip" data-rv="reject">반려 <span id="rvN2"></span></button>
+        <button class="chip" data-rv="all">전체 <span id="rvN3"></span></button>
+        <input id="rvFind" placeholder="학번·이름·글 찾기" style="width:170px">
+        <button class="btn" id="rvAllOk">보이는 '확인 전' 모두 통과</button>
+        <button class="btn sub" id="rvReload">새로고침</button>
+      </div>
+      <p class="small" style="margin:-4px 0 12px">학생이 우체통에 넣은 카드를 모두 읽을 수 있어요(새것부터). <b>성의 없거나 욕설·비방이 있으면 [반려]</b>: 인쇄 대기·우체통·선생님 우편함·게시판에서 빠지고, 그 학생에게 남은 카드가 없으면 페스타 쿠폰함의 <b>감사 엽서 도장도 사라져요</b>. 학생은 카드방과 쿠폰함에서 반려 까닭을 보고 다시 써서 넣을 수 있어요. <span class="badge short">짧음</span>은 글이 40자보다 짧은 카드예요.</p>
+      <div class="rvl" id="rvList"></div>
     </section>
     <section id="t-tickets" class="hide">
       <div class="bar">
@@ -238,6 +265,7 @@ async function summary() {
   SUM = await A('summary');
   $('#mockinfo').classList.toggle('hide', !SUM.mock);
   $('#wallBadge').textContent = SUM.wallWait ? '(' + SUM.wallWait + ')' : '';
+  $('#rvBadge').textContent = SUM.reviewWait ? '(' + SUM.reviewWait + ')' : '';
   const today = SUM.usage[0] || {};
   $('#stats').innerHTML = [['출력 대기', SUM.wait], ['게시판 확인 대기', SUM.wallWait], ['교환권 발급 / 지급', `${SUM.issued} / ${SUM.given}${SUM.canceled ? ` · 취소 ${SUM.canceled}` : ''}`], ['오늘 그림 / 한도', `${today.images || 0} / ${SUM.settings.dayImages}`]]
     .map(([a, b]) => `<div class="stat"><span class="small">${a}</span><b>${b}</b></div>`).join('');
@@ -246,8 +274,8 @@ async function summary() {
 $('#tabs').onclick = e => {
   const k = e.target.dataset.t; if (!k) return;
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === k));
-  ['queue', 'tickets', 'wall', 'teach', 'survey', 'report', 'set'].forEach(x => $('#t-' + x).classList.toggle('hide', x !== k));
-  ({ queue, tickets, wall, teach, survey, report: () => { if (!$('#repView').innerHTML.trim()) makeReport(); }, set: setting })[k]();
+  ['queue', 'review', 'tickets', 'wall', 'teach', 'survey', 'report', 'set'].forEach(x => $('#t-' + x).classList.toggle('hide', x !== k));
+  ({ queue, review, tickets, wall, teach, survey, report: () => { if (!$('#repView').innerHTML.trim()) makeReport(); }, set: setting })[k]();
 };
 // 인쇄 방향: 카드·교환권은 A4 가로, 결과 보고는 A4 세로
 function printAs(size) {
@@ -403,6 +431,62 @@ $('#ticketSheet').onclick = () => {
   const nums = []; for (let i = a; i <= b; i++) nums.push(i);
   let html = ''; for (let i = 0; i < nums.length; i += 16) html += `<div class="tsheet">${nums.slice(i, i + 16).map(n => `<div class="tk"><span>${esc(s.event)}</span><span>마음 간식 교환권</span><b>No. ${pad(n)}</b><span>${esc(s.school)} · 1인 1매</span></div>`).join('')}</div>`;
   $('#print').innerHTML = html; printAs('landscape');
+};
+
+// 학생 카드: 모두 읽고 통과·반려(2026-12-08)
+let RV_ST = 'wait', RV = [];
+const RV_WHY = ['성의 없음(너무 짧거나 대충 씀)', '욕설·거친 말', '다른 사람 비방·놀림', '장난·받는 사람과 상관없는 글'];
+const rvLen = s => String(s || '').replace(/^To\..*$|^From\..*$/gm, '').replace(/\s/g, '').length;
+async function review() {
+  const r = await A('reviews', null, '?st=' + RV_ST); RV = r.list;
+  const c = r.count || {};
+  $('#rvN0').textContent = c.wait || 0; $('#rvN1').textContent = c.ok || 0; $('#rvN2').textContent = c.rej || 0; $('#rvN3').textContent = c.n || 0;
+  document.querySelectorAll('[data-rv]').forEach(b => b.classList.toggle('on', b.dataset.rv === RV_ST));
+  rvDraw(); summary();
+}
+function rvDraw() {
+  const q = $('#rvFind').value.trim();
+  const list = RV.filter(x => !q || [x.sid, x.sender, x.text].some(v => String(v || '').includes(q)));
+  const lab = { ok: '<span class="badge okb">통과</span>', reject: '<span class="badge rej">반려</span>' };
+  $('#rvList').innerHTML = list.map(x => `<div class="rv ${x.status || ''}" data-card="${x.card}">
+    ${x.thumb ? `<img src="${x.thumb}" alt="">` : '<div class="noimg">그림 없음</div>'}
+    <div><div class="meta"><b>${esc(x.sid)}</b> · 접수 ${x.card} · ${t(x.at)} · 받는 사람 ${esc(x.to_kind || '')}${x.dest ? ' → ' + esc(x.dest) : ''}</div>
+      <div>${lab[x.status] || ''}${rvLen(x.text) < 40 ? '<span class="badge short">짧음</span>' : ''}${x.canceled_at ? '<span class="badge rej">참여 취소</span>' : ''}</div>
+      <pre>${esc(x.text)}</pre>
+      ${x.status === 'reject' && x.note ? `<div class="meta" style="color:var(--red-d)">반려 까닭: ${esc(x.note)}</div>` : ''}
+      <div class="acts">${x.status !== 'ok' ? `<button class="btn" data-act="ok">통과</button>` : ''}${x.status !== 'reject' ? `<button class="btn sub" data-act="ask" style="border-color:var(--red);color:var(--red-d)">반려</button>` : ''}${x.status ? `<button class="btn sub" data-act="wait">확인 전으로</button>` : ''}</div>
+      <div class="why">${RV_WHY.map(w => `<button data-why="${esc(w)}">${esc(w.replace(/\(.*\)/, ''))}</button>`).join('')}<input placeholder="까닭 직접 쓰기(학생에게 보여요)"><button data-act="reject" style="background:var(--red);color:#fff">반려하기</button></div>
+    </div></div>`).join('') || '<p class="small">해당하는 카드가 없어요.</p>';
+}
+async function rvSet(ids, st, note) {
+  const r = await A('review', { ids, st, note });
+  if (r.warn && r.warn.length) alert('반려했어요. 다만 ' + r.warn.join(', ') + '. 쿠폰 교환을 직접 확인해 주세요.');
+  review();
+}
+$('#t-review').onclick = async e => {
+  const f = e.target.closest('[data-rv]'); if (f) { RV_ST = f.dataset.rv; return review(); }
+  const card = e.target.closest('.rv'); if (!card) return;
+  const id = +card.dataset.card;
+  const w = e.target.closest('[data-why]'); if (w) { card.querySelector('.why input').value = w.dataset.why; return; }
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const act = b.dataset.act;
+  if (act === 'ask') { card.classList.toggle('asking'); card.querySelector('.why input').focus(); return; }
+  if (act === 'reject') {
+    const note = card.querySelector('.why input').value.trim();
+    if (!note) return alert('반려 까닭을 고르거나 써 주세요. 학생에게 그대로 보여요.');
+    if (!confirm(`접수 ${id} 카드를 반려할까요?\n까닭: ${note}\n\n우체통·우편함·게시판에서 빠지고, 이 학생에게 남은 카드가 없으면 감사 엽서 도장이 사라져요.`)) return;
+    return rvSet([id], 'reject', note);
+  }
+  if (act === 'wait' && card.classList.contains('reject') && !confirm('반려를 풀까요? 지운 우체통 카드와 인쇄 대기는 돌아오지 않아요. 도장은 학생이 쿠폰함의 감사 엽서를 열면 다시 찍혀요.')) return;
+  rvSet([id], act);
+};
+$('#rvFind').oninput = rvDraw;
+$('#rvReload').onclick = review;
+$('#rvAllOk').onclick = async () => {
+  const ids = [...document.querySelectorAll('#rvList .rv:not(.ok):not(.reject)')].map(x => +x.dataset.card);
+  if (!ids.length) return alert('확인 전 카드가 없어요.');
+  if (!confirm(`보이는 확인 전 카드 ${ids.length}장을 모두 통과로 둘까요? 한 장씩 읽고 나서 누르세요.`)) return;
+  rvSet(ids, 'ok');
 };
 
 // 마음 게시판

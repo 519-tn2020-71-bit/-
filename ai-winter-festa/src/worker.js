@@ -90,6 +90,7 @@ async function prep(db) {
     'CREATE TABLE IF NOT EXISTS festa_log (sid TEXT, ev TEXT, at INTEGER)'
   ]) await db.prepare(q).run();
   /* 2026-12-08 관리 화면: 교환권을 받았는지(exchanged_at) */
+  try { await db.prepare('ALTER TABLE cards ADD COLUMN rejected_at INTEGER').run(); } catch (e) { /* 이미 있거나 카드방 표가 아직 없음 */ }
   try { await db.prepare('ALTER TABLE festa_done ADD COLUMN exchanged_at INTEGER').run(); } catch (e) { /* 이미 있음 */ }
 }
 /* 활동 기록: 누가 언제 무엇을(입장·도장·설문·쿠폰 완성·교환). 글 내용은 남기지 않는다 */
@@ -111,10 +112,13 @@ async function checkDone(db, sid) {
       .bind(sid, now, now, ch.length, ids.join(',')).run();
   }
   const ex = ok ? await db.prepare('SELECT exchanged_at FROM festa_done WHERE sid=?').bind(sid).first() : null;
-  return { ...st, done: ok, exchanged: !!(ex && ex.exchanged_at) };
+  /* 2026-12-08: 감사 엽서가 반려되어 도장을 거둔 학생은 화면에서도 도장을 지우게 알린다 */
+  let rejected = null;
+  if (!st.stamps.thanks) { try { const r = await db.prepare("SELECT note FROM review WHERE sid=? AND status='reject' ORDER BY decided_at DESC LIMIT 1").bind(sid).first(); if (r && !(await hasCard(db, sid))) rejected = { note: r.note || '' }; } catch (e) { /* 표가 아직 없음 */ } }
+  return { ...st, done: ok, exchanged: !!(ex && ex.exchanged_at), rejected };
 }
 async function hasCard(db, sid) {
-  try { return !!(await db.prepare('SELECT c.id FROM cards c LEFT JOIN people pp ON pp.sid=c.sid WHERE c.sid=? AND pp.canceled_at IS NULL LIMIT 1').bind(sid).first()); } catch (e) { return false; }
+  try { return !!(await db.prepare('SELECT c.id FROM cards c LEFT JOIN people pp ON pp.sid=c.sid WHERE c.sid=? AND pp.canceled_at IS NULL AND c.rejected_at IS NULL LIMIT 1').bind(sid).first()); } catch (e) { return false; }
 }
 async function body(req) { try { return await req.json(); } catch (e) { return {}; } }
 

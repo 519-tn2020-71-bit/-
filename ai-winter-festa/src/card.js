@@ -56,7 +56,16 @@ async function init(db) {
   // 2026-12-03 더함: 보내기 전에 걸러 낸 기록(글 전체는 남기지 않고 걸린 말과 이유만)
   await db.prepare(`CREATE TABLE IF NOT EXISTS screen (id INTEGER PRIMARY KEY AUTOINCREMENT, sid TEXT, at INTEGER, reason TEXT, hit TEXT)`).run();
   for (const c of ['box_pin TEXT', 'box_token TEXT', 'box_fail_n INTEGER DEFAULT 0', 'box_fail_at INTEGER', 'box_seen INTEGER']) { try { await db.prepare(`ALTER TABLE people ADD COLUMN ${c}`).run(); } catch (e) {} }
+  // 2026-12-08 더함(AI 윈터 페스타): 선생님이 학생 카드를 모두 보고 성의 없음·욕설·비방이면 반려한다.
+  // review = 카드마다 글 전체·작은 앞면 그림·확인 상태(null 확인 전, ok 통과, reject 반려). 반려된 카드는 cards.rejected_at.
+  await db.prepare(`CREATE TABLE IF NOT EXISTS review (card INTEGER PRIMARY KEY, sid TEXT, sender TEXT, to_kind TEXT, dest TEXT, text TEXT, thumb TEXT, status TEXT, note TEXT, at INTEGER, decided_at INTEGER, seen_at INTEGER)`).run();
+  try { await db.prepare(`ALTER TABLE cards ADD COLUMN rejected_at INTEGER`).run(); } catch (e) {}
   ready = true;
+}
+// 반려된 카드만 있고 살아 있는 카드가 없으면 가장 최근 반려 까닭을 돌려준다(학생 화면·페스타 쿠폰함 안내용)
+async function rejectedOf(db, sid) {
+  const r = await db.prepare(`SELECT r.note, r.decided_at FROM review r WHERE r.sid=? AND r.status='reject' ORDER BY r.decided_at DESC LIMIT 1`).bind(sid).first();
+  return r ? { note: r.note || '', at: r.decided_at } : null;
 }
 async function pinHash(sid, pin) {
   const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`maeum-box:${sid}:${pin}`));
@@ -266,8 +275,9 @@ export default {
       // AI 윈터 페스타 쿠폰함이 학번으로 묻는다: 우체통에 넣은 카드가 있나(참여 취소면 없음으로). 있다/없다만 돌려준다.
       if (p === '/api/festa') {
         const q = String(url.searchParams.get('sid') || '');
-        const hit = /^\d{4}$/.test(q) && await db.prepare(`SELECT c.id FROM cards c LEFT JOIN people pp ON pp.sid=c.sid WHERE c.sid=? AND pp.canceled_at IS NULL LIMIT 1`).bind(q).first();
-        return new Response(JSON.stringify({ done: !!hit }), { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'access-control-allow-origin': '*' } });
+        const hit = /^\d{4}$/.test(q) && await db.prepare(`SELECT c.id FROM cards c LEFT JOIN people pp ON pp.sid=c.sid WHERE c.sid=? AND pp.canceled_at IS NULL AND c.rejected_at IS NULL LIMIT 1`).bind(q).first();
+        const rej = !hit && /^\d{4}$/.test(q) ? await rejectedOf(db, q) : null;
+        return new Response(JSON.stringify({ done: !!hit, rejected: rej }), { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'access-control-allow-origin': '*' } });
       }
 
       const b = await body(req);
@@ -279,7 +289,8 @@ export default {
 
       if (p === '/api/start') {
         const sv = await db.prepare(`SELECT sid FROM survey WHERE sid=?`).bind(sid).first();
-        return J({ ok: true, askLeft: LIMIT.ask - me.ask_n, drawLeft: LIMIT.draw - me.draw_n, spellLeft: LIMIT.spell - (me.spell_n || 0), ticket: me.canceled_at ? null : me.ticket || null, surveyed: NO_SURVEY || !!sv, canceled: !!me.canceled_at });
+        const okCard = await db.prepare(`SELECT id FROM cards WHERE sid=? AND rejected_at IS NULL LIMIT 1`).bind(sid).first();
+        return J({ ok: true, askLeft: LIMIT.ask - me.ask_n, drawLeft: LIMIT.draw - me.draw_n, spellLeft: LIMIT.spell - (me.spell_n || 0), ticket: me.canceled_at ? null : me.ticket || null, surveyed: NO_SURVEY || !!sv, canceled: !!me.canceled_at, rejected: okCard ? null : await rejectedOf(db, sid) });
       }
       // 참여가 취소된 학생은 묻기·그리기·보내기를 할 수 없다(내 카드 상태 보기만 됨)
       if (me.canceled_at && p !== '/api/status') return J({ error: `참여가 취소되어 카드를 만들 수 없어요. ${s.contact}께 여쭤 주세요.`, canceled: true }, 403);
@@ -409,6 +420,13 @@ export default {
           ticket = m.n;
           await db.prepare(`UPDATE people SET ticket=?, ticket_at=? WHERE sid=? AND ticket IS NULL`).bind(ticket, now(), sid).run();
           ticket = (await db.prepare(`SELECT ticket FROM people WHERE sid=?`).bind(sid).first()).ticket;
+        }
+        // 선생님 확인용(관리 '학생 카드' 탭): 글 전체와 작은 앞면 그림
+        {
+          const th = String((b.review && b.review.thumb) || (b.wall && b.wall.thumb) || '');
+          const dest = tch ? tch.name + ' 선생님 우편함' : toSid ? toSid + ' 학생 우체통' : toClass ? `${toClass[0]}학년 ${toClass.slice(1)}반 우체통` : '';
+          await db.prepare(`INSERT OR REPLACE INTO review (card, sid, sender, to_kind, dest, text, thumb, status, at) VALUES (?,?,?,?,?,?,?,NULL,?)`)
+            .bind(ins.meta.last_row_id, sid, sender, clean(b.toKind, 10), dest, String(b.check || b.body || '').replace(/\r/g, '').slice(0, 1800), /^data:image\/jpeg;base64,/.test(th) && th.length < 200_000 ? th : null, now()).run();
         }
         let wall = null;
         if (b.wall) {
@@ -545,7 +563,8 @@ async function admin(req, env, db, s, p, url) {
     const w = await db.prepare(`SELECT SUM(status='wait') wait, SUM(status='show') shown FROM wall`).first();
     const t = await db.prepare(`SELECT COALESCE(SUM(ticket IS NOT NULL AND canceled_at IS NULL),0) issued, COUNT(given_at) given, COUNT(*) people, COUNT(canceled_at) canceled FROM people`).first();
     const u = await db.prepare(`SELECT * FROM usage ORDER BY day DESC LIMIT 14`).all();
-    return J({ settings: s, cards: c.n || 0, wait: c.wait || 0, wallWait: w.wait || 0, wallShown: w.shown || 0, ...t, usage: u.results, mock: !env.OPENROUTER_KEY });
+    const rv = await db.prepare(`SELECT SUM(status IS NULL) wait FROM review`).first();
+    return J({ settings: s, reviewWait: rv.wait || 0, cards: c.n || 0, wait: c.wait || 0, wallWait: w.wait || 0, wallShown: w.shown || 0, ...t, usage: u.results, mock: !env.OPENROUTER_KEY });
   }
   if (p === '/api/a/queue') {
     const r = await db.prepare(`SELECT id, sid, sender, to_kind, style, ai, src, mode, created_at, printed_at, ${url.searchParams.get('img') ? 'image, body' : "'' AS image"} FROM cards WHERE ${url.searchParams.get('done') ? 'printed_at IS NOT NULL' : 'printed_at IS NULL'} ORDER BY id LIMIT 60`).all();
@@ -604,6 +623,49 @@ async function admin(req, env, db, s, p, url) {
   if (p === '/api/a/survey') {
     const r = await db.prepare(`SELECT s.*, p.ticket FROM survey s LEFT JOIN people p ON p.sid=s.sid ORDER BY s.at`).all();
     return J({ rows: r.results.map(x => ({ ...x, data: JSON.parse(x.data || '{}') })) });
+  }
+  // 학생 카드 전체(2026-12-08): 글 전체·작은 앞면을 보고 통과·반려
+  if (p === '/api/a/reviews') {
+    const st = url.searchParams.get('st') || 'wait';
+    const where = st === 'ok' ? `r.status='ok'` : st === 'reject' ? `r.status='reject'` : st === 'all' ? '1' : 'r.status IS NULL';
+    const r = await db.prepare(`SELECT r.card, r.sid, r.sender, r.to_kind, r.dest, r.text, r.thumb, r.status, r.note, r.at, r.decided_at, pp.canceled_at FROM review r LEFT JOIN people pp ON pp.sid=r.sid WHERE ${where} ORDER BY r.card DESC LIMIT 400`).all();
+    const n = await db.prepare(`SELECT SUM(status IS NULL) wait, SUM(status='ok') ok, SUM(status='reject') rej, COUNT(*) n FROM review`).first();
+    return J({ list: r.results, count: n });
+  }
+  // 통과(ok)·반려(reject)·확인 전으로 되돌리기(wait). 반려하면: 인쇄 대기에서 빼고, 우체통·우편함에서 지우고, 게시판에서 숨기고,
+  // 그 학생에게 살아 있는 카드가 더 없으면 페스타 쿠폰함의 감사 엽서 도장을 거둔다(이미 간식으로 바꾼 학생은 알려 줌).
+  if (p === '/api/a/review') {
+    const ids = (Array.isArray(b.ids) ? b.ids : []).map(Number).filter(Boolean).slice(0, 400);
+    const st = ['ok', 'reject', 'wait'].includes(b.st) ? b.st : null;
+    if (!ids.length || !st) return J({ error: '고른 카드가 없어요.' }, 400);
+    const note = clean(b.note, 120);
+    const warn = [];
+    for (const id of ids) {
+      const rv = await db.prepare(`SELECT card, sid, status FROM review WHERE card=?`).bind(id).first();
+      if (!rv) continue;
+      await db.prepare(`UPDATE review SET status=?, note=?, decided_at=?, seen_at=NULL WHERE card=?`).bind(st === 'wait' ? null : st, st === 'reject' ? note : null, now(), id).run();
+      if (st === 'reject') {
+        await db.prepare(`UPDATE cards SET rejected_at=?, printed_at=COALESCE(printed_at, ?), taken_at=COALESCE(taken_at, ?), image=NULL, body=NULL WHERE id=?`).bind(now(), now(), now(), id).run();
+        const mm = await db.prepare(`SELECT id FROM mail WHERE card=?`).bind(id).all();
+        for (const m of mm.results) await db.prepare(`DELETE FROM mail_seen WHERE mail=?`).bind(m.id).run();
+        await db.prepare(`DELETE FROM mail WHERE card=?`).bind(id).run();
+        await db.prepare(`UPDATE wall SET status='hide' WHERE card=?`).bind(id).run();
+        const alive = await db.prepare(`SELECT id FROM cards WHERE sid=? AND rejected_at IS NULL LIMIT 1`).bind(rv.sid).first();
+        if (!alive) {
+          try {
+            await db.prepare(`DELETE FROM festa_stamps WHERE sid=? AND id='thanks'`).bind(rv.sid).run();
+            const d = await db.prepare(`SELECT exchanged_at FROM festa_done WHERE sid=?`).bind(rv.sid).first();
+            if (d && d.exchanged_at) warn.push(`${rv.sid}: 이미 간식으로 바꾼 학생이에요`);
+            else if (d) await db.prepare(`DELETE FROM festa_done WHERE sid=?`).bind(rv.sid).run();
+            await db.prepare(`INSERT INTO festa_log (sid, ev, at) VALUES (?,?,?)`).bind(rv.sid, 'reject', now()).run();
+          } catch (e) { /* 페스타 표가 아직 없으면 넘어감 */ }
+        }
+      } else if (rv.status === 'reject') {
+        // 반려를 풀면 카드는 다시 살아난다(지운 우체통 카드·인쇄 대기는 돌아오지 않음). 도장은 학생이 쿠폰함을 열 때 다시 받는다.
+        await db.prepare(`UPDATE cards SET rejected_at=NULL WHERE id=?`).bind(id).run();
+      }
+    }
+    return J({ ok: true, n: ids.length, warn });
   }
   if (p === '/api/a/wall') {
     const r = await db.prepare(`SELECT * FROM wall ORDER BY status='wait' DESC, id DESC LIMIT 300`).all();

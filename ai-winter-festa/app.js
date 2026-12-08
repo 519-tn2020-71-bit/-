@@ -110,6 +110,9 @@
     let changed = false;
     for (const [k, at] of Object.entries(r.stamps)) if (!S.stamps[k]) { S.stamps[k] = at; changed = true; }
     if (r.surveyed && !S.surveyed) { S.surveyed = true; changed = true; }
+    /* 감사 엽서가 선생님께 반려되면 서버가 도장을 거두므로 이 휴대폰에서도 지운다(2026-12-08) */
+    if (r.rejected && !r.stamps.thanks) { if (S.stamps.thanks) { delete S.stamps.thanks; changed = true; } if (S.thanksRej !== r.rejected.note) { S.thanksRej = r.rejected.note; changed = true; } }
+    else if (r.stamps.thanks && S.thanksRej != null) { delete S.thanksRej; changed = true; }
     if (!!r.exchanged !== !!S.exchanged) { S.exchanged = !!r.exchanged; changed = true; }
     const rep = r.done ? S.sid : null;
     if (rep !== (S.reported || null)) { S.reported = rep; changed = true; }
@@ -120,6 +123,7 @@
       const v = (location.hash || '#home').slice(1);
       if (v === 'home' || v === '') renderHome();
       if (v === 'passport') renderPassport();
+      if (v === 'thanks') thanksPaint();
     }
   }
   async function push(ids) {
@@ -961,7 +965,8 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
     const msg = $('#thMsg');
     try {
       const r = await fetch(new URL(`api/festa?sid=${encodeURIComponent(S.sid)}`, F.thanksUrl), { cache: 'no-store' }).then((x) => x.json());
-      if (r.done) { stamp('thanks'); if (msg) delete msg.dataset.keep; }
+      if (r.done) { delete S.thanksRej; stamp('thanks'); if (msg) delete msg.dataset.keep; }
+      else if (r.rejected) { S.thanksRej = r.rejected.note || ''; save(); }
       else if (byHand && msg) { msg.dataset.keep = 1; msg.textContent = `학번 ${S.sid}으로 우체통에 넣은 카드가 아직 없어요. 카드방에서 같은 학번으로 넣었는지 확인해 주세요.`; }
     } catch (e) {
       if (byHand && msg) { msg.dataset.keep = 1; msg.textContent = '카드방에 연결하지 못했어요. 잠시 뒤에 다시 눌러 주세요.'; }
@@ -978,16 +983,19 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
     const paint = () => {
       const done = S.stamps.thanks;
       $('#thHow').innerHTML = done ? '' : '<button type="button" class="btn gold wide" id="thCheck">우체통에 넣었어요 · 도장 받기</button>';
+      const rej = !done && S.thanksRej != null;
+      if ($('#thRej')) $('#thRej').innerHTML = rej ? `<p class="warn bad"><b>선생님이 카드를 돌려보냈어요.</b>${S.thanksRej ? ' 까닭: ' + esc(S.thanksRej) : ''}<br>성의 있게, 고운 말로 카드를 다시 써서 우체통에 넣으면 도장을 받을 수 있어요.</p>` : '';
       if (!$('#thMsg').dataset.keep) $('#thMsg').textContent = done ? `도장을 받았어요. 카드는 받는 사람에게 닿아야 완성이에요!` : `카드방이 학번 ${S.sid || ''}으로 넣은 카드를 확인하면 도장이 찍혀요.`;
       $('#thAha').innerHTML = done ? aha('thanks') : '';
       if ($('#thCheck')) $('#thCheck').onclick = () => thanksCheck(true);
     };
     thanksPaint = paint;
     if ($('#thFrame')) { paint(); thanksCheck(false); return; }   // 창을 다시 만들면 카드방이 처음부터 열리므로 그대로 둔다
-    box.innerHTML = `<ol class="rules-ol">
+    box.innerHTML = `<div id="thRej"></div><ol class="rules-ol">
         <li>아래 창에서 <b>학번</b>을 넣고 카드방에 들어가요. 화면이 좁으면 <b>크게 보기</b>를 눌러요.</li>
         <li>고마운 사람을 고르고, AI가 묻는 말에 답하며 그 순간을 떠올려요. 앞면 그림은 AI와 같이, 편지는 <b>내 말로 직접</b> 써요.</li>
         <li><b>우체통에 넣으면</b> 선생님께는 선생님 우편함으로, 친구에게는 친구 우체통으로 바로 가요. 원하면 인쇄해서 줄 수도 있어요.</li>
+        <li>선생님이 모든 카드를 읽어요. 성의 없거나 욕설·비방이 있는 카드는 <b>반려</b>되고 도장도 사라져요.</li>
         <li>카드방이 <b>내 학번</b>으로 우체통에 넣은 카드를 확인하면 쿠폰에 도장이 찍혀요. 창 안에서 넣으면 저절로, 따로 넣었으면 아래 단추를 눌러요.</li>
       </ol>
       ${F.thanksUrl ? `<div class="frame-wrap" id="thWrap"><div class="frame-bar"><span>마음으로 전하는 카드방</span><button type="button" class="btn" id="thBig">크게 보기</button></div>
