@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Nanum+Pen+Script&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-<link rel="stylesheet" href="style.css?v=15">
+<link rel="stylesheet" href="style.css?v=16">
 <link rel="preload" as="image" href="art/env_open.png"><link rel="preload" as="image" href="art/env_closed.png">
 </head>
 <body>
@@ -377,8 +377,10 @@ function check() {
   <div class="pvcard" id="pv"></div><div id="pvbar"></div>
   <label class="field"><span>보내는 사람 (카드에 찍혀요)</span><input id="sender" maxlength="20" placeholder="이름이나 별명" value="${esc(S.sender)}"></label>
   ${tmail ? `<div class="field tpick" id="tpick"><span>받으실 선생님 · 카드가 선생님 우편함으로 바로 가요</span>
-    <input id="tq" placeholder="이름이나 과목으로 찾기" autocomplete="off">
+    <input id="tq" placeholder="이름·과목으로 찾기 (예: 예지쌤, 김예지, 국어, ㄱㅇㅈ)" autocomplete="off">
+    <p class="small tguess" id="tguess"></p>
     <div class="tlist" id="tlist"><p class="small">명단을 불러오는 중…</p></div>
+    <p class="tpicked" id="tpicked"></p>
     <p class="small" style="margin:6px 0 0">선생님은 이름과 PIN으로 들어와 카드를 보세요. 보낸 사람은 카드에 쓴 이름(From)으로만 보여요.</p></div>` : ''}
   ${fmail ? `<label class="field"><span>받는 친구 학번 (넣으면 친구 우체통으로 바로 가요)</span><input id="toSid" inputmode="numeric" maxlength="4" placeholder="예: 2107 · 비워 두면 우체통에 넣지 않아요" value="${esc(S.toSid || '')}">
     <small class="small" style="display:block;margin-top:6px">친구는 <b>마음 카드방 → 내 우체통</b>에서 학번과 자기가 정한 PIN으로 열어 봐요. 친구에게 카드가 갔다고 알려 주세요.</small></label>` : ''}
@@ -431,15 +433,47 @@ function check() {
 let TLIST = [];
 async function loadTeachers() {
   if (!TLIST.length) { try { TLIST = (await api('teachers', { sid: S.sid })).teachers; } catch (e) { $('#tlist').innerHTML = `<p class="err">${esc(e.message)}</p>`; return; } }
-  drawTeachers();
+  guessTeacher(); drawTeachers();
 }
+// 학생이 쓰는 여러 꼴(김예지선생님·예지쌤·김예지 샘·ㄱㅇㅈ·To. 사랑하는 예지쌤께)을 명단 이름에 맞춘다(2026-12-09).
+const tnorm = s => { s = String(s || '').replace(/[\s.,·!?~♡♥❤()\[\]'"“”‘’\-_/]|to\.?/gi, '');
+  s = s.replace(/^(사랑하는|존경하는|고마운|친애하는|그리운|보고싶은|우리|담임|나의|내)+/, '');
+  for (let i = 0; i < 3; i++) s = s.replace(/(선생님|선생|선샘|쌤|샘|셈|님|께|에게|한테|들|담임|t)$/i, '');
+  return s; };
+const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+const cho = s => [...s].map(c => { const k = c.charCodeAt(0) - 0xAC00; return k >= 0 && k < 11172 ? CHO[Math.floor(k / 588)] : c; }).join('');
+const off1 = (a, b) => a.length === b.length && a.length >= 2 && [...a].filter((c, i) => c !== b[i]).length === 1;
+// 3 이름 그대로 · 2 이름 일부·초성 · 1 과목 · 0.5 한 글자 틀림(혹시?)
+function tscore(t, q) { if (!q) return 1; const n = t.name.replace(/\s/g, '');
+  if (n === q) return 4; if (n.includes(q)) return 3;
+  if (/^[ㄱ-ㅎ]+$/.test(q) && cho(n).includes(q)) return 2;
+  if ((t.info || '').replace(/\s/g, '').includes(q)) return 1;
+  if (off1(n, q) || (n.length > q.length && off1(n.slice(-q.length), q))) return .5;
+  return 0; }
 function drawTeachers() {
   const box = $('#tlist'); if (!box) return;
-  const q = ($('#tq').value || '').replace(/\s/g, '');
-  const list = TLIST.filter(t => !q || (t.name + (t.info || '')).replace(/\s/g, '').includes(q));
-  box.innerHTML = list.length ? list.slice(0, 60).map(t => `<button type="button" data-t="${t.id}" data-n="${esc(t.name)}" class="${S.tid === t.id ? 'on' : ''}"><b>${esc(t.name)}</b>${t.info ? `<small>${esc(t.info)}</small>` : ''}</button>`).join('')
-    : '<p class="small">찾는 선생님이 없어요. 이름을 다시 확인해 보세요.</p>';
+  const q = tnorm($('#tq').value);
+  const list = TLIST.map(t => [t, tscore(t, q)]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]);
+  const sure = list.filter(x => x[1] >= 1), maybe = list.filter(x => x[1] < 1);
+  const btn = t => `<button type="button" data-t="${t.id}" data-n="${esc(t.name)}" class="${S.tid === t.id ? 'on' : ''}"><b>${esc(t.name)}</b>${t.info ? `<small>${esc(t.info)}</small>` : ''}</button>`;
+  const picked = TLIST.find(t => t.id === S.tid);
+  // 고른 선생님은 찾기 결과에 없어도 맨 앞에 둔다
+  const extra = picked && !sure.some(x => x[0] === picked) && !maybe.some(x => x[0] === picked) ? btn(picked) : '';
+  box.innerHTML = extra + (sure.length ? sure.slice(0, 60).map(x => btn(x[0])).join('')
+    : maybe.length ? `<p class="small" style="width:100%;margin:0">'${esc(q)}' 선생님은 명단에 없어요. 혹시 이 선생님인가요?</p>` + maybe.slice(0, 8).map(x => btn(x[0])).join('')
+    : `<p class="small" style="width:100%;margin:0">'${esc(q)}'(으)로 찾은 선생님이 없어요. 성을 빼고 이름만(예: 예지) 넣거나 과목으로 찾아보세요.</p>`);
   box.innerHTML += `<button type="button" data-t="-1" data-n="" class="${S.tid === -1 ? 'on' : ''}"><b>명단에 없어요</b><small>우편함 없이 인쇄·그림 저장으로 전해요</small></button>`;
+  const pk = $('#tpicked'); if (pk) pk.innerHTML = picked ? `<b>${esc(picked.name)} 선생님</b>${picked.info ? ` (${esc(picked.info)})` : ''} 우편함으로 가요.` : S.tid === -1 ? '우편함 없이 보내요.' : '아직 고르지 않았어요. 아래에서 눌러 골라 주세요.';
+}
+// To.에 쓴 이름으로 미리 찾아 둔다. 딱 한 분만 맞으면 골라 두고, 학생이 확인한다.
+function guessTeacher() {
+  const tq = $('#tq'); if (!tq || tq.value || S.tid === -1 || TLIST.some(t => t.id === S.tid)) return;
+  const q = tnorm(S.to); if (!q || q.length < 2) return;
+  const hit = TLIST.filter(t => tscore(t, q) >= 2);
+  if (!hit.length) return;
+  tq.value = q;
+  if (hit.length === 1) { S.tid = hit[0].id; S.tname = hit[0].name; save(); $('#tguess').textContent = `To.에 쓴 '${S.to.trim()}'(으)로 골라 두었어요. 맞는 선생님인지 확인해 주세요.`; }
+  else $('#tguess').textContent = `'${S.to.trim()}'과 맞는 선생님이 ${hit.length}분이에요. 과목을 보고 골라 주세요.`;
 }
 
 // ---------- 5. 설문(4쪽) ----------
