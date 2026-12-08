@@ -155,7 +155,9 @@ mark{background:light-dark(#fff1b8,#4d4214);color:inherit;border-radius:3px;padd
 .chip small{margin-left:6px}
 .net{display:block;width:100%;height:auto;background:var(--bg2);border-radius:20px;margin:18px 0 4px}
 .net g{cursor:pointer}.net text{font-size:12px;font-weight:700;fill:var(--ink);paint-order:stroke;stroke:var(--bg2);stroke-width:3px;stroke-linejoin:round;pointer-events:none}
-.net text.on{fill:#fff;stroke:none}
+.net .nd{cursor:grab;touch-action:none}.net .nd.hold{cursor:grabbing}.net .nd.hold circle{stroke-width:4}.net .nd.on text{fill:#fff;stroke:none}
+.net .elab{font-size:10px;font-weight:700;fill:var(--blue);stroke:var(--bg2);stroke-width:3px;paint-order:stroke;text-anchor:middle}
+.net-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 10px;margin-top:18px}.net-head .note{flex:1 1 100%}
 </style>
 </head>
 <body>
@@ -305,7 +307,7 @@ const jo=(w,a,b)=>{const c=w.charCodeAt(w.length-1);return w+(c>=0xac00&&c<=0xd7
 const pj=(w,a,b)=>jo(w,a,b).slice(w.length);
 const pct=x=>Math.round(x*100)+"%";
 
-const S={lk:"sum",emo:"pos",step:0,src:null,url:"",n:300,order:"relevance",data:null,ftab:"n",open:null,cmp:"like",co:null,mood:null,pw:["","",""],predWhy:"",find:"",why:"",rebut:"",final:"",path:null,paths:{}};
+const S={netFocus:null,lk:"sum",emo:"pos",step:0,src:null,url:"",n:300,order:"relevance",data:null,ftab:"n",open:null,cmp:"like",co:null,mood:null,pw:["","",""],predWhy:"",find:"",why:"",rebut:"",final:"",path:null,paths:{}};
 const store={get(){try{return JSON.parse(localStorage.getItem("commentLens2"+(SID?"_"+SID:""))||"null")}catch(e){return null}},set(v){try{localStorage.setItem("commentLens2"+(SID?"_"+SID:""),JSON.stringify(v))}catch(e){}}};
 const save=()=>store.set(S);
 
@@ -438,36 +440,86 @@ function rEmo(){
   <div class="check">사전이 <b>잘못 나눈 댓글</b>이 있나요? 비꼬는 말, ‘안 좋다’처럼 뒤집는 말, 낱말 없이 감정을 드러낸 말은 사전이 놓치기 쉬워요. 찾으면 가설을 세울 때 적어 두세요.</div>`;
 }
 
-/* ---------- 낱말 관계망 ---------- */
-function netData(){
+/* ---------- 낱말 관계망 (끌면 이어진 낱말이 따라오고, 누르면 그 낱말 중심으로 자세히) ---------- */
+function netOverview(){
   const cs=S.data.comments,N=cs.length,t=top("all",14).map(x=>x[0]),ix=new Map(t.map((w,i)=>[w,i])),dfm=df(cs,"all"),pair={};
   for(const c of cs){const ws=[...new Set(toks(c,"all"))].filter(w=>ix.has(w)).map(w=>ix.get(w)).sort((a,b)=>a-b);
     for(let i=0;i<ws.length;i++)for(let j=i+1;j<ws.length;j++){const k=ws[i]+","+ws[j];pair[k]=(pair[k]||0)+1}}
-  let edges=Object.entries(pair).map(([k,n])=>{const[a,b]=k.split(",").map(Number);return{s:a,t:b,n,lift:n*N/(dfm[t[a]]*dfm[t[b]])}}).filter(e=>e.n>=2&&e.lift>1).sort((a,b)=>b.n-a.n).slice(0,24);
-  const mx=Math.max(1,...edges.map(e=>e.n));edges.forEach(e=>e.w=e.n/mx);
-  const nodes=t.map(w=>({w,df:dfm[w],stem:PSET().has(w)}));
-  return{nodes,edges};
+  const edges=Object.entries(pair).map(([k,n])=>{const[a,b]=k.split(",").map(Number);return{s:a,t:b,n,lift:n*N/(dfm[t[a]]*dfm[t[b]])}}).filter(e=>e.n>=2&&e.lift>1).sort((a,b)=>b.n-a.n).slice(0,24);
+  return{nodes:t.map(w=>({w,df:dfm[w]})),edges,center:-1};
 }
-function netLayout(nodes,edges,W,H){
-  const n=nodes.length;nodes.forEach((d,i)=>{const a=i/n*Math.PI*2+.3;d.x=W/2+Math.cos(a)*W*.32;d.y=H/2+Math.sin(a)*H*.32;d.vx=d.vy=0});
-  for(let it=0;it<420;it++){const al=1-it/420;
-    for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const a=nodes[i],b=nodes[j];let dx=b.x-a.x,dy=b.y-a.y;const d2=Math.max(dx*dx+dy*dy,1),d=Math.sqrt(d2),f=2600/d2*al;dx/=d;dy/=d;a.vx-=dx*f;a.vy-=dy*f;b.vx+=dx*f;b.vy+=dy*f}
-    for(const e of edges){const a=nodes[e.s],b=nodes[e.t];const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1,f=(d-(95-35*e.w))*.03*al;a.vx+=dx/d*f;a.vy+=dy/d*f;b.vx-=dx/d*f;b.vy-=dy/d*f}
-    for(const d of nodes){d.vx+=(W/2-d.x)*.012*al;d.vy+=(H/2-d.y)*.012*al;d.x+=d.vx;d.y+=d.vy;d.vx*=.55;d.vy*=.55}}
-  const P=34,x0=Math.min(...nodes.map(d=>d.x)),x1=Math.max(...nodes.map(d=>d.x)),y0=Math.min(...nodes.map(d=>d.y)),y1=Math.max(...nodes.map(d=>d.y));
-  const sx=(W-2*P)/Math.max(1,x1-x0),sy=(H-2*P)/Math.max(1,y1-y0);
-  nodes.forEach(d=>{d.x=P+(d.x-x0)*sx;d.y=P+(d.y-y0)*sy});
+function netEgo(w){
+  const cs=S.data.comments,N=cs.length,dfm=df(cs,"all"),sub=cs.filter(c=>toks(c,"all").includes(w)),sd=df(sub,"all"),n=sub.length;
+  const nb=Object.entries(sd).filter(([x,k])=>x!==w&&k>=2&&k/n/(dfm[x]/N)>1).sort((a,b)=>b[1]-a[1]||dfm[b[0]]-dfm[a[0]]).slice(0,12).map(([x,k])=>({w:x,k,lift:k/n/(dfm[x]/N)}));
+  const nodes=[{w,df:dfm[w]},...nb.map(o=>({w:o.w,df:dfm[o.w]}))],ix=new Map(nodes.map((d,i)=>[d.w,i]));
+  const edges=nb.map(o=>({s:0,t:ix.get(o.w),n:o.k,lift:o.lift,main:1}));
+  const pair={};
+  for(const c of cs){const ws=[...new Set(toks(c,"all"))].filter(x=>ix.has(x)&&x!==w).map(x=>ix.get(x)).sort((a,b)=>a-b);
+    for(let i=0;i<ws.length;i++)for(let j=i+1;j<ws.length;j++){const k=ws[i]+","+ws[j];pair[k]=(pair[k]||0)+1}}
+  for(const[k,c]of Object.entries(pair).sort((a,b)=>b[1]-a[1]).slice(0,16)){if(c<2)continue;const[a,b]=k.split(",").map(Number);edges.push({s:a,t:b,n:c})}
+  return{nodes,edges,center:0,n};
 }
 let NET=null;
+const NW=360,NH=340;
+function netStep(G){
+  const{nodes,edges}=G,n=nodes.length,al=G.alpha;
+  for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const a=nodes[i],b=nodes[j];let dx=b.x-a.x,dy=b.y-a.y;const d2=Math.max(dx*dx+dy*dy,1),d=Math.sqrt(d2),f=4200/d2*al;dx/=d;dy/=d;a.vx-=dx*f;a.vy-=dy*f;b.vx+=dx*f;b.vy+=dy*f}
+  for(const e of edges){const a=nodes[e.s],b=nodes[e.t],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1,f=(d-e.len)*(e.main?.06:.025)*al;a.vx+=dx/d*f;a.vy+=dy/d*f;b.vx-=dx/d*f;b.vy-=dy/d*f}
+  nodes.forEach((d,i)=>{const g=i===G.center?.05:.006;d.vx+=(NW/2-d.x)*g*al;d.vy+=(NH/2-d.y)*g*al});
+  for(const d of nodes){if(d.pin){d.vx=d.vy=0;continue}d.x+=d.vx;d.y+=d.vy;d.vx*=.6;d.vy*=.6;d.x=Math.max(d.r,Math.min(NW-d.r,d.x));d.y=Math.max(d.r,Math.min(NH-d.r,d.y))}
+}
+function netDraw(G){
+  G.lines.forEach((l,k)=>{const e=G.edges[k],a=G.nodes[e.s],b=G.nodes[e.t];l.setAttribute("x1",a.x.toFixed(1));l.setAttribute("y1",a.y.toFixed(1));l.setAttribute("x2",b.x.toFixed(1));l.setAttribute("y2",b.y.toFixed(1));
+    if(G.labs[k]){G.labs[k].setAttribute("x",((a.x+b.x)/2).toFixed(1));G.labs[k].setAttribute("y",((a.y+b.y)/2+3).toFixed(1))}});
+  G.gs.forEach((g,i)=>{const d=G.nodes[i];g.setAttribute("transform",`translate(${d.x.toFixed(1)},${d.y.toFixed(1)})`)});
+}
+function netLoop(G){
+  if(G.raf)return;
+  const f=()=>{if(NET!==G||!G.svg.isConnected){G.raf=0;return}
+    netStep(G);netDraw(G);G.alpha*=.975;if(G.drag)G.alpha=Math.max(G.alpha,.35);
+    if(G.alpha>.015)G.raf=requestAnimationFrame(f);else G.raf=0};
+  G.raf=requestAnimationFrame(f);
+}
 function rNet(){
-  const W=360,H=330;
-  if(!NET||NET.data!==S.data){const g=netData();netLayout(g.nodes,g.edges,W,H);NET={data:S.data,...g}}
-  const{nodes,edges}=NET,mx=Math.max(...nodes.map(d=>d.df)),sel=nodes.findIndex(d=>d.w===S.co);
-  const r=d=>15+13*Math.sqrt(d.df/mx);
-  $("coNet").innerHTML=`<svg class="net" viewBox="0 0 ${W} ${H}" role="img" aria-label="낱말 관계망">
-  ${edges.map(e=>{const a=nodes[e.s],b=nodes[e.t],on=e.s===sel||e.t===sel;return`<line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" stroke="${on?"var(--blue)":"#b9c2cd"}" stroke-opacity="${on?.85:.55}" stroke-width="${(1+5*e.w).toFixed(1)}" stroke-linecap="round"/>`}).join("")}
-  ${nodes.map((d,i)=>`<g data-node="${esc(d.w)}" role="button" aria-label="${esc(d.w)}"><circle cx="${d.x.toFixed(1)}" cy="${d.y.toFixed(1)}" r="${r(d).toFixed(1)}" fill="${i===sel?"var(--blue)":d.stem?"var(--bS)":"var(--aS)"}" stroke="${i===sel?"var(--blue)":d.stem?"var(--b)":"var(--a)"}" stroke-width="2"/><text x="${d.x.toFixed(1)}" y="${(d.y+4).toFixed(1)}" text-anchor="middle"${i===sel?' class="on"':""}>${esc(d.w)}</text></g>`).join("")}
-  </svg><div class="legend"><span><i style="background:var(--a)"></i>명사</span><span><i style="background:var(--b)"></i>동사·형용사(기본형)</span><span>선이 굵을수록 함께 나온 댓글이 많아요</span></div>`;
+  const box=$("coNet"),key=S.netFocus||"";
+  if(NET&&NET.data===S.data&&NET.key===key&&NET.svg.isConnected){netMark();return}
+  if(NET&&NET.raf)cancelAnimationFrame(NET.raf);
+  const G=S.netFocus?netEgo(S.netFocus):netOverview();
+  G.data=S.data;G.key=key;G.alpha=1;
+  const mx=Math.max(1,...G.nodes.map(d=>d.df)),emx=Math.max(1,...G.edges.map(e=>e.n)),P=PSET();
+  G.nodes.forEach((d,i)=>{d.stem=P.has(d.w);d.r=i===G.center?32:15+13*Math.sqrt(d.df/mx);
+    const a=i/G.nodes.length*Math.PI*2+.4,rad=i===G.center?0:G.center<0?120:125;d.x=NW/2+Math.cos(a)*rad;d.y=NH/2+Math.sin(a)*rad;d.vx=d.vy=0});
+  G.edges.forEach(e=>{e.w=e.n/emx;e.len=e.main?165-60*e.w:(G.center<0?105-35*e.w:120)});
+  for(let k=0;k<160;k++){netStep(G);G.alpha*=.99}
+  const head=S.netFocus?`<div class="net-head"><b>‘${esc(S.netFocus)}’ 중심 관계망</b><span class="note">‘${esc(S.netFocus)}’${pj(S.netFocus,"이","가")} 나온 댓글 ${G.n}개에서 함께 자주 나온 말 ${G.nodes.length-1}개 · 선 위 숫자는 함께 나온 댓글 수</span><button class="btn ghost sm" data-netall="1">← 전체 관계망</button></div>`
+    :`<div class="net-head"><b>전체 관계망</b><span class="note">많이 나온 낱말 ${G.nodes.length}개</span></div>`;
+  box.innerHTML=head+`<svg class="net" viewBox="0 0 ${NW} ${NH}" role="img" aria-label="낱말 관계망">
+    <g>${G.edges.map(e=>`<line stroke-linecap="round" stroke-width="${(1+5*e.w).toFixed(1)}"/>`).join("")}</g>
+    <g>${G.edges.map(e=>e.main?`<text class="elab">${e.n}</text>`:"").join("")}</g>
+    <g>${G.nodes.map((d,i)=>`<g class="nd" data-i="${i}" role="button" aria-label="${esc(d.w)}"><circle r="${d.r.toFixed(1)}" stroke-width="2"/><text y="4" text-anchor="middle">${esc(d.w)}</text></g>`).join("")}</g>
+  </svg><div class="legend"><span><i style="background:var(--a)"></i>명사</span><span><i style="background:var(--b)"></i>동사·형용사(기본형)</span></div>
+  <p class="note">원을 <b>끌면</b> 이어진 낱말이 따라 움직여요. 원을 <b>누르면</b> 그 낱말을 가운데 두고 자세히 봐요. 선이 굵을수록 함께 나온 댓글이 많아요.</p>`;
+  const svg=box.querySelector("svg");G.svg=svg;
+  G.lines=[...svg.querySelectorAll("line")];
+  const el=[...svg.querySelectorAll(".elab")];let q=0;G.labs=G.edges.map(e=>e.main?el[q++]:null);
+  G.gs=[...svg.querySelectorAll(".nd")];
+  NET=G;netMark();netDraw(G);netLoop(G);
+  const pt=e=>{const m=svg.getScreenCTM();if(!m)return{x:0,y:0};const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse());return{x:p.x,y:p.y}};
+  svg.addEventListener("pointerdown",e=>{const g=e.target.closest(".nd");if(!g)return;e.preventDefault();
+    const i=+g.dataset.i,d=G.nodes[i],p=pt(e);G.drag={i,dx:d.x-p.x,dy:d.y-p.y,sx:e.clientX,sy:e.clientY,moved:false};d.pin=1;
+    try{svg.setPointerCapture(e.pointerId)}catch(err){}g.classList.add("hold");G.alpha=Math.max(G.alpha,.35);netLoop(G)});
+  svg.addEventListener("pointermove",e=>{const D=G.drag;if(!D)return;const d=G.nodes[D.i],p=pt(e);
+    if(Math.hypot(e.clientX-D.sx,e.clientY-D.sy)>6)D.moved=true;
+    if(D.moved){d.x=Math.max(d.r,Math.min(NW-d.r,p.x+D.dx));d.y=Math.max(d.r,Math.min(NH-d.r,p.y+D.dy));G.alpha=Math.max(G.alpha,.35);netLoop(G)}});
+  const up=e=>{const D=G.drag;if(!D)return;G.drag=null;const d=G.nodes[D.i];d.pin=0;G.gs[D.i].classList.remove("hold");
+    if(!D.moved){S.co=d.w;S.netFocus=d.w;render()}else{G.alpha=Math.max(G.alpha,.3);netLoop(G)}};
+  svg.addEventListener("pointerup",up);svg.addEventListener("pointercancel",up);
+}
+function netMark(){
+  const G=NET;if(!G)return;const sel=G.nodes.findIndex(d=>d.w===S.co);
+  G.gs.forEach((g,i)=>{const d=G.nodes[i],on=i===sel,c=g.querySelector("circle");
+    c.setAttribute("fill",on?"var(--blue)":d.stem?"var(--bS)":"var(--aS)");c.setAttribute("stroke",on?"var(--blue)":d.stem?"var(--b)":"var(--a)");g.classList.toggle("on",on)});
+  G.lines.forEach((l,k)=>{const e=G.edges[k],on=e.s===sel||e.t===sel;l.setAttribute("stroke",on?"var(--blue)":"#b9c2cd");l.setAttribute("stroke-opacity",on?.85:.55)});
 }
 
 /* ---------- 화면 ---------- */
@@ -536,6 +588,7 @@ function rCmp(){
 }
 function rCo(){
   const t=top("all",14).map(x=>x[0]);if(!S.co||!t.includes(S.co))S.co=t[0];
+  if(S.netFocus&&S.netFocus!==S.co)S.netFocus=S.co;
   rNet();
   $("coPick").innerHTML=t.map(w=>`<button class="chip" data-co="${esc(w)}" aria-pressed="${S.co===w}">${esc(w)}</button>`).join("");
   const r=cooc(S.co),mx=r.list.length?Math.max(...r.list.map(x=>x.lift)):1;
@@ -665,7 +718,6 @@ function resetWork(){Object.assign(S,{open:null,co:null,mood:null,pw:["","",""],
 
 /* ---------- 이벤트 ---------- */
 document.addEventListener("click",e=>{
-  const nd=e.target.closest("[data-node]");if(nd){S.co=nd.dataset.node;return render()}
   const t=e.target.closest("button");if(!t)return;const d=t.dataset;
   if(d.src){S.src=S.src===d.src?null:d.src;if(S.src)S.url="";return render()}
   if(d.n){S.n=+d.n;return render()}
@@ -677,6 +729,7 @@ document.addEventListener("click",e=>{
   if(d.lk){S.lk=d.lk;S.open=null;return render()}
   if(d.emo){S.emo=d.emo;return render()}
   if(d.lw){S.open=S.open===d.lw?null:d.lw;return render()}
+  if(d.netall){S.netFocus=null;return render()}
   if(d.co){S.co=d.co;return render()}
   if(d.path){S.path=d.path;S.paths[S.path]=S.paths[S.path]||{};render();return scrollTo(0,0)}
   if(d.back){S.path=null;return render()}
