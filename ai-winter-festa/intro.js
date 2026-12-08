@@ -23,7 +23,7 @@
   @keyframes fiFall{to{transform:translate(30px,110vh)}}
   #festaIntro .fi-mapbox{position:absolute;left:50%;top:55%;width:min(84vw,54vh);aspect-ratio:1024/1816;transform:translate(-50%,-50%);border:6px solid #fff;border-radius:22px;overflow:hidden;box-shadow:0 18px 40px rgba(0,0,0,.45);animation:fiBox 7s cubic-bezier(.3,0,.2,1) both}
   @keyframes fiBox{0%{transform:translate(-50%,120%) rotate(6deg)}14%{transform:translate(-50%,-50%) rotate(-2deg)}20%{transform:translate(-50%,-50%) rotate(0)}100%{transform:translate(-50%,-50%) rotate(0)}}
-  #festaIntro .fi-map{position:absolute;left:0;top:0;width:100%;height:100%;background:url(img/map.jpg?v=5) center/cover}
+  #festaIntro .fi-map{position:absolute;left:0;top:0;width:100%;height:100%;background:url(img/map.jpg?v=6) center/cover}
   #festaIntro .fi-pin{position:absolute;transform:translate(-50%,-100%) scale(0);background:var(--c);color:#fff;font-weight:900;font-size:clamp(9px,1.6vh,13px);padding:3px 7px;border-radius:8px;border:2px solid #fff;white-space:nowrap;box-shadow:0 3px 0 rgba(0,0,0,.25);animation:fiPin .45s cubic-bezier(.2,1.8,.4,1) var(--d) both}
   @keyframes fiPin{to{transform:translate(-50%,-100%) scale(1)}}
   #festaIntro .fi-dongle{position:absolute;left:calc(50% - min(43vw,29vh) - 10px);bottom:4vh;width:min(30vw,20vh);animation:fiDong .7s cubic-bezier(.2,1.6,.4,1) 2.6s both}

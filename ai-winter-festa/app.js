@@ -82,13 +82,19 @@
     const d = document.createElement('div');
     d.className = 'slam' + (matchMedia('(prefers-reduced-motion: reduce)').matches ? ' calm' : '');
     d.setAttribute('role', 'status');
-    d.innerHTML = `<div class="slam-card"><p class="slam-name">${esc(name)}</p><img class="slam-ink" src="img/stamp_ok.png" alt=""><img class="slam-hand" src="img/stamp_ok.png" alt="확인 도장"><p class="slam-done">${done ? '쿠폰 완성!' : '도장 획득!'}</p></div>`;
+    d.innerHTML = `<div class="slam-card"><p class="slam-name">${esc(name)}</p><img class="slam-ink" src="img/stamp_ok.png" alt=""><img class="slam-hand" src="img/stamp_ok.png" alt="확인 도장"><p class="slam-done">${done ? '쿠폰 완성!' : '도장 획득!'}</p></div>${done ? '' : slamLeft()}`;
     document.body.appendChild(d);
     thump(0.42); thump(0.98);
     if (navigator.vibrate) navigator.vibrate([0, 420, 50, 500, 70]);
     const close = () => { d.classList.add('out'); setTimeout(() => d.remove(), 300); };
     d.onclick = close;
-    setTimeout(close, 2400);
+    setTimeout(close, done ? 2400 : 3600);
+  }
+  /* 2026-12-08 교사 의견: 선택 체험만 여러 개 하면 도장이 많아 다 한 줄 안다 → 도장 받을 때마다 남은 것을 함께 보여 준다 */
+  function slamLeft() {
+    const mustLeft = [!S.stamps.thanks && '감사 엽서', !S.surveyed && '선도학교 설문'].filter(Boolean);
+    if (choiceN() >= F.need && mustLeft.length) return `<p class="slam-left must"><b>아직 쿠폰 미완성!</b>선택 체험은 충분해요. 이제 <b>필수: ${esc(mustLeft.join(' · '))}</b>를 해야 쿠폰이 완성돼요.</p>`;
+    return `<p class="slam-left"><b>아직 쿠폰 미완성</b>남은 것: ${esc(leftText())}</p>`;
   }
   window.__festaSlam = (n, d) => stampSlam(n, d);   // 시험용
   const stampName = (id) => { const e = EXPERIENCES.find((x) => x.id === id) || (id === 'survey' ? SURVEY_X : null); return e ? (e.pin ? e.pin.label : e.title) : ''; };
@@ -169,12 +175,17 @@
   /* ───────── 공통 화면 ───────── */
   function refreshChrome() {
     const n = stampCount();
-    $('#passChip').textContent = ready() ? '쿠폰 완성' : `쿠폰 ${n}/${TOTAL()}`;
+    const onlyMust = !ready() && choiceN() >= F.need;
+    $('#passChip').textContent = ready() ? '쿠폰 완성' : onlyMust ? `필수 남음 ${n}/${TOTAL()}` : `쿠폰 ${n}/${TOTAL()}`;
+    $('#passChip').classList.toggle('must', onlyMust);
     $('#passChip').classList.toggle('done', ready());
     $('#homePassSub').textContent = ready()
       ? `쿠폰 완성! ${F.handout}에 교환권을 나눠 줍니다 →`
-      : `필수 2가지(감사 엽서·설문) + 선택 체험 ${F.need}개 → WINTER CAFE 쿠폰(${F.cafeMenu})! (${n}/${TOTAL()})`;
-    $('#homeStamps').innerHTML = Array.from({ length: TOTAL() }, (_, i) => `<span class="st ${i < n ? 'on' : ''}">${i < n ? 'OK' : ''}</span>`).join('');
+      : onlyMust ? `아직 쿠폰 미완성! 선택 체험은 충분해요. 필수(${leftText()})를 마쳐야 쿠폰이 완성돼요. (${n}/${TOTAL()}) →`
+      : `필수 2가지(감사 엽서·설문) + 선택 체험 ${F.need}개 → WINTER CAFE 쿠폰(${F.cafeMenu})! (${n}/${TOTAL()}) 남은 것: ${leftText()}`;
+    /* 칸마다 무엇인지 적는다: 필수 둘(엽서·설문)은 빨간 테, 선택은 F.need칸 */
+    const cells = [['엽서', !!S.stamps.thanks, 1], ['설문', !!S.surveyed, 1], ...Array.from({ length: F.need }, (_, i) => ['선택', i < choiceN(), 0])];
+    $('#homeStamps').innerHTML = cells.map(([t, on, m]) => `<span class="st ${on ? 'on' : ''} ${m ? 'must' : ''}">${on ? 'OK' : t}</span>`).join('');
   }
 
   function renderHome() {
@@ -252,7 +263,7 @@
         <div class="cp-head"><p class="cp-top"><span>${esc(F.title)}</span><span>${esc(F.school)}</span></p>
           <p class="cp-title">WINTER CAFE</p><p class="cp-kind">간식 교환 쿠폰 · 1인 1매</p></div>
         <div class="cp-prog" aria-label="필수 ${mustN}/2, 선택 ${chN}/${F.need}"><span class="must ${mustN === 2 ? 'ok' : ''}">필수 <b>${mustN}/2</b></span><span class="ch ${chN >= F.need ? 'ok' : ''}">선택 <b>${chN}/${F.need}</b></span></div>
-        ${chN >= F.need && mustN < 2 ? '<p class="cp-need">선택 체험은 다 했어요! 하지만 <b>필수 2가지(감사 엽서·설문)</b>를 마쳐야 쿠폰이 완성돼요. 선택 체험을 더 해도 필수를 대신하지 않아요.</p>' : ''}
+        ${chN >= F.need && mustN < 2 ? '<p class="cp-need"><b>아직 쿠폰 미완성!</b> 선택 체험은 다 했어요. 하지만 <b>필수 2가지(감사 엽서·설문)</b>를 마쳐야 쿠폰이 완성돼요. 선택 체험을 더 해도 필수를 대신하지 않아요.</p>' : ''}
         <p class="cp-rule"><b>필수 2가지</b>(감사 엽서·설문)와 <b>선택 체험 ${F.need}개</b>를 마치면 <b>${esc(F.cafeMenu)}</b>로 바꿔 드려요</p>
         ${slots}
         <p class="cp-count">${ok ? '쿠폰 완성!' : `${n}/${TOTAL()} · 남은 것: ${leftText()}`}</p>

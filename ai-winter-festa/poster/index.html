@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI WINTER FESTA 포스터(A3)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@500;700;900&display=swap">
+<!--
+  AI WINTER FESTA 복도 포스터(A3 세로, 2026-12-08 교사 요청). 축제 지도(img/map.jpg) 위에 부스 이름표를 걷는 차례대로 달고,
+  오른쪽에 기간·참여 방법·쿠폰 규칙(필수 2 + 선택 2)·QR. 부스 자리·이름은 ../data.js, 날짜·간식은 ../config.js에서 읽는다.
+  인쇄: 브라우저 인쇄(A3, 여백 없음) 또는 Edge headless --print-to-pdf. 퍼지는 햇살 무늬는 쓰지 않는다(욱일기로 보일 수 있음).
+-->
+<style>
+@page { size: 297mm 420mm; margin: 0; }
+:root { --ink: #14213d; --red: #d62f3a; --yel: #ffc94a; --sky: #cfe9ff; --blue: #2b5aa8; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #888; }
+body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.sheet { width: 297mm; height: 420mm; margin: 0 auto; position: relative; overflow: hidden; font-family: "Noto Sans KR", sans-serif; color: var(--ink);
+  background: linear-gradient(#bfe2ff, #e8f5ff 40%, #f6fbff); }
+.sheet::before { content: ""; position: absolute; inset: 0; background: radial-gradient(rgba(255,255,255,.9) 1.6px, transparent 2.2px) 0 0 / 9mm 9mm, radial-gradient(rgba(255,255,255,.7) 1.2px, transparent 1.8px) 4.5mm 4.5mm / 9mm 9mm; }
+@media screen { body { padding: 20px 0; } .sheet { box-shadow: 0 10px 40px rgba(0,0,0,.35); } }
+
+/* 머리: 굵은 검은 제목 */
+.head { position: absolute; left: 14mm; right: 14mm; top: 11mm; }
+.kicker { display: inline-block; padding: 1.6mm 5mm 2mm; border-radius: 99px; background: #fff; border: .9mm solid var(--ink); box-shadow: 0 1mm 0 var(--ink); font: 900 15pt "Noto Sans KR"; }
+.kicker b { color: var(--red); }
+h1 { margin: 4mm 0 0; font: 400 92pt/0.92 "Black Han Sans", sans-serif; letter-spacing: -1pt; color: var(--ink); }
+h1 .w { color: var(--blue); }
+h1 small { display: block; font-size: 40pt; letter-spacing: 1pt; margin-top: 2mm; }
+.slogan { margin: 3.5mm 0 0; font: 900 19pt "Noto Sans KR"; }
+.slogan span { background: linear-gradient(transparent 58%, var(--yel) 58%); }
+
+/* 지도 */
+.map { position: absolute; left: 10mm; top: 124mm; width: 168mm; height: 280mm; border: 1.2mm solid var(--ink); border-radius: 8mm; overflow: hidden; background: #dff0ff; box-shadow: 0 2mm 0 var(--ink); }
+.map img { position: absolute; }
+.mapin { position: absolute; }
+.pin { position: absolute; transform: translate(-50%, -100%); display: flex; align-items: center; gap: 1.4mm; padding: 1.1mm 3mm 1.3mm 1.2mm; border-radius: 99px; background: #fff; border: .75mm solid var(--ink); box-shadow: 0 .8mm 0 var(--ink); font: 900 10.5pt "Noto Sans KR"; white-space: nowrap; }
+.pin i { display: grid; place-items: center; min-width: 6.4mm; height: 6.4mm; padding: 0 1.2mm; border-radius: 99px; background: var(--c); color: #fff; font: 400 11pt "Black Han Sans"; font-style: normal; }
+.pin.must { border-color: var(--red); box-shadow: 0 .8mm 0 var(--red); }
+.pin.must i { background: var(--red); font-size: 9.5pt; }
+.pin.rest i { background: #6c5ce7; font-size: 9.5pt; }
+.pin.cafe { background: var(--ink); color: #fff; font-size: 12pt; padding: 1.4mm 4mm; }
+.maptag { position: absolute; left: 4mm; bottom: 4mm; padding: 1.6mm 4mm; border-radius: 3mm; background: rgba(255,255,255,.92); border: .6mm solid var(--ink); font: 700 9.5pt "Noto Sans KR"; }
+
+/* 오른쪽 칸 */
+.side { position: absolute; left: 184mm; right: 10mm; top: 124mm; bottom: 16mm; display: flex; flex-direction: column; gap: 4.5mm; }
+.box { background: #fff; border: 1mm solid var(--ink); border-radius: 5mm; box-shadow: 0 1.4mm 0 var(--ink); padding: 4mm 4.5mm; }
+.box h2 { margin: 0 0 2.2mm; font: 400 17pt "Black Han Sans"; }
+.date .d1 { font: 400 23pt/1.1 "Black Han Sans"; }
+.date .d2 { margin-top: 2mm; padding-top: 2mm; border-top: .5mm dashed #9aa6bd; font: 400 15pt/1.2 "Black Han Sans"; color: var(--red); }
+.date small { display: block; font: 700 9.5pt "Noto Sans KR"; color: #46526b; margin-top: .6mm; }
+ol.how { margin: 0; padding: 0; list-style: none; counter-reset: h; }
+ol.how li { counter-increment: h; position: relative; padding-left: 9mm; margin: 1.8mm 0; font: 700 11pt/1.35 "Noto Sans KR"; }
+ol.how li::before { content: counter(h); position: absolute; left: 0; top: .2mm; width: 6.6mm; height: 6.6mm; border-radius: 50%; background: var(--ink); color: #fff; display: grid; place-items: center; font: 400 11pt "Black Han Sans"; }
+.rule { background: #fff8e3; }
+.eq { display: flex; align-items: center; gap: 1.6mm; flex-wrap: wrap; font: 400 14pt "Black Han Sans"; }
+.eq .m { padding: 1mm 2.6mm; border-radius: 2mm; background: var(--red); color: #fff; }
+.eq .c { padding: 1mm 2.6mm; border-radius: 2mm; background: var(--blue); color: #fff; }
+.eq .g { padding: 1mm 2.6mm; border-radius: 2mm; background: var(--yel); }
+.rule p { margin: 2mm 0 0; font: 700 9.8pt/1.45 "Noto Sans KR"; }
+.rule .warn { margin-top: 2.4mm; padding: 2mm 2.6mm; border-radius: 2.4mm; background: #fff1f1; border: .6mm solid var(--red); color: #a3141c; font-weight: 900; }
+.qrbox { text-align: center; margin-top: auto; background: var(--ink); color: #fff; }
+.qrbox h2 { color: var(--yel); font-size: 19pt; margin-bottom: 3mm; }
+.qrbox .qr { width: 62mm; margin: 0 auto; padding: 3mm; background: #fff; border-radius: 2mm; }
+.qrbox .qr svg { display: block; width: 100%; }
+.qrbox .url { margin-top: 2.4mm; font: 700 8.6pt "Noto Sans KR"; word-break: break-all; opacity: .9; }
+.qrbox .sub { margin-top: 1.2mm; font: 700 10pt "Noto Sans KR"; }
+.foot { position: absolute; left: 10mm; right: 10mm; bottom: 6mm; display: flex; justify-content: space-between; font: 700 9.5pt "Noto Sans KR"; color: #34415c; }
+.dongle { position: absolute; right: 14mm; top: 14mm; width: 70mm; transform: rotate(5deg); filter: drop-shadow(0 2mm 2mm rgba(20,33,61,.25)); }
+</style>
+</head>
+<body>
+<div class="sheet">
+  <div class="head">
+    <span class="kicker"><b>2026</b> · <span id="school"></span> AI 디지털 선도학교</span>
+    <h1>AI <span class="w">WINTER</span> FESTA<small>AI 윈터 페스타</small></h1>
+    <p class="slogan"><span id="slogan"></span></p>
+  </div>
+  <img class="dongle" src="../img/dongle.png" alt="">
+
+  <div class="map" id="map">
+    <img id="mapImg" src="../img/map.jpg?v=6" alt="축제 지도">
+    <div class="mapin" id="pins"></div>
+    <div class="maptag">입구에서 길을 따라 올라가요 · 번호는 걷는 차례</div>
+  </div>
+
+  <div class="side">
+    <div class="box date">
+      <h2>언제?</h2>
+      <div class="d1">체험 12. 9.(수)<br>~ 12. 21.(월)</div>
+      <small>평일 9일 · 쉬는 시간, 점심, 방과 후 언제든 내 휴대폰으로</small>
+      <div class="d2">WINTER CAFE<br><span id="cafeWhen"></span></div>
+    </div>
+    <div class="box">
+      <h2>어떻게?</h2>
+      <ol class="how">
+        <li>아래 QR을 찍어요</li>
+        <li>학번 4자리를 넣어요 (계정·설치 없음)</li>
+        <li>지도에서 부스를 골라 체험하면 도장 쾅!</li>
+        <li>쿠폰을 다 모으면 WINTER CAFE에서 간식으로!</li>
+      </ol>
+    </div>
+    <div class="box rule">
+      <h2>쿠폰 완성 규칙</h2>
+      <div class="eq"><span class="m">필수 2</span>+<span class="c">선택 2</span>=<span class="g">쿠폰</span></div>
+      <p><b style="color:var(--red)">필수</b>: 감사 엽서 공방 · 선도학교 설문<br><b style="color:var(--blue)">선택</b>: 번호 붙은 체험 중 아무거나 2개</p>
+      <p>→ <b id="menu"></b> 교환</p>
+      <p class="warn">선택 체험을 4개, 7개 해도 필수를 대신하지 않아요. 필수 2가지를 꼭!</p>
+    </div>
+    <div class="box qrbox">
+      <h2>지금 QR로 입장!</h2>
+      <div class="qr" id="qr"></div>
+      <div class="url" id="url"></div>
+      <div class="sub">학번만 있으면 바로 시작</div>
+    </div>
+  </div>
+
+  <div class="foot"><span>문의 · <span id="desk"></span> 한예지 선생님</span><span>도장과 설문은 학번별로 저장돼요. 친구 휴대폰으로 해도 이어져요.</span></div>
+</div>
+
+<script src="../config.js?v=11"></script>
+<script src="../data.js"></script>
+<script>
+(async () => {
+  const F = window.FESTA, $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  $('#school').textContent = F.school;
+  $('#slogan').textContent = F.slogan;
+  $('#cafeWhen').textContent = F.cafeWhen;
+  $('#menu').textContent = F.cafeMenu;
+  $('#desk').textContent = F.ticketDesk;
+  /* 지도: 맨 위 하늘(1816 중 위 280px)은 잘라 내고, 남은 부분이 칸 높이를 채우게 키운 뒤 가로 가운데 */
+  const box = $('#map'), W = box.clientWidth, H = box.clientHeight;
+  const iw = Math.max(W, H * 1024 / (1816 - 300)), ih = iw * 1816 / 1024;
+  const geo = { left: (W - iw) / 2 + 'px', top: (H - ih) + 'px', width: iw + 'px', height: ih + 'px' };
+  Object.assign($('#mapImg').style, geo); Object.assign($('#pins').style, geo);
+  /* 이름표: 사이트 첫 화면과 같은 자리·번호(걷는 차례) */
+  const WALK = ['paper', 'webtoon', 'detect', 'comment', 'frame', 'pitch', 'study'];
+  const pin = (x, y, label, mark, cls, color) => `<span class="pin ${cls}" style="left:${x}%;top:${y}%;--c:${color}"><i>${mark}</i>${esc(label)}</span>`;
+  let h = '';
+  for (const e of EXPERIENCES) {
+    if (!e.pin) continue;
+    const must = e.id === 'thanks';
+    h += pin(e.pin.x, e.pin.y, e.pin.label, must ? '필수' : e.kind !== 'stamp' ? '쉼' : WALK.indexOf(e.id) + 1, must ? 'must' : e.kind !== 'stamp' ? 'rest' : '', e.color);
+  }
+  h += pin(75, 38.3, '선도학교 설문', '필수', 'must', '#d62f3a');
+  h += `<span class="pin cafe" style="left:80%;top:28.1%">WINTER CAFE</span>`;
+  $('#pins').innerHTML = h;
+  /* QR은 이 화면 안에서 만든다 */
+  const url = new URLSearchParams(location.search).get('url') || 'https://ai-winter-festa.jihan10.workers.dev/';
+  $('#url').textContent = url.replace(/^https?:\/\//, '').replace(/\/$/, '');
+  await new Promise((res) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js'; s.onload = s.onerror = res; document.head.appendChild(s); });
+  if (window.qrcode) {
+    const q = qrcode(0, 'M'); q.addData(url); q.make();
+    const n = q.getModuleCount(); let p = '';
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) p += `M${c} ${r}h1v1h-1z`;
+    $('#qr').innerHTML = `<svg viewBox="-1 -1 ${n + 2} ${n + 2}" shape-rendering="crispEdges"><rect x="-1" y="-1" width="${n + 2}" height="${n + 2}" fill="#fff"/><path d="${p}" fill="#14213d"/></svg>`;
+  }
+  document.body.dataset.ready = '1';
+})();
+</script>
+</body>
+</html>
