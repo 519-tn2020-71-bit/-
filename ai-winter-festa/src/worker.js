@@ -134,7 +134,12 @@ async function festaApi(req, env, path) {
     const booths = (await db.prepare('SELECT id, COUNT(*) n FROM festa_stamps GROUP BY id').all()).results;
     const people = await db.prepare('SELECT COUNT(DISTINCT sid) n FROM festa_log').first();
     const surveys = await db.prepare('SELECT COUNT(*) n FROM survey').first();
-    return J({ rows: results, log, booths, people: people ? people.n : 0, surveys: surveys ? surveys.n : 0 });
+    /* 2026-12-08 교사 요청: 쿠폰 미완성 학생 명단(특히 선택은 다 했는데 필수가 남은 학생) → 담임 선생님께 알림 */
+    const pend = (await db.prepare('SELECT s.sid, (SELECT MAX(at) FROM festa_log l WHERE l.sid=s.sid) last FROM (SELECT sid FROM festa_log UNION SELECT sid FROM festa_stamps UNION SELECT sid FROM survey) s WHERE s.sid NOT IN (SELECT sid FROM festa_done)').all()).results;
+    const st = {}; for (const r of (await db.prepare('SELECT sid, id FROM festa_stamps').all()).results) (st[r.sid] = st[r.sid] || []).push(r.id);
+    const sv = new Set((await db.prepare('SELECT sid FROM survey').all()).results.map((r) => r.sid));
+    const pending = pend.filter((r) => SID_RE.test(r.sid)).map((r) => { const ids = st[r.sid] || []; return { sid: r.sid, thanks: ids.includes('thanks') ? 1 : 0, survey: sv.has(r.sid) ? 1 : 0, ch: ids.filter((x) => CHOICE.includes(x)).length, last: r.last || 0 }; });
+    return J({ rows: results, log, booths, people: people ? people.n : 0, surveys: surveys ? surveys.n : 0, pending, need: NEED });
   }
   /* 교환 체크: 받은 학생은 대기 명단에서 빠진다(되돌리기 가능) */
   if (path === '/api/exchange') {

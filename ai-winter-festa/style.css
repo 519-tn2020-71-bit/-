@@ -848,3 +848,33 @@ body { word-break: keep-all; overflow-wrap: break-word; }
 #homeStamps .st { font-size: 11px; font-weight: 800; color: #8792a8; }
 #homeStamps .st.must { border-color: #c0242a; }
 #homeStamps .st.must:not(.on) { color: #c0242a; }
+
+/* 쿠폰 미완성 명단 인쇄: 반마다 한 쪽(2026-12-08) */
+@media print { body.printing #printArea.list { display: block !important; } }
+.pl { break-after: page; font-family: "Noto Sans KR", sans-serif; color: #14213d; }
+.pl:last-child { break-after: auto; }
+.pl-top { margin: 0; font-size: 9pt; font-weight: 900; color: #5b6b85; }
+.pl h2 { margin: 2mm 0 1mm; font: 400 22pt "Black Han Sans", sans-serif; }
+.pl-sub { margin: 0 0 4mm; font-size: 10pt; font-weight: 700; }
+.pl table { width: 100%; border-collapse: collapse; font-size: 11pt; }
+.pl th, .pl td { border: .3mm solid #14213d; padding: 2mm 2.5mm; text-align: center; }
+.pl th { background: #e8eef8; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.pl td:last-child { text-align: left; }
+.pl-note { margin: 5mm 0 0; padding: 3mm 4mm; border: .5mm solid #c0242a; border-radius: 2mm; font-size: 10pt; line-height: 1.55; }
+.pl-foot { margin: 2mm 0 0; font-size: 9pt; color: #5b6b85; }
+
+/* 로그아웃 단추(2026-12-08): 친구 휴대폰을 빌려 쓰고 돌려줄 때 */
+.top-r { display: flex; align-items: center; gap: 8px; }
+.who-chip { font: 700 13px "Noto Sans KR", sans-serif; padding: 7px 12px; border-radius: 999px; background: #fff; color: var(--ink); border: 2px solid var(--line); cursor: pointer; white-space: nowrap; }
+.who-chip b { margin-right: 4px; }
+.who-chip[hidden] { display: none; }
+@media (max-width: 380px) { .who-chip { padding: 6px 9px; font-size: 12px; } .top .logo { font-size: 15px; } }
+/* 휴대폰 머리: 로고·학번·쿠폰 칩이 한 줄에 들어가게 */
+.top { gap: 8px; }
+.top .logo { white-space: nowrap; }
+@media (max-width: 480px) {
+  .top .logo { font-size: 15px; letter-spacing: 0; }
+  .top-r { gap: 5px; }
+  .who-chip { padding: 5px 9px; font-size: 12px; border-width: 2px; }
+  .pass-chip { padding: 6px 10px !important; font-size: 12px !important; }
+}
