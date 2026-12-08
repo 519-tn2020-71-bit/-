@@ -247,7 +247,8 @@
       <div class="cp-main">
         <div class="cp-head"><p class="cp-top"><span>${esc(F.title)}</span><span>${esc(F.school)}</span></p>
           <p class="cp-title">WINTER CAFE</p><p class="cp-kind">간식 교환 쿠폰 · 1인 1매</p></div>
-        <div class="cp-prog" aria-label="필수 ${mustN}/2, 선택 ${chN}/${F.need}"><span class="${mustN === 2 ? 'ok' : ''}">필수 <b>${mustN}/2</b></span><span class="${chN >= F.need ? 'ok' : ''}">선택 <b>${chN}/${F.need}</b></span></div>
+        <div class="cp-prog" aria-label="필수 ${mustN}/2, 선택 ${chN}/${F.need}"><span class="must ${mustN === 2 ? 'ok' : ''}">필수 <b>${mustN}/2</b></span><span class="ch ${chN >= F.need ? 'ok' : ''}">선택 <b>${chN}/${F.need}</b></span></div>
+        ${chN >= F.need && mustN < 2 ? '<p class="cp-need">선택 체험은 다 했어요! 하지만 <b>필수 2가지(감사 엽서·설문)</b>를 마쳐야 쿠폰이 완성돼요. 선택 체험을 더 해도 필수를 대신하지 않아요.</p>' : ''}
         <p class="cp-rule"><b>필수 2가지</b>(감사 엽서·설문)와 <b>선택 체험 ${F.need}개</b>를 마치면 <b>${esc(F.cafeMenu)}</b>로 바꿔 드려요</p>
         ${slots}
         <p class="cp-count">${ok ? '쿠폰 완성!' : `${n}/${TOTAL()} · 남은 것: ${leftText()}`}</p>

@@ -830,3 +830,10 @@ body { word-break: keep-all; overflow-wrap: break-word; }
 .tree-nav { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 0 0 6px; }
 .tree-nav .btn { padding: 6px 14px; }
 .tree-nav .btn:disabled { opacity: .35; }
+/* 필수(빨강)와 선택(파랑)을 다른 색으로(2026-12-08 교사 요청) */
+.cp-prog span.must { border: 2px solid #e7a3a7; background: #fff5f5; color: #a3343a; }
+.cp-prog span.must.ok { background: #c0242a; border-color: #c0242a; color: #fff; }
+.cp-prog span.ch { border: 2px solid #a9c4ee; background: #f2f7ff; color: #2b5aa8; }
+.cp-prog span.ch.ok { background: #2b5aa8; border-color: #2b5aa8; color: #fff; }
+.coupon.v2 .cp-slots:not(.must) .cp-ink { border-color: #a9c4ee; background: #f6f9ff; }
+.cp-need { margin: 8px 18px 0; padding: 8px 12px; border-radius: 12px; background: #fff0f0; border: 2px solid #c0242a; font-size: 13.5px; color: #7a1d22; }
