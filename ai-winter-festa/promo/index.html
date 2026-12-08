@@ -38,7 +38,7 @@ html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
   box-shadow: 0 10px 0 rgba(20,33,61,.12), 0 18px 26px rgba(30,20,10,.25); transform: rotate(var(--r, -2deg));
   clip-path: polygon(0 3%, 4% 0, 30% 2%, 55% 0, 80% 3%, 100% 0, 99% 40%, 100% 70%, 98% 100%, 70% 97%, 45% 100%, 20% 98%, 0 100%, 2% 60%);
   animation: var(--a, slap) .55s cubic-bezier(.2,1.5,.4,1) var(--d, 0s) both; }
-.chip.small { font-size: 40px; padding: 10px 22px 12px; }
+.chip.small { font-size: 50px; padding: 10px 24px 12px; }
 .chip.red { background: var(--red); color: #fff; }
 .chip.yel { background: var(--yel); }
 .chip.navy { background: var(--ink); color: #fff; }
@@ -46,7 +46,7 @@ html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
 .tape { position: absolute; width: 150px; height: 44px; background: rgba(255, 226, 140, .78); box-shadow: 0 2px 4px rgba(0,0,0,.12); transform: rotate(var(--r, -8deg));
   clip-path: polygon(0 8%, 6% 0, 12% 10%, 18% 0, 82% 0, 88% 12%, 94% 0, 100% 10%, 100% 90%, 94% 100%, 88% 88%, 82% 100%, 18% 100%, 12% 90%, 6% 100%, 0 92%);
   animation: tape .35s ease-out var(--d, 0s) both; }
-.note { position: absolute; font: 700 34px/1.45 "Noto Sans KR", sans-serif; color: var(--ink); animation: fade .6s ease var(--d, 0s) both; }
+.note { position: absolute; font: 700 52px/1.35 "Noto Sans KR", sans-serif; color: var(--ink); animation: fade .6s ease var(--d, 0s) both; }
 .big { position: absolute; font: 400 150px/1 "Black Han Sans", sans-serif; letter-spacing: -.01em; color: var(--ink); }
 /* 한 글자씩 종이 조각(오려 붙인 제목) */
 .ransom { position: absolute; display: flex; gap: 10px; }
@@ -95,12 +95,12 @@ body.video #hint { display: none; }
     <div class="flake" style="left:180px;--d:0s;--t:5s"><img src="art/flakes.png" alt=""></div>
     <div class="flake" style="left:1500px;--d:.4s;--t:6s;width:130px"><img src="art/flakes.png" alt=""></div>
     <div class="flake" style="left:880px;--d:1.2s;--t:5.5s;width:70px"><img src="art/flakes.png" alt=""></div>
-    <div class="note" style="left:0;right:0;top:250px;text-align:center;color:#cfe0ff;font-size:40px;letter-spacing:.3em;--d:.2s">2026 · 경포고등학교</div>
+    <div class="note" style="left:0;right:0;top:250px;text-align:center;color:#cfe0ff;font-size:54px;letter-spacing:.3em;--d:.2s">2026 · 경포고등학교</div>
     <div class="ransom" id="title1" style="left:0;right:0;top:340px;justify-content:center"></div>
     <div class="ransom" id="title2" style="left:0;right:0;top:540px;justify-content:center"></div>
     <div class="tape" style="left:560px;top:330px;--d:1.7s;--r:-12deg"></div>
     <div class="tape" style="left:1250px;top:700px;--d:1.8s;--r:9deg"></div>
-    <div class="note" style="left:0;right:0;top:790px;text-align:center;color:#fff;font-size:44px;--d:2.1s">우리 학교에 AI 축제가 열려요</div>
+    <div class="note" style="left:0;right:0;top:790px;text-align:center;color:#fff;font-size:60px;--d:2.1s">우리 학교에 AI 축제가 열려요</div>
   </section>
 
   <!-- 2. 표어 + 동글이 -->
@@ -124,7 +124,7 @@ body.video #hint { display: none; }
     <div class="big" style="left:900px;top:490px;font-size:80px;animation:fade .4s ease 1.2s both">~</div>
     <div class="big" style="left:900px;top:580px;font-size:132px;animation:slap .5s cubic-bezier(.2,1.5,.4,1) 1.4s both">12. 21.(월)</div>
     <svg class="circle" style="left:850px;top:290px;width:820px;height:470px" viewBox="0 0 820 470"><path style="--d:2s" d="M60 80 C 220 -10, 700 0, 790 140 C 860 280, 700 440, 420 450 C 140 460, 10 360, 30 210 C 40 130, 110 70, 200 50"/></svg>
-    <div class="note" style="left:900px;top:820px;font-size:38px;--d:2.6s">평일 내내, <b>쉬는 시간·점심시간·방과 후</b> 아무 때나</div>
+    <div class="note" style="left:900px;top:820px;font-size:54px;--d:2.6s">평일 내내, 언제든<br><b>쉬는 시간·점심시간·방과 후</b></div>
   </section>
 
   <!-- 4. 참여 방법: QR -->
@@ -136,7 +136,7 @@ body.video #hint { display: none; }
     <div class="chip" style="left:950px;top:300px;--d:1s;--r:-1.5deg">① QR 찍고</div>
     <div class="chip" style="left:1010px;top:450px;--d:1.6s;--r:1.5deg">② 학번 4자리 넣고</div>
     <div class="chip red" style="left:950px;top:600px;--d:2.2s;--r:-2deg">③ 각자 체험!</div>
-    <div class="note" style="left:950px;top:780px;color:#fff;font-size:36px;--d:2.8s">계정도 앱 설치도 필요 없어요. 내 휴대폰으로 바로.</div>
+    <div class="note" style="left:950px;top:780px;color:#fff;font-size:52px;--d:2.8s">계정도 설치도 필요 없이<br>내 휴대폰으로 바로!</div>
   </section>
 
   <!-- 5. 선택존 ① 콘텐츠 -->
@@ -149,7 +149,7 @@ body.video #hint { display: none; }
     <div class="chip small" style="left:150px;top:820px;--d:.6s;--r:-2deg">종이에서 튀어나와</div>
     <div class="chip small yel" style="left:740px;top:820px;--d:1.2s;--r:2deg">쉽게 고전 익히기</div>
     <div class="chip small" style="left:1330px;top:820px;--d:1.8s;--r:-1deg">의도 파악 추리게임</div>
-    <div class="note" style="left:0;right:0;top:960px;text-align:center;font-size:32px;--d:2.4s">내 그림이 게임 주인공으로 · 고전 소설을 웹툰과 RPG로 · 말 속에 숨은 뜻을 추리로</div>
+    <div class="note" style="left:0;right:0;top:960px;text-align:center;font-size:48px;--d:2.4s">내 그림이 게임으로 · 고전을 웹툰·RPG로 · 숨은 뜻을 추리로</div>
   </section>
 
   <!-- 6. 선택존 ② 탐구 -->
@@ -160,8 +160,8 @@ body.video #hint { display: none; }
     <div class="cut" style="left:1050px;top:210px;width:640px;--a:fromR;--d:.6s;--r:4deg"><img src="art/news.png" alt=""></div>
     <div class="chip red" style="left:260px;top:760px;--d:1.1s;--r:-2deg">댓글 렌즈</div>
     <div class="chip" style="left:1170px;top:760px;--d:1.4s;--r:2deg">프레임 렌즈</div>
-    <div class="note" style="left:200px;top:900px;font-size:32px;--d:1.8s">댓글창을 데이터로 들여다보고</div>
-    <div class="note" style="left:1110px;top:900px;font-size:32px;--d:2.1s">같은 사건, 어떤 낱말로 전했나</div>
+    <div class="note" style="left:200px;top:900px;font-size:48px;--d:1.8s">댓글창을 데이터로 들여다보고</div>
+    <div class="note" style="left:1110px;top:900px;font-size:48px;--d:2.1s">같은 사건, 어떤 낱말로 전했나</div>
   </section>
 
   <!-- 7. 선택존 ③ AI 도구 -->
@@ -172,8 +172,8 @@ body.video #hint { display: none; }
     <div class="cut" style="left:1160px;top:180px;width:500px;--d:.7s;--r:3deg"><img src="art/study.png" alt=""></div>
     <div class="chip yel" style="left:180px;top:800px;--d:1.1s;--r:-2deg">우리 학교를 바꾸는 웹앱</div>
     <div class="chip" style="left:1180px;top:800px;--d:1.4s;--r:2deg">기출 자기주도 앱</div>
-    <div class="note" style="left:200px;top:935px;font-size:32px;--d:1.8s">설계서를 써서 내 AI로 앱 만들기</div>
-    <div class="note" style="left:1190px;top:935px;font-size:32px;--d:2.1s">정답 대신 힌트로, 스스로 풀기</div>
+    <div class="note" style="left:200px;top:935px;font-size:48px;--d:1.8s">설계서를 써서 내 AI로 앱 만들기</div>
+    <div class="note" style="left:1190px;top:935px;font-size:48px;--d:2.1s">정답 대신 힌트로, 스스로 풀기</div>
   </section>
 
   <!-- 8. 필수존 -->
@@ -196,19 +196,20 @@ body.video #hint { display: none; }
     <img src="../img/stamp_ok.png" alt="" style="position:absolute;left:880px;top:300px;width:300px;transform:rotate(-12deg);mix-blend-mode:multiply;animation:ink 1.6s steps(1) .7s both">
     <img src="../img/stamp_ok.png" alt="" style="position:absolute;left:880px;top:300px;width:300px;filter:drop-shadow(0 30px 20px rgba(0,0,0,.4));animation:slam1 1.6s cubic-bezier(.5,0,.6,1) .7s both">
     <div class="chip red" style="left:0;right:0;margin:auto;width:max-content;top:760px;--d:2.5s;--r:-2deg">필수 2 + 선택 2 = 쿠폰 완성!</div>
-    <div class="note" style="left:0;right:0;top:900px;text-align:center;color:#fff;font-size:34px;--d:3s">체험을 마칠 때마다 도장 쾅! · 도장은 학번으로 저장돼요</div>
+    <div class="note" style="left:0;right:0;top:900px;text-align:center;color:#fff;font-size:52px;--d:3s">체험을 마칠 때마다 도장 쾅! · 도장은 학번으로 저장돼요</div>
   </section>
 
   <!-- 10. WINTER CAFE -->
   <section class="sc" data-t="5.6">
     <div class="bg cream"></div>
     <div class="cut" style="left:90px;top:200px;width:820px;--a:fromL;--d:0s;--r:-2deg"><img src="art/truck.png" alt=""></div>
-    <div class="cut" style="left:820px;top:520px;width:380px;--d:.8s;--r:8deg"><img src="art/churros.png" alt=""></div>
+    <div class="cut" style="left:860px;top:430px;width:270px;--d:.8s;--r:8deg"><img src="art/churros2.png" alt=""></div>
+    <div class="cut" style="left:500px;top:690px;width:360px;--d:1.1s;--r:-6deg"><img src="art/takoyaki.png" alt=""></div>
     <div class="chip navy" style="left:1150px;top:180px;--d:.4s;--r:-2deg;font-size:80px">WINTER CAFE</div>
     <div class="big" style="left:1180px;top:360px;font-size:96px;animation:slap .5s cubic-bezier(.2,1.5,.4,1) 1s both">12. 22.(화)</div>
-    <div class="note" style="left:1185px;top:480px;font-size:44px;--d:1.3s">점심시간</div>
-    <div class="chip yel" style="left:1180px;top:600px;--d:1.7s;--r:2deg">츄러스 등 간식 1개!</div>
-    <div class="note" style="left:1185px;top:760px;font-size:30px;--d:2.2s">쿠폰을 완성한 학생에게 교환권을 나눠 줘요</div>
+    <div class="note" style="left:1185px;top:480px;font-size:60px;--d:1.3s">점심시간</div>
+    <div class="chip yel" style="left:1180px;top:600px;--d:1.7s;--r:2deg">츄러스 또는 타코야끼 1개!</div>
+    <div class="note" style="left:1185px;top:760px;font-size:46px;--d:2.2s">쿠폰을 모은 학생에게<br>교환권을 나눠 줘요</div>
   </section>
 
   <!-- 11. 끝: QR -->
@@ -217,15 +218,15 @@ body.video #hint { display: none; }
     <div class="flake" style="left:120px;--d:0s;--t:7s"><img src="art/flakes.png" alt=""></div>
     <div class="flake" style="left:1720px;--d:.6s;--t:6.5s;width:120px"><img src="art/flakes.png" alt=""></div>
     <div class="cut" style="left:80px;top:140px;width:560px;--a:fromB;--d:0s;--r:-2deg"><img src="art/tree.png" alt=""></div>
-    <div class="cut" style="left:430px;top:600px;width:330px;--d:.5s;--r:6deg"><img src="art/dongle.png" alt=""></div>
-    <div class="qr" id="qrEnd" style="left:1300px;top:230px;width:460px;transform:rotate(2deg);animation:slap .5s cubic-bezier(.2,1.5,.4,1) .6s both"></div>
-    <div class="tape" style="left:1290px;top:205px;--d:1s;--r:-14deg"></div>
-    <div class="tape" style="left:1640px;top:670px;--d:1.1s;--r:12deg"></div>
+    <div class="cut" style="left:350px;top:660px;width:280px;--d:.5s;--r:6deg"><img src="art/dongle.png" alt=""></div>
+    <div class="qr" id="qrEnd" style="left:1420px;top:230px;width:420px;transform:rotate(2deg);animation:slap .5s cubic-bezier(.2,1.5,.4,1) .6s both"></div>
+    <div class="tape" style="left:1410px;top:205px;--d:1s;--r:-14deg"></div>
+    <div class="tape" style="left:1720px;top:630px;--d:1.1s;--r:12deg"></div>
     <div class="chip yel" style="left:780px;top:260px;--d:1s;--r:-3deg;font-size:84px">QR 찍고</div>
     <div class="chip red" style="left:830px;top:420px;--d:1.4s;--r:2deg;font-size:84px">지금 참여!</div>
-    <div class="note" style="left:800px;top:620px;color:#fff;font-size:44px;--d:1.9s">12. 9.(수) ~ 12. 21.(월)</div>
-    <div class="note" style="left:800px;top:690px;color:#cfe0ff;font-size:32px;--d:2.2s">AI WINTER FESTA · 경포고등학교</div>
-    <div class="note" id="urlEnd" style="left:1250px;top:740px;width:560px;text-align:center;color:#fff;font-size:22px;--d:1.2s"></div>
+    <div class="note" style="left:760px;top:620px;color:#fff;font-size:54px;--d:1.9s">12. 9.(수) ~ 12. 21.(월)</div>
+    <div class="note" style="left:760px;top:700px;color:#cfe0ff;font-size:40px;--d:2.2s">AI WINTER FESTA · 경포고등학교</div>
+    <div class="note" id="urlEnd" style="left:1380px;top:690px;width:500px;text-align:center;color:#fff;font-size:26px;--d:1.2s"></div>
   </section>
   <div id="vig"></div><div id="grain"></div>
 </div>
