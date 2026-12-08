@@ -37,39 +37,79 @@
     e.preventDefault();
     const v = $('#gateSid').value.replace(/\D/g, '');
     if (!SID_RE.test(v)) { $('#gateErr').textContent = '학번 4자리를 확인해 주세요. 예) 1학년 3반 7번 → 1307'; return; }
-    S.sid = v; save();
+    if (S.owner !== v) Object.assign(S, { stamps: {}, studyDid: [], survey: {}, spage: 0, surveyed: false, reported: null, nick: '' });
+    S.sid = v; S.owner = v; save();
+    sync();
     $('#gateErr').textContent = '';
     showGate(false);
     toast(`${sidText(v)} 입장 완료! 지도에서 부스를 골라요`);
     route();
   });
 
+  /* 쿠폰 규칙(2026-12-08 교사 결정): 필수 = 감사 엽서 + 선도학교 설문, 선택 = 체험 F.need개 이상.
+     도장·설문은 학번으로 서버(/api/me, /api/stamp, /api/survey)에 남아 친구 휴대폰으로 들어와도 이어진다.
+     다 되면 서버가 스스로 교환권 명단에 올린다. 이 휴대폰에는 화면을 빨리 그리려고 사본만 둔다. */
   const STAMPABLE = EXPERIENCES.filter((e) => e.kind === 'stamp');
-  const stampCount = () => STAMPABLE.filter((e) => S.stamps[e.id]).length;
-  const ready = () => stampCount() >= F.need;
+  const CHOICE = STAMPABLE.filter((e) => e.id !== 'thanks');
+  const THANKS = EXPERIENCES.find((e) => e.id === 'thanks');
+  const SURVEY_X = { id: 'survey', name: 'SURVEY', color: '#2b5aa8', title: '선도학교 설문', sub: '올해 AI 디지털 선도학교 활동을 돌아보는 설문에 답해요. 답은 내년 활동을 정하는 데 써요', time: '7분', lit: { word: '설문' } };
+  const choiceN = () => CHOICE.filter((e) => S.stamps[e.id]).length;
+  const TOTAL = () => F.need + 2;
+  const stampCount = () => (S.stamps.thanks ? 1 : 0) + (S.surveyed ? 1 : 0) + Math.min(choiceN(), F.need);
+  const ready = () => !!S.stamps.thanks && !!S.surveyed && choiceN() >= F.need;
+  const leftText = () => {
+    const l = [];
+    if (!S.stamps.thanks) l.push('감사 엽서');
+    if (!S.surveyed) l.push('설문');
+    if (choiceN() < F.need) l.push(`선택 체험 ${F.need - choiceN()}개`);
+    return l.join(' · ');
+  };
 
   function stamp(id) {
     if (S.stamps[id]) return;
     S.stamps[id] = Date.now();
     save();
-    const n = stampCount();
-    toast(n === F.need ? `도장 쾅! 도장 완성! ${F.handout} 교환권을 나눠 줍니다` : `도장 쾅! 쿠폰 ${Math.min(n, F.need)}/${F.need}`);
+    toast(ready() ? `도장 쾅! 쿠폰 완성! ${F.handout} 교환권을 나눠 줍니다` : `도장 쾅! 남은 것: ${leftText()}`);
     refreshChrome();
-    report();
+    push([id]);
   }
 
-  /* 도장을 다 모으면 학번을 서버 명단에 올린다(교환권은 다음 날 오후에 명단으로 나눠 줌). 실패하면 다음에 열 때 다시. */
-  let reporting = false;
-  async function report() {
-    if (!ready() || !SID_RE.test(S.sid || '') || S.reported === S.sid || reporting) return;
-    reporting = true;
-    try {
-      const r = await fetch('api/done', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sid: S.sid, ids: STAMPABLE.filter((e) => S.stamps[e.id]).map((e) => e.id) }) }).then((x) => x.json());
-      if (r.ok) { S.reported = S.sid; save(); }
-    } catch (e) { /* 인터넷이 끊기면 다음에 */ }
-    reporting = false;
-    if ((location.hash || '#home') === '#passport') renderPassport();
+  /* 서버와 맞추기: 서버의 도장을 받아 오고, 이 휴대폰에만 있는 도장은 올린다 */
+  const api = (path, body) => fetch(path, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {}).then((x) => x.json());
+  function take(r) {
+    if (!r || !r.stamps) return;
+    let changed = false;
+    for (const [k, at] of Object.entries(r.stamps)) if (!S.stamps[k]) { S.stamps[k] = at; changed = true; }
+    if (r.surveyed && !S.surveyed) { S.surveyed = true; changed = true; }
+    const rep = r.done ? S.sid : null;
+    if (rep !== (S.reported || null)) { S.reported = rep; changed = true; }
+    S.synced = Date.now();
+    save();
+    if (changed) {
+      refreshChrome();
+      const v = (location.hash || '#home').slice(1);
+      if (v === 'home' || v === '') renderHome();
+      if (v === 'passport') renderPassport();
+    }
   }
+  async function push(ids) {
+    if (!SID_RE.test(S.sid || '')) return;
+    try { take(await api('api/stamp', { sid: S.sid, ids })); } catch (e) { /* 인터넷이 끊기면 다음에 열 때 다시 */ }
+  }
+  let syncing = false;
+  async function sync() {
+    if (!SID_RE.test(S.sid || '') || syncing) return;
+    syncing = true;
+    try {
+      const r = await api('api/me?sid=' + S.sid);
+      const local = STAMPABLE.map((e) => e.id).filter((k) => S.stamps[k] && !(r.stamps || {})[k]);
+      take(r);
+      if (local.length) await push(local);
+    } catch (e) { /* 다음에 */ }
+    syncing = false;
+  }
+  /* 예전 이름을 부르는 곳을 위해 남김 */
+  const report = sync;
 
   let toastT;
   function toast(msg) {
@@ -95,12 +135,12 @@
   /* ───────── 공통 화면 ───────── */
   function refreshChrome() {
     const n = stampCount();
-    $('#passChip').textContent = ready() ? '쿠폰 사용 가능' : `쿠폰 ${n}/${F.need}`;
+    $('#passChip').textContent = ready() ? '쿠폰 완성' : `쿠폰 ${n}/${TOTAL()}`;
     $('#passChip').classList.toggle('done', ready());
     $('#homePassSub').textContent = ready()
-      ? `도장 완성! ${F.handout}에 교환권을 나눠 줍니다 →`
-      : `도장 ${F.need}개를 모으면 WINTER CAFE 쿠폰(${F.cafeMenu})! (${Math.min(n, F.need)}/${F.need})`;
-    $('#homeStamps').innerHTML = Array.from({ length: F.need }, (_, i) => `<span class="st ${i < n ? 'on' : ''}">${i < n ? 'OK' : ''}</span>`).join('');
+      ? `쿠폰 완성! ${F.handout}에 교환권을 나눠 줍니다 →`
+      : `필수 2가지(감사 엽서·설문) + 선택 체험 ${F.need}개 → WINTER CAFE 쿠폰(${F.cafeMenu})! (${n}/${TOTAL()})`;
+    $('#homeStamps').innerHTML = Array.from({ length: TOTAL() }, (_, i) => `<span class="st ${i < n ? 'on' : ''}">${i < n ? 'OK' : ''}</span>`).join('');
   }
 
   function renderHome() {
@@ -109,7 +149,7 @@
     $$('.desk').forEach((el) => { el.textContent = F.ticketDesk; });
     $('#handoutText').textContent = F.handout;
     $('#period').innerHTML = String(F.period).split(' · ').map(esc).join('<br>');
-    $('#needText').textContent = `${F.need}개를 모으면 쿠폰을 쓸 수 있어요.`;
+    $('#needText').textContent = `필수 2가지(감사 엽서·설문)와 선택 체험 ${F.need}개를 마치면 쿠폰을 쓸 수 있어요.`;
     /* 지도 위 이름표: 끝낸 부스는 노랗게 켜지고 도장 표시 */
     $('#pins').innerHTML = EXPERIENCES.filter((x) => x.pin).map((x, i) => {
       const got = S.stamps[x.id];
@@ -119,16 +159,16 @@
     /* 지도 아래 부스 목록(지도가 작게 보일 때, 화면 읽기 프로그램용) */
     const card = (x) => {
       const i = EXPERIENCES.indexOf(x);
-      const got = S.stamps[x.id];
-      return `<a class="zone ${got ? 'got' : ''}" href="#${x.id}" style="--z:${x.color}">
-        <span class="z-no">${got ? '✓' : i + 1}</span>
+      const got = x.id === 'survey' ? S.surveyed : S.stamps[x.id];
+      return `<a class="zone ${got ? 'got' : ''} ${x.id === 'thanks' || x.id === 'survey' ? 'must' : ''}" href="#${x.id}" style="--z:${x.color}">
+        <span class="z-no">${got ? '✓' : i < 0 ? '!' : i + 1}</span>
         <span class="z-body"><span class="z-name">${esc(x.name)}</span><span class="z-ko">${esc(x.title)}</span>
         <span class="z-sub">${esc(x.sub)}</span>
-        <span class="z-meta">${esc(x.time)} · ${x.kind !== 'stamp' ? '도장 없이 자유 참여' : got ? '도장 완료' : '도장 1개'}</span></span></a>`;
+        <span class="z-meta">${esc(x.time)} · ${x.id === 'survey' ? (got ? '설문 완료' : '쿠폰 필수') : x.kind !== 'stamp' ? '도장 없이 자유 참여' : got ? '도장 완료' : x.id === 'thanks' ? '쿠폰 필수' : '도장 1개'}</span></span></a>`;
     };
     const grp = (t, sub, list) => `<h3 class="zone-h">${t}<small>${sub}</small></h3><div class="zones">${list.map(card).join('')}</div>`;
-    $('#expGrid').innerHTML = grp('체험존', 'AI로 만들고 써 보는 부스', EXPERIENCES.filter((x) => x.zone !== 'content'))
-      + grp('콘텐츠존', '읽고, 그리고, 풀어 보는 부스', EXPERIENCES.filter((x) => x.zone === 'content'));
+    $('#expGrid').innerHTML = grp('필수존', '쿠폰을 받으려면 두 가지 모두', [THANKS, SURVEY_X])
+      + grp('선택존', `이 가운데 ${F.need}개 이상 골라서`, EXPERIENCES.filter((x) => x.id !== 'thanks'));
   }
 
   document.addEventListener('click', (e) => {
@@ -154,26 +194,27 @@
     clearInterval(clockT);
     const n = stampCount();
     const ok = ready();
-    const slots = STAMPABLE.map((e) => {
-      const got = S.stamps[e.id];
+    const slot = (e) => {
+      const got = e.id === 'survey' ? S.surveyed : S.stamps[e.id];
       return `<a class="cp-slot ${got ? 'on' : ''}" href="#${e.id}" style="--z:${e.color}">
         <span class="cp-ink">${got ? esc(e.lit.word) : ''}</span><span class="cp-name">${esc(e.pin ? e.pin.label : e.title)}</span></a>`;
-    }).join('');
+    };
+    const slots = `<p class="cp-zone">필수</p><div class="cp-slots must">${[THANKS, SURVEY_X].map(slot).join('')}</div><p class="cp-zone">선택 · ${F.need}개 이상 (${Math.min(choiceN(), F.need)}/${F.need})</p><div class="cp-slots">${CHOICE.map(slot).join('')}</div>`;
     const coupon = `<div class="coupon ${ok ? 'ready' : ''}">
       <div class="cp-main">
         <p class="cp-top"><span>${esc(F.title)}</span><span>1인 1매</span></p>
         <p class="cp-title">WINTER CAFE<br>쿠폰</p>
-        <p class="cp-rule">도장 <b>${F.need}개</b>를 모으면 <b>${esc(F.cafeMenu)}</b>로 바꿔 드려요</p>
-        <div class="cp-slots">${slots}</div>
-        <p class="cp-count">${ok ? `도장 ${n}개 · 도장 완성!` : `도장 ${n}/${F.need} · ${F.need - n}개 더 모으면 쓸 수 있어요`}</p>
+        <p class="cp-rule"><b>필수 2가지</b>(감사 엽서·설문)와 <b>선택 체험 ${F.need}개</b>를 마치면 <b>${esc(F.cafeMenu)}</b>로 바꿔 드려요</p>
+        ${slots}
+        <p class="cp-count">${ok ? '쿠폰 완성!' : `${n}/${TOTAL()} · 남은 것: ${leftText()}`}</p>
       </div>
       <div class="cp-stub">${ok ? `
-        <p class="cp-use">도장 완성</p>
+        <p class="cp-use">쿠폰 완성</p>
         <p class="t-nick" id="tNick"></p>
         <p class="t-help"><b>${esc(F.handout)}</b>에 교환권을 나눠 줍니다.</p>
-        <p class="t-sync ${S.reported === S.sid ? 'ok' : ''}">${S.reported === S.sid ? '✓ 교환권 명단에 올라갔어요' : '명단에 올리는 중… 인터넷이 연결되면 저절로 올라가요'}</p>
+        <p class="t-sync ${S.reported === S.sid ? 'ok' : ''}">${S.reported === S.sid ? '✓ 교환권 명단에 올라갔어요' : '명단 확인 중… 인터넷이 연결되면 저절로 올라가요'}</p>
         <p class="t-help small">문의: ${esc(F.ticketDesk)}</p>`
-        : `<p class="cp-lock">잠김</p><p class="t-help">도장 ${F.need}개를 모으면 이 칸이 열려요. 어느 체험이든 괜찮아요.</p>`}
+        : `<p class="cp-lock">잠김</p><p class="t-help">감사 엽서와 설문, 선택 체험 ${F.need}개를 마치면 이 칸이 열려요.</p>`}
       </div>
     </div>`;
     const got = STAMPABLE.filter((e) => S.stamps[e.id]);
@@ -182,7 +223,7 @@
         ? `<div class="dex-card on"><b>${esc(e.lit.word)}</b><p>${esc(e.lit.text)}</p><span>${esc(e.title)}</span></div>`
         : `<a class="dex-card" href="#${e.id}"><b>?</b><p>${esc(e.title)}에서 얻을 수 있어요</p></a>`).join('')}</div>`;
     const nick = ok ? `<form class="nick-form" id="nickForm"><label>쿠폰에 표시할 닉네임 <input id="nickIn" maxlength="10" value="${esc(S.nick)}" placeholder="예) 눈송이"></label><button class="btn">저장</button></form>` : '';
-    $('#passportBody').innerHTML = `<div class="exp-head"><h2>나의 쿠폰함</h2><p>${S.sid ? `${esc(S.sid)} · ${sidText(S.sid)} · ` : ''}도장 ${n}개</p></div>${coupon}${nick}${dex}<button type="button" class="linkbtn" id="sidChange">학번이 틀렸나요? 학번 다시 넣기</button>`;
+    $('#passportBody').innerHTML = `<div class="exp-head"><h2>나의 쿠폰함</h2><p>${S.sid ? `${esc(S.sid)} · ${sidText(S.sid)} · ` : ''}${n}/${TOTAL()} · 도장은 학번으로 저장돼 다른 휴대폰에서도 이어져요</p></div>${coupon}${nick}${dex}<button type="button" class="linkbtn" id="sidChange">학번이 틀렸나요? 학번 다시 넣기</button>`;
     $('#sidChange').onclick = () => { $('#gateSid').value = S.sid || ''; showGate(true); };
     if (ok) {
       const tick = () => {
@@ -729,6 +770,65 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
     };
   }
 
+  /* ───────── 선도학교 설문(쿠폰 필수, 2026-12-08). 문항은 감사 엽서 공방과 같은 card/survey.js, 답은 같은 survey 표(관리 화면 '설문·통계'에서 봄) ───────── */
+  let SV = null;
+  async function surveyRender() {
+    const box = $('#surveyBody');
+    if (S.surveyed) { box.innerHTML = '<div class="panel"><p class="hint"><b>설문을 냈어요. 고마워요!</b> 쿠폰함에서 남은 것을 확인해요.</p><p><a class="btn pri" href="#passport">쿠폰함 보기</a></p></div>'; return; }
+    if (!SV) {
+      box.innerHTML = '<p class="hint">설문을 불러오는 중…</p>';
+      try { SV = await import('./card/survey.js?v=7'); } catch (e) { box.innerHTML = '<p class="warn bad">설문을 불러오지 못했어요. 인터넷을 확인하고 다시 들어와 주세요.</p>'; return; }
+    }
+    S.survey = S.survey || {};
+    const { SURVEY, SCALE, missing, shown } = SV;
+    const pg = Math.min(S.spage || 0, SURVEY.length - 1), sec = SURVEY[pg];
+    const vis = (s) => s.items.filter((it) => shown(it, S.survey));
+    const base = SURVEY.slice(0, pg).reduce((a, s) => a + vis(s).length, 0);
+    const q = (it) => {
+      const v = S.survey[it.k];
+      let b = '';
+      if (it.type === 'scale') b = `<div class="sv-scale" data-k="${it.k}">${SCALE.map((t, i) => `<button type="button" class="${v === i + 1 ? 'on' : ''}" data-v="${i + 1}"><b>${i + 1}</b>${t}</button>`).join('')}</div>`;
+      if (it.type === 'multi' || it.type === 'one') b = `<div class="sv-opts" data-k="${it.k}"${it.type === 'multi' ? ' data-multi="1"' : ''}>${it.opts.map((o) => `<button type="button" class="sv-opt ${it.type === 'multi' ? 'multi' : ''} ${(it.type === 'multi' ? (v || []).includes(o) : v === o) ? 'on' : ''}" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
+      if (it.type === 'text') b = `<textarea class="sv-text" data-k="${it.k}" maxlength="400" placeholder="${esc(it.ph || '')}">${esc(v || '')}</textarea>`;
+      return `<fieldset class="sv-q${shown(it, S.survey) ? '' : ' hide'}" data-q="${it.k}"><legend><em></em>${esc(it.t)}</legend>${b}</fieldset>`;
+    };
+    box.innerHTML = `<div class="panel sv">
+      <p class="sv-head">${pg + 1}/${SURVEY.length} · ${esc(sec.sec)}</p>
+      <div class="sv-pages">${SURVEY.map((_, i) => `<span class="${i < pg ? 'done' : i === pg ? 'on' : ''}"></span>`).join('')}</div>
+      ${sec.items.filter((it) => it.type !== 'pickq').map(q).join('')}
+      <p class="dt-msg" id="svMsg" role="status"></p>
+      <p class="sv-row">${pg ? '<button type="button" class="btn" id="svBack">앞 쪽으로</button>' : ''}<button type="button" class="btn pri" id="svNext">${pg < SURVEY.length - 1 ? '다음 쪽' : '설문 내기'}</button></p></div>`;
+    const relayout = () => { let n = base; sec.items.forEach((it) => { const f = box.querySelector(`[data-q="${it.k}"]`); if (!f) return; const on = shown(it, S.survey); f.classList.toggle('hide', !on); if (on) f.querySelector('em').textContent = ++n + '. '; }); };
+    relayout();
+    box.querySelectorAll('.sv-scale').forEach((sc) => sc.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; S.survey[sc.dataset.k] = +b.dataset.v; save(); sc.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); });
+    box.querySelectorAll('.sv-opts').forEach((op) => op.onclick = (e) => {
+      const b = e.target.closest('button'); if (!b) return; const k = op.dataset.k, o = b.dataset.o;
+      if (op.dataset.multi) {
+        const a = new Set(S.survey[k] || []);
+        const nn = (sec.items.find((it) => it.k === k) || {}).none;
+        if (a.has(o)) a.delete(o); else { a.add(o); if (nn && o === nn) [...a].forEach((x) => x !== o && a.delete(x)); else if (nn) a.delete(nn); }
+        S.survey[k] = [...a]; op.querySelectorAll('button').forEach((x) => x.classList.toggle('on', a.has(x.dataset.o)));
+      } else { S.survey[k] = o; op.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); }
+      save(); relayout();
+    });
+    box.querySelectorAll('.sv-text').forEach((t) => t.oninput = () => { S.survey[t.dataset.k] = t.value; save(); });
+    if ($('#svBack')) $('#svBack').onclick = () => { S.spage = pg - 1; save(); surveyRender(); window.scrollTo(0, 0); };
+    $('#svNext').onclick = async () => {
+      const m = missing(S.survey, false, false, sec.items);
+      const left = m && sec.items.find((it) => m.startsWith(it.t));
+      if (left) { $('#svMsg').textContent = '아직 답하지 않은 문항이 있어요: ' + left.t; box.querySelector(`[data-q="${left.k}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+      if (pg < SURVEY.length - 1) { S.spage = pg + 1; save(); surveyRender(); window.scrollTo(0, 0); return; }
+      const btn = $('#svNext'); btn.disabled = true; $('#svMsg').textContent = '내는 중…';
+      try {
+        const r = await api('api/survey', { sid: S.sid, data: S.survey });
+        if (r.error) { $('#svMsg').textContent = r.error; btn.disabled = false; return; }
+        S.surveyed = true; save(); take(r);
+        toast(ready() ? `설문 완료! 쿠폰 완성! ${F.handout} 교환권을 나눠 줍니다` : `설문 완료! 남은 것: ${leftText()}`);
+        location.hash = '#passport';
+      } catch (e) { $('#svMsg').textContent = '인터넷이 끊겼어요. 잠시 뒤 다시 눌러 주세요(답은 이 휴대폰에 남아 있어요).'; btn.disabled = false; }
+    };
+  }
+
   /* ───────── 콘텐츠존: 젖은 발자국 (게임은 새 탭의 원래 사이트에서. 무거워서 창 안에 넣지 않음)
      수사를 끝까지 하고 돌아와 범인과 그 근거를 둘 다 맞히면 도장. 범인·근거는 게임 대본(_작업원본/철산괴담/게임/src/story.js)과 같다. */
   const DETECT_Q = [
@@ -926,11 +1026,11 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
         out.innerHTML = days.length ? days.map((d) => {
           const list = by[d].sort((a, b) => a.sid.localeCompare(b.sid));
           return `<div class="done-day"><h4>${label(d, 0)} 완성 → <b>${label(d, 1)} 오후 배부</b> · ${list.length}명</h4>
-            <table><tr><th>학번</th><th>학년·반·번호</th><th>도장</th><th>받음</th></tr>${list.map((r) => `<tr><td>${esc(r.sid)}</td><td>${esc(sidText(r.sid))}</td><td>${r.n}</td><td>□</td></tr>`).join('')}</table></div>`;
+            <table><tr><th>학번</th><th>학년·반·번호</th><th>선택 체험</th><th>받음</th></tr>${list.map((r) => `<tr><td>${esc(r.sid)}</td><td>${esc(sidText(r.sid))}</td><td>${r.n}</td><td>□</td></tr>`).join('')}</table></div>`;
         }).join('') + '<p><button type="button" class="btn" id="doneCsv">CSV 내려받기</button> <button type="button" class="btn" onclick="print()">인쇄</button></p>'
           : '<p class="hint">아직 도장을 다 모은 학생이 없어요.</p>';
         if ($('#doneCsv')) $('#doneCsv').onclick = () => {
-          const csv = '\ufeff완성한 날,배부할 날,학번,학년·반·번호,도장 수\n' + days.flatMap((d) => by[d].map((r) => [label(d, 0), label(d, 1) + ' 오후', r.sid, sidText(r.sid), r.n].join(','))).join('\n');
+          const csv = '\ufeff완성한 날,배부할 날,학번,학년·반·번호,선택 체험 수\n' + days.flatMap((d) => by[d].map((r) => [label(d, 0), label(d, 1) + ' 오후', r.sid, sidText(r.sid), r.n].join(','))).join('\n');
           const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = '교환권_명단.csv'; a.click();
         };
       } catch (err) { out.innerHTML = '<p class="warn bad">불러오지 못했어요. 인터넷을 확인해 주세요.</p>'; }
@@ -940,7 +1040,7 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
   /* ───────── 이동 ───────── */
   function route() {
     const r = (location.hash || '#home').slice(1);
-    const known = ['home', 'passport', 'pitch', 'study', 'thanks', 'tree', 'paper', 'webtoon', 'detect', 'teacher'];
+    const known = ['home', 'passport', 'pitch', 'study', 'thanks', 'tree', 'paper', 'webtoon', 'detect', 'survey', 'teacher'];
     const view = known.includes(r) ? r : 'home';
     $$('.view').forEach((v) => v.classList.toggle('on', v.id === `v-${view}`));
     clearInterval(clockT);
@@ -950,6 +1050,7 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
     if (view === 'paper') paperRender();
     if (view === 'webtoon') webtoonRender();
     if (view === 'detect') detectRender();
+    if (view === 'survey') surveyRender();
     if (view === 'pitch') pitchRender();
     if (view === 'thanks') thanksRender();
     if (view === 'tree') { renderOrnPickers(); drawTree(false); }
@@ -959,8 +1060,11 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
     window.scrollTo(0, 0);
   }
   window.addEventListener('hashchange', route);
+  if (S.sid && !S.owner) { S.owner = S.sid; save(); }
   route();
-  report();
+  sync();
+  /* 다른 휴대폰에서 받은 도장이 보이게: 화면으로 돌아올 때 다시 맞춘다(화면을 새로 고치지는 않음) */
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
 
   /* ───────── 눈 내리는 배경 ───────── */
   const cv = $('#snow');

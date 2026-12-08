@@ -8,7 +8,7 @@ export const SURVEY_V = 6;
 // 진짜를 가려라는 행사 사후 진단에서 따로 물으므로, 프로그램별 되묻기에서 뺀다
 const ASKED_ELSEWHERE = 'AI 활용 윤리 교육 「진짜를 가려라」';
 const NONE_P = '참여한 것이 없다';
-export const PROGRAMS = ['AI 관련 특강(동아리 포함)', 'AI 연계 진로 부스', 'AI 활용 윤리 교육 「진짜를 가려라」', '「마음 우체통」(이 카드방)', '탐구 연구비 지원'];
+export const PROGRAMS = ['AI 관련 특강(동아리 포함)', 'AI 연계 진로 부스', 'AI 활용 윤리 교육 「진짜를 가려라」', '「마음 우체통」·감사 엽서 공방', 'AI 윈터 페스타 체험 부스', '탐구 연구비 지원'];
 const inClass = a => a.cls === '있다';
 const has = (a, k, o) => Array.isArray(a[k]) && a[k].includes(o);
 const joined = a => Array.isArray(a.prog) && a.prog.some(x => x !== NONE_P);
@@ -67,7 +67,7 @@ export const SURVEY = [
       { k: 'often', type: 'one', t: '얼마나 자주 있으면 좋을까요?', opts: ['한 학기에 한 번', '한 달에 한 번', '2주에 한 번', '매주'] },
       { k: 'len', type: 'one', t: '한 번 할 때 길이는 어느 정도가 좋을까요?', opts: ['30분 안쪽(점심시간 등)', '한 차시(50분)', '두세 차시', '하루 종일(캠프)'] },
       { k: 'whenWhy', type: 'text', t: '그렇게 고른 까닭은? (선택)', ph: '예: 수업 시간에 하면 모두가 해 볼 수 있어서' },
-      { k: 'c3', type: 'text', t: '선도학교 활동이나 카드방에 하고 싶은 말 (선택)', ph: '' },
+      { k: 'c3', type: 'text', t: '선도학교 활동이나 AI 윈터 페스타에 하고 싶은 말 (선택)', ph: '' },
     ],
   },
 ];

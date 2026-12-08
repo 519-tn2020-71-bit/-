@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="stylesheet" href="style.css?v=13">
 </head>
 <body>
 <canvas id="snow" aria-hidden="true"></canvas>
@@ -50,14 +50,21 @@
       <h2>이렇게 참여해요</h2>
       <ol>
         <li><b>AI 앱 준비</b>내 폰에 있는 AI 앱이면 뭐든 OK! (챗GPT, 제미나이, 뤼튼, 클로바X 등) 이 사이트가 AI에게 보낼 말을 만들어 주면, 복사해서 내 앱에 붙여 넣어요.</li>
-        <li><b>체험하기</b>체험존에서는 AI로 웹앱을 설계하고 엽서를 전하고, 콘텐츠존에서는 웹툰을 읽고 수사 게임을 풀어요.</li>
+        <li><b>체험하기</b><span><b>필수존</b>의 감사 엽서와 설문은 꼭, <b>선택존</b>에서는 마음에 드는 체험을 골라서 해요.</span></li>
         <li><b>도장 모으기</b><span>체험을 끝내면 WINTER CAFE 쿠폰에 도장이 찍혀요. <span id="needText"></span></span></li>
-        <li><b>교환권 받기</b><span>도장을 다 모으면 학번이 명단에 올라가고, <strong id="handoutText"></strong>에 교환권을 나눠 줍니다. 문의는 <span class="desk"></span>로 해요.</span></li>
+        <li><b>교환권 받기</b><span>쿠폰을 다 채우면 학번이 명단에 올라가고, <strong id="handoutText"></strong>에 교환권을 나눠 줍니다. 문의는 <span class="desk"></span>로 해요.</span></li>
         <li><b>WINTER CAFE</b>간식차에서 쿠폰을 츄러스 등 간식으로 바꿔요.</li>
       </ol>
     </div>
     <p class="rule-note">AI에게는 <b>실명, 학교 이름, 연락처, 사는 곳</b>을 적지 않아요. AI 앱마다 정해진 이용 나이 기준이 있으니 지켜 주세요.</p>
-    <p class="foot">쿠폰함, 학번, 결과물은 이 휴대전화에만 저장돼요. 이름은 받지 않아요. <a href="#teacher">선생님용 안내</a></p>
+    <p class="foot">도장과 설문은 학번으로 학교 서버에 저장돼 다른 휴대전화로 들어와도 이어져요. 만든 결과물은 이 휴대전화에만 남아요. 이름은 받지 않아요. <a href="#teacher">선생님용 안내</a></p>
+  </section>
+
+  <!-- 선도학교 설문(쿠폰 필수) -->
+  <section class="view" id="v-survey">
+    <a href="#home" class="back">← 처음으로</a>
+    <div class="exp-head"><p class="tag" style="color:#2b5aa8">SURVEY · 쿠폰 필수</p><h2>선도학교 설문</h2><p>올해 우리 학교 AI 디지털 선도학교 활동을 돌아보는 설문이에요. 답은 내년 활동을 정하는 데 쓰고, 이름은 받지 않아요. 쿠폰을 받으려면 꼭 필요해요.</p></div>
+    <div id="surveyBody"></div>
   </section>
 
   <!-- 쿠폰함 -->
@@ -132,7 +139,7 @@
     <div class="panel narrow teacher">
       <h2>선생님용 안내</h2>
       <ol>
-        <li>학생이 도장을 다 모으면 학번이 저절로 <b>교환권 명단</b>에 올라가요. 아래에서 날짜별로 보고, 완성한 <b>다음 날 오후</b>에 교환권을 한 장씩 나눠 주세요.</li>
+        <li>학생이 필수 2가지(감사 엽서·설문)와 선택 체험 3개를 마치면 학번이 저절로 <b>교환권 명단</b>에 올라가요. 아래에서 날짜별로 보고, 완성한 <b>다음 날 오후</b>에 교환권을 한 장씩 나눠 주세요.</li>
         <li>명단은 학생 휴대전화가 보낸 것이라, 받을 때 학번이 본인인지 확인해 주세요. 한 사람에게 한 장이에요.</li>
         <li>휴대전화가 없는 학생은 공용 태블릿으로 체험하고 똑같이 확인받으면 돼요. AI 앱을 쓸 수 없는 학생은 친구와 짝을 지어 친구의 AI로 함께 하면 돼요.</li>
       </ol>
@@ -152,16 +159,16 @@
     <p class="hint">1학년 3반 7번이면 1307. 쿠폰을 받을 때 학번을 확인해요.</p>
     <p class="gate-err" id="gateErr" role="alert"></p>
     <button class="btn gold wide">입장하기</button>
-    <p class="hint">학번은 이 휴대전화에만 저장돼요. <a href="#teacher">선생님용 안내</a></p>
+    <p class="hint">도장은 학번으로 저장돼요. 친구 휴대전화로 해도 내 학번을 넣으면 이어져요. <a href="#teacher">선생님용 안내</a></p>
   </form>
 </div>
 
 <div class="toast" id="toast" role="status"></div>
 <canvas id="fx" aria-hidden="true"></canvas>
 
-<script src="config.js?v=7"></script>
+<script src="config.js?v=8"></script>
 <script src="data.js?v=12"></script>
-<script src="app.js?v=16"></script>
+<script src="app.js?v=18"></script>
 <script src="reindeer.js?v=4"></script>
 </body>
 </html>

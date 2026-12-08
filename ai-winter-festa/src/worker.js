@@ -1,6 +1,7 @@
 // AI 윈터 페스타 Worker: 축제 화면은 정적 파일, /card/ 아래는 감사 엽서 공방(카드방 코드, 데이터는 이 Worker의 D1),
 // /api/suggest 는 웹앱 설계 부스의 'AI 기능 추천'(키는 카드방과 같은 OPENROUTER_KEY, 없으면 화면이 정해 둔 추천을 씀).
 import card from './card.js';
+import { ITEMS, missing, shown } from '../card/survey.js';
 
 // 카드방 코드는 자기가 사이트 맨 위(/)에 있다고 알고 있다. /card를 떼어 넘기고, 화면 파일은 /card/ 아래에서 찾게 한다.
 const cardEnv = (env) => ({
@@ -69,35 +70,94 @@ async function suggest(req, env) {
   }
 }
 
-/* 교환권 명단: 도장을 다 모은 학번(학생 휴대전화가 보냄). 선생님은 관리 비밀번호로 본다. */
-async function done(req, env) {
+/* ── 학번별 도장(2026-12-08 교사 요청: 친구 휴대폰으로 해도 이어지게) ──
+   쿠폰 규칙(같은 날): 필수 = 감사 엽서(실제로 우체통에 넣은 카드가 있어야) + 선도학교 설문, 선택 = 체험 NEED개 이상.
+   다 되면 서버가 스스로 교환권 명단(festa_done)에 올린다. */
+const SID_RE = /^[1-3][1-9](0[1-9]|[1-4][0-9])$/;
+const CHOICE = ['pitch', 'study', 'paper', 'webtoon', 'detect'];
+const STAMP_OK = ['thanks', ...CHOICE];
+const NEED = 3;
+async function prep(db) {
+  for (const q of [
+    'CREATE TABLE IF NOT EXISTS festa_done (sid TEXT PRIMARY KEY, first_at INTEGER, last_at INTEGER, n INTEGER, ids TEXT)',
+    'CREATE TABLE IF NOT EXISTS festa_stamps (sid TEXT, id TEXT, at INTEGER, PRIMARY KEY (sid, id))',
+    'CREATE TABLE IF NOT EXISTS survey (sid TEXT PRIMARY KEY, data TEXT, rounds INTEGER, added INTEGER, draws INTEGER, at INTEGER)'
+  ]) await db.prepare(q).run();
+}
+async function stateOf(db, sid) {
+  const { results } = await db.prepare('SELECT id, at FROM festa_stamps WHERE sid=?').bind(sid).all();
+  const stamps = {}; for (const r of results) stamps[r.id] = r.at;
+  const sv = await db.prepare('SELECT at FROM survey WHERE sid=?').bind(sid).first();
+  return { stamps, surveyed: !!sv };
+}
+async function checkDone(db, sid) {
+  const st = await stateOf(db, sid);
+  const ch = CHOICE.filter((x) => st.stamps[x]);
+  const ok = !!st.stamps.thanks && st.surveyed && ch.length >= NEED;
+  if (ok) {
+    const now = Date.now(), ids = ['thanks', 'survey', ...ch];
+    await db.prepare('INSERT INTO festa_done (sid, first_at, last_at, n, ids) VALUES (?,?,?,?,?) ON CONFLICT(sid) DO UPDATE SET last_at=excluded.last_at, n=excluded.n, ids=excluded.ids')
+      .bind(sid, now, now, ch.length, ids.join(',')).run();
+  }
+  return { ...st, done: ok };
+}
+async function hasCard(db, sid) {
+  try { return !!(await db.prepare('SELECT c.id FROM cards c LEFT JOIN people pp ON pp.sid=c.sid WHERE c.sid=? AND pp.canceled_at IS NULL LIMIT 1').bind(sid).first()); } catch (e) { return false; }
+}
+async function body(req) { try { return await req.json(); } catch (e) { return {}; } }
+
+async function festaApi(req, env, path) {
   const db = env.DB;
-  await db.prepare('CREATE TABLE IF NOT EXISTS festa_done (sid TEXT PRIMARY KEY, first_at INTEGER, last_at INTEGER, n INTEGER, ids TEXT)').run();
-  if (req.method === 'GET') {
+  await prep(db);
+  /* 교환권 명단: 선생님은 관리 비밀번호로 본다 */
+  if (path === '/api/done' && req.method === 'GET') {
     const pw = String(env.ADMIN_PASSWORD || '').trim();
     if (!pw || req.headers.get('x-admin') !== pw) return J({ error: '비밀번호' }, 401);
     const { results } = await db.prepare('SELECT sid, first_at, n, ids FROM festa_done ORDER BY first_at').all();
     return J({ rows: results });
   }
+  if (path === '/api/me' && req.method === 'GET') {
+    const sid = new URL(req.url).searchParams.get('sid') || '';
+    if (!SID_RE.test(sid)) return J({ error: '학번' }, 400);
+    return J(await checkDone(db, sid));
+  }
   if (req.method !== 'POST') return J({ error: 'POST만 돼요.' }, 405);
-  let b = {};
-  try { b = await req.json(); } catch (e) {}
+  const b = await body(req);
   const sid = String(b.sid || '');
-  if (!/^[1-3][1-9](0[1-9]|[1-4][0-9])$/.test(sid)) return J({ error: '학번' }, 400);
-  const OK = ['pitch', 'study', 'thanks', 'paper', 'webtoon', 'detect'];
-  const ids = [...new Set((Array.isArray(b.ids) ? b.ids : []).map(String).filter((x) => OK.includes(x)))];
-  if (ids.length < 4) return J({ error: '도장이 모자라요' }, 400);
-  const now = Date.now();
-  await db.prepare('INSERT INTO festa_done (sid, first_at, last_at, n, ids) VALUES (?,?,?,?,?) ON CONFLICT(sid) DO UPDATE SET last_at=excluded.last_at, n=MAX(n, excluded.n), ids=excluded.ids')
-    .bind(sid, now, now, ids.length, ids.join(',')).run();
-  return J({ ok: true });
+  if (!SID_RE.test(sid)) return J({ error: '학번' }, 400);
+  if (path === '/api/stamp') {
+    const ids = [...new Set((Array.isArray(b.ids) ? b.ids : [b.id]).map(String).filter((x) => STAMP_OK.includes(x)))];
+    for (const id of ids) {
+      if (id === 'thanks' && !(await hasCard(db, sid))) continue;   // 감사 엽서는 실제 카드가 있어야
+      await db.prepare('INSERT OR IGNORE INTO festa_stamps (sid, id, at) VALUES (?,?,?)').bind(sid, id, Date.now()).run();
+    }
+    return J(await checkDone(db, sid));
+  }
+  if (path === '/api/survey') {
+    const sv = b.data || {}, ans = {};
+    for (const it of ITEMS) {
+      const v = sv[it.k];
+      if (it.type === 'scale') ans[it.k] = Math.round(+v) || 0;
+      else if (it.type === 'multi') ans[it.k] = (Array.isArray(v) ? v : []).filter((o) => it.opts.includes(o));
+      else if (it.type === 'one') ans[it.k] = it.opts.includes(v) ? v : '';
+      else ans[it.k] = String(v || '').replace(/[ -]/g, ' ').slice(0, 400);
+    }
+    for (const it of ITEMS) if (!shown(it, ans)) ans[it.k] = it.type === 'multi' ? [] : it.type === 'scale' ? 0 : '';
+    const miss = missing(ans, false, false);
+    if (miss) return J({ error: '아직 답하지 않은 문항이 있어요: ' + miss }, 400);
+    await db.prepare('INSERT INTO survey (sid, data, rounds, added, draws, at) VALUES (?,?,0,0,0,?) ON CONFLICT(sid) DO UPDATE SET data=excluded.data, at=excluded.at')
+      .bind(sid, JSON.stringify(ans), Date.now()).run();
+    return J(await checkDone(db, sid));
+  }
+  if (path === '/api/done') return J(await checkDone(db, sid));
+  return J({ error: '없는 주소' }, 404);
 }
 
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     if (url.pathname === '/api/suggest') return suggest(req, env);
-    if (url.pathname === '/api/done') return done(req, env);
+    if (['/api/done', '/api/me', '/api/stamp', '/api/survey'].includes(url.pathname)) return festaApi(req, env, url.pathname);
     if (url.pathname === '/card') return Response.redirect(url.origin + '/card/' + url.search, 301);
     if (url.pathname.startsWith('/card/')) {
       const u = new URL(url);

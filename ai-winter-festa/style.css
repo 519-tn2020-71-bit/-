@@ -650,3 +650,28 @@ body.gated { overflow: hidden; }
 .wt-tabs { display: flex; gap: 8px; margin: 4px 0 14px; }
 .wt-tab { flex: 1; padding: 12px 10px; border: 3px solid var(--line); border-radius: 14px; background: #fff; font-family: inherit; font-weight: 800; font-size: 16px; color: var(--ink); cursor: pointer; }
 .wt-tab.on { background: #b3402a; color: #fff; }
+/* 필수존 · 쿠폰 앞 설문(2026-12-08) */
+.zone.must { outline: 3px solid #e63946; outline-offset: -3px; }
+.cp-zone { margin: 10px 0 6px; font-size: 13px; font-weight: 800; color: #5b6b85; }
+.cp-slots.must { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.sv { color: #1b2a4a; }
+.sv-head { font-weight: 800; margin: 0 0 8px; }
+.sv-pages { display: flex; gap: 6px; margin: 0 0 18px; }
+.sv-pages span { width: 34px; height: 6px; border-radius: 3px; background: #d7dde8; }
+.sv-pages span.on { background: #2b5aa8; } .sv-pages span.done { background: #1b2a4a; }
+.sv-q { margin: 0 0 22px; padding: 0; border: 0; min-width: 0; }
+.sv-q.hide { display: none; }
+.sv-q legend { font-weight: 700; margin-bottom: 10px; padding: 0; line-height: 1.5; }
+.sv-q legend em { font-style: normal; color: #2b5aa8; font-weight: 800; }
+.sv-scale { display: flex; gap: 4px; }
+.sv-scale button { flex: 1; min-width: 0; border: 2px solid #c9d2e3; border-radius: 10px; background: #fff; padding: 8px 0 6px; font: inherit; font-size: 11px; line-height: 1.25; color: #4a5875; cursor: pointer; }
+.sv-scale button b { display: block; font-size: 17px; color: #1b2a4a; }
+.sv-scale button.on { background: #2b5aa8; border-color: #2b5aa8; color: #fff; } .sv-scale button.on b { color: #fff; }
+.sv-opts { display: grid; gap: 6px; }
+.sv-opt { display: flex; gap: 10px; align-items: center; text-align: left; border: 2px solid #c9d2e3; border-radius: 12px; background: #fff; padding: 11px 13px; font: inherit; font-size: 15px; color: #1b2a4a; cursor: pointer; }
+.sv-opt::before { content: ""; flex: 0 0 18px; height: 18px; border: 2px solid #b9c3d6; border-radius: 50%; }
+.sv-opt.multi::before { border-radius: 5px; }
+.sv-opt.on { border-color: #2b5aa8; background: #eef3fc; }
+.sv-opt.on::before { background: #2b5aa8; border-color: #2b5aa8; box-shadow: inset 0 0 0 3px #fff; }
+.sv-text { width: 100%; min-height: 90px; box-sizing: border-box; border: 2px solid #c9d2e3; border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 15px; resize: vertical; }
+.sv-row { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
