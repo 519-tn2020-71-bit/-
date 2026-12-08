@@ -74,7 +74,7 @@ async function suggest(req, env) {
    쿠폰 규칙(같은 날): 필수 = 감사 엽서(실제로 우체통에 넣은 카드가 있어야) + 선도학교 설문, 선택 = 체험 NEED개 이상.
    다 되면 서버가 스스로 교환권 명단(festa_done)에 올린다. */
 const SID_RE = /^[1-3][1-9](0[1-9]|[1-4][0-9])$/;
-const CHOICE = ['pitch', 'study', 'paper', 'webtoon', 'detect'];
+const CHOICE = ['pitch', 'study', 'paper', 'webtoon', 'detect', 'comment', 'frame'];
 const STAMP_OK = ['thanks', ...CHOICE];
 const NEED = 3;
 async function prep(db) {
@@ -153,10 +153,92 @@ async function festaApi(req, env, path) {
   return J({ error: '없는 주소' }, 404);
 }
 
+/* ───── 분석기 부스(댓글 렌즈·프레임 렌즈) ─────
+   /api/yt     : 유튜브 댓글 모으기(Data API v3, 비밀값 YT_KEY). 쓴 사람 이름은 받지 않는다. 같은 영상·개수·정렬은 6시간 D1에 담아 둠.
+   /api/bareun : 바른 형태소 분석 대신 부르기(비밀값 BAREUN_KEY, 주소는 BAREUN_URL로 바꿀 수 있음). 같은 글은 30일 담아 둠.
+   키가 없으면 친절한 오류 → 화면은 '가상 예시'·간이 분석으로 이어 간다. */
+const LENS_N = [100, 300, 500];
+async function lensPrep(db) { await db.prepare('CREATE TABLE IF NOT EXISTS lens_cache (k TEXT PRIMARY KEY, v TEXT, at INTEGER)').run(); }
+async function cacheGet(db, k, ttl) {
+  const r = await db.prepare('SELECT v, at FROM lens_cache WHERE k=?').bind(k).first();
+  return r && Date.now() - r.at < ttl ? r.v : null;
+}
+async function cachePut(db, k, v) { await db.prepare('INSERT OR REPLACE INTO lens_cache (k, v, at) VALUES (?,?,?)').bind(k, v, Date.now()).run(); }
+const JS = (text, status = 200) => new Response(text, { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
+
+async function ytApi(req, env) {
+  const q = new URL(req.url).searchParams;
+  const v = q.get('v') || '';
+  if (!/^[\w-]{11}$/.test(v)) return J({ error: '유튜브 영상 주소를 확인해 주세요.' }, 400);
+  const n = LENS_N.includes(+q.get('n')) ? +q.get('n') : 300;
+  const o = q.get('o') === 'time' ? 'time' : 'relevance';
+  const key = String(env.YT_KEY || '').trim();
+  if (!key) return J({ error: '실제 유튜브 댓글 모으기는 아직 준비 중이에요. 아래 ‘가상 예시’로 먼저 해 보세요.' }, 503);
+  const db = env.DB; await lensPrep(db);
+  const ck = `yt:${v}:${n}:${o}`;
+  const hit = await cacheGet(db, ck, 6 * 3600e3);
+  if (hit) return JS(hit);
+  const G = async (u) => { const r = await fetch(u); const j = await r.json().catch(() => ({})); return { ok: r.ok, j }; };
+  const base = 'https://www.googleapis.com/youtube/v3/';
+  const vi = await G(`${base}videos?part=snippet&id=${v}&key=${encodeURIComponent(key)}`);
+  const sn = vi.ok && vi.j.items && vi.j.items[0] && vi.j.items[0].snippet;
+  if (!sn) return J({ error: vi.ok ? '영상을 찾지 못했어요. 주소를 확인해 주세요.' : '유튜브에 연결하지 못했어요. 잠시 뒤 다시 해 보세요.' }, vi.ok ? 404 : 502);
+  const comments = [];
+  let page = '';
+  while (comments.length < n) {
+    const r = await G(`${base}commentThreads?part=snippet&videoId=${v}&maxResults=100&order=${o}&textFormat=plainText${page ? '&pageToken=' + page : ''}&key=${encodeURIComponent(key)}`);
+    if (!r.ok) {
+      const why = JSON.stringify(r.j.error || '');
+      if (/commentsDisabled/.test(why)) return J({ error: '이 영상은 댓글을 막아 두었어요. 다른 영상을 골라 주세요.' }, 400);
+      if (/quota/i.test(why)) return J({ error: '오늘 유튜브 댓글 모으기 한도를 다 썼어요. ‘가상 예시’로 해 보세요.' }, 429);
+      if (comments.length) break;
+      return J({ error: '댓글을 가져오지 못했어요. 잠시 뒤 다시 해 보세요.' }, 502);
+    }
+    for (const it of r.j.items || []) {
+      const s = it.snippet && it.snippet.topLevelComment && it.snippet.topLevelComment.snippet;
+      if (!s) continue;
+      const t = String(s.textDisplay || s.textOriginal || '').replace(/\s+/g, ' ').trim().slice(0, 500);
+      if (t) comments.push({ t, l: +s.likeCount || 0, d: String(s.publishedAt || '').slice(0, 10) });   // 쓴 사람 이름은 넣지 않음
+    }
+    page = r.j.nextPageToken;
+    if (!page) break;
+  }
+  const out = JSON.stringify({ title: String(sn.title || ''), channel: String(sn.channelTitle || ''), comments: comments.slice(0, n) });
+  await cachePut(db, ck, out);
+  return JS(out);
+}
+
+async function bareunApi(req, env) {
+  if (req.method !== 'POST') return J({ error: 'POST만 돼요.' }, 405);
+  const key = String(env.BAREUN_KEY || '').trim();
+  if (!key) return J({ error: '형태소 분석 키가 없어요(간이 분석으로 이어 가요).' }, 503);
+  const b = await body(req);
+  const phrase = String(b.phrase || '').slice(0, 8000).trim();
+  if (!phrase) return J({ error: '글이 비었어요.' }, 400);
+  const db = env.DB; await lensPrep(db);
+  const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(phrase)))].map((x) => x.toString(16).padStart(2, '0')).join('');
+  const ck = 'br:' + h;
+  const hit = await cacheGet(db, ck, 30 * 86400e3);
+  if (hit) return JS(hit);
+  const url = String(env.BAREUN_URL || 'https://api.bareun.ai/bareun/api/v1/analyze').trim();
+  const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', 'api-key': key },
+    body: JSON.stringify({ document: { content: phrase, language: 'ko-KR' }, encoding_type: 'UTF32' }) }).catch(() => null);
+  if (!r || !r.ok) return J({ error: '형태소 분석 서버가 답하지 않아요(간이 분석으로 이어 가요).' }, 502);
+  const j = await r.json().catch(() => ({}));
+  const txt = (x) => (x && typeof x === 'object' ? x.content : x) || '';
+  // 화면이 쓰는 것만 남겨 작게
+  const out = JSON.stringify({ sentences: (j.sentences || []).map((s) => ({ tokens: (s.tokens || []).map((t) => ({
+    text: { content: txt(t.text) }, morphemes: (t.morphemes || []).map((m) => ({ text: { content: txt(m.text) }, tag: m.tag || '' })) })) })) });
+  await cachePut(db, ck, out);
+  return JS(out);
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     if (url.pathname === '/api/suggest') return suggest(req, env);
+    if (url.pathname === '/api/yt') return ytApi(req, env);
+    if (url.pathname === '/api/bareun') return bareunApi(req, env);
     if (['/api/done', '/api/me', '/api/stamp', '/api/survey'].includes(url.pathname)) return festaApi(req, env, url.pathname);
     if (url.pathname === '/card') return Response.redirect(url.origin + '/card/' + url.search, 301);
     if (url.pathname.startsWith('/card/')) {

@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
-<link rel="stylesheet" href="style.css?v=13">
+<link rel="stylesheet" href="style.css?v=14">
 </head>
 <body>
 <canvas id="snow" aria-hidden="true"></canvas>
@@ -113,6 +113,18 @@
     <div class="panel narrow" id="detectBox"></div>
   </section>
 
+  <section class="view" id="v-comment">
+    <a href="#home" class="back">← 처음으로</a>
+    <div class="exp-head"><p class="tag" style="color:#2f6fdb">COMMENT LENS</p><h2>댓글 렌즈</h2><p>유튜브 댓글을 <b>형태소 분석</b>으로 낱말로 나눠, 어떤 말이 많이 나오고 어떤 말이 <b>공감</b>받는지 데이터로 들여다봐요. 내가 세운 가설은 내 AI에게 반박을 맡겨 다듬어요.</p></div>
+    <div class="panel narrow" id="commentBox"></div>
+  </section>
+
+  <section class="view" id="v-frame">
+    <a href="#home" class="back">← 처음으로</a>
+    <div class="exp-head"><p class="tag" style="color:#d4570f">FRAME LENS</p><h2>프레임 렌즈</h2><p>같은 사건을 두 언론사가 어떻게 보도했는지 <b>뉴스 데이터</b>(빅카인즈)로 견주어요. 제목, 보도량, 자주 쓴 말에서 기사의 <b>틀(프레임)</b>을 찾아 가설을 세워요.</p></div>
+    <div class="panel narrow" id="frameBox"></div>
+  </section>
+
   <!-- 소원트리 -->
   <section class="view" id="v-tree">
     <a href="#home" class="back">← 처음으로</a>
@@ -167,8 +179,8 @@
 <canvas id="fx" aria-hidden="true"></canvas>
 
 <script src="config.js?v=8"></script>
-<script src="data.js?v=12"></script>
-<script src="app.js?v=18"></script>
+<script src="data.js?v=13"></script>
+<script src="app.js?v=19"></script>
 <script src="reindeer.js?v=4"></script>
 </body>
 </html>

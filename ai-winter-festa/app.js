@@ -1037,10 +1037,56 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
     };
   }
 
+  /* ───────── 분석기 부스: 댓글 렌즈·프레임 렌즈 (이 사이트 lens/ 안, 같은 출처) ─────────
+     렌즈는 '탐구 완료'까지 가면 {type:'booth-complete', booth:'comment-lens'|'frame-lens'}를 알려 온다 → 도장.
+     완료까지 가려면 예측·발견·가설을 쓰고, AI 반박을 받아 결론을 고치고, 탐구 방향 칸까지 채워야 한다(렌즈가 칸마다 검사). */
+  const LENS = {
+    comment: { file: 'comment', name: '댓글 렌즈', rules: [
+      '영상을 하나 골라요. 처음이면 <b>가상 예시</b>로 연습해도 돼요.',
+      '결과를 보기 전에 댓글창 분위기와 많이 나올 낱말을 <b>먼저 예측</b>해요.',
+      '많이 나온 말 → 많이 쓴 말과 공감받은 말 → 함께 나온 말을 보고 <b>내 가설</b>을 세워요.',
+      '가설을 <b>내 휴대폰 AI</b>에게 반박받아 결론을 고치고, 탐구 방향까지 정하면 끝!'] },
+    frame: { file: 'frame', name: '프레임 렌즈', rules: [
+      '사건 하나를 골라요. 처음이면 <b>가상 예시</b>로 연습해도 돼요.',
+      '제목을 먼저 뜯어 보고, 견줄 <b>언론사 두 곳</b>을 골라요.',
+      '보도량과 자주 쓴 말을 견주어 두 언론사의 <b>틀(프레임)</b>을 가설로 세워요.',
+      '가설을 <b>내 휴대폰 AI</b>에게 반박받아 다듬고, 탐구 방향까지 정하면 끝!'] }
+  };
+  function lensBig(id, on) {
+    const w = $('#lnWrap-' + id);
+    if (!w) return;
+    w.classList.toggle('big', on);
+    document.body.classList.toggle('noscroll', on);
+    $('#lnBig-' + id).textContent = on ? '작게 보기' : '크게 보기';
+  }
+  function paintLens(id) {
+    const el = $('#lnEnd-' + id);
+    if (el) el.innerHTML = S.stamps[id] ? `<p class="hint"><b>탐구를 끝까지 마쳐 도장을 받았어요!</b> 다른 ${id === 'comment' ? '영상' : '사건'}으로 더 해 봐도 좋아요.</p>${aha(id)}` : '<p class="hint">창 안에서 마지막 ‘탐구 완료’ 화면까지 가면 도장이 저절로 찍혀요. 쓴 내용은 이 휴대폰에 남아 이어서 할 수 있어요.</p>';
+  }
+  function lensRender(id) {
+    const L = LENS[id], box = $('#' + id + 'Box');
+    if ($('#lnFrame-' + id)) { paintLens(id); return; }   // 창을 다시 만들면 처음부터 열리므로 그대로 둔다
+    const src = `lens/${L.file}.html?sid=${encodeURIComponent(S.sid || '')}`;
+    box.innerHTML = `<ol class="rules-ol">${L.rules.map((r) => `<li>${r}</li>`).join('')}</ol>
+      <div class="frame-wrap" id="lnWrap-${id}"><div class="frame-bar"><span>${L.name}</span><button type="button" class="btn" id="lnBig-${id}">크게 보기</button></div>
+        <iframe class="lnFrame" id="lnFrame-${id}" src="${src}" title="${L.name}"></iframe></div>
+      <div id="lnEnd-${id}"></div>`;
+    $('#lnBig-' + id).onclick = () => lensBig(id, !$('#lnWrap-' + id).classList.contains('big'));
+    paintLens(id);
+  }
+  window.addEventListener('message', (e) => {
+    if (e.origin !== location.origin || !e.data || e.data.type !== 'booth-complete') return;
+    const id = { 'comment-lens': 'comment', 'frame-lens': 'frame' }[e.data.booth];
+    if (!id) return;
+    stamp(id);
+    paintLens(id);
+  });
+  window.addEventListener('hashchange', () => { lensBig('comment', false); lensBig('frame', false); });
+
   /* ───────── 이동 ───────── */
   function route() {
     const r = (location.hash || '#home').slice(1);
-    const known = ['home', 'passport', 'pitch', 'study', 'thanks', 'tree', 'paper', 'webtoon', 'detect', 'survey', 'teacher'];
+    const known = ['home', 'passport', 'pitch', 'study', 'thanks', 'tree', 'paper', 'webtoon', 'detect', 'comment', 'frame', 'survey', 'teacher'];
     const view = known.includes(r) ? r : 'home';
     $$('.view').forEach((v) => v.classList.toggle('on', v.id === `v-${view}`));
     clearInterval(clockT);
@@ -1050,6 +1096,7 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
     if (view === 'paper') paperRender();
     if (view === 'webtoon') webtoonRender();
     if (view === 'detect') detectRender();
+    if (view === 'comment' || view === 'frame') lensRender(view);
     if (view === 'survey') surveyRender();
     if (view === 'pitch') pitchRender();
     if (view === 'thanks') thanksRender();

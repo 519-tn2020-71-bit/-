@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>댓글 렌즈</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">
+<style>
+/* VOICE: 학생들이 매일 쓰는 금융·생활 앱처럼 담백하게, 발견은 큰 글씨 한 문장으로
+   IDEA: 안경 — 왼쪽 렌즈(파랑)와 오른쪽 렌즈(주황)로 두 대상을 겹쳐 보는 비교 안경
+   PICTURE: 머리의 안경 로고, 단계가 바뀔 때 렌즈 초점이 맞듯 또렷해지는 화면
+   COLOUR and TYPE: 흰 바탕, 연회색 묶음 칸, 파랑 #3182f6 하나와 비교용 주황 — Pretendard 700/600/400
+   LAYOUT: 휴대폰 한 손 단계형, 위 안경·진행 막대 · 아래 큰 버튼 */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17171c);--bg2:light-dark(#f2f4f6,#232329);--card:light-dark(#fff,#232329);--ink:light-dark(#191f28,#ececef);--sub:light-dark(#4e5968,#b3bac4);--mute:light-dark(#8b95a1,#858c96);--line:light-dark(#e5e8eb,#33333b);--blue:light-dark(#3182f6,#4c93ff);--blueS:light-dark(#e8f3ff,#1d2a40);--a:light-dark(#3182f6,#4c93ff);--b:light-dark(#ff8a3d,#e2721f);--aS:light-dark(#eef5ff,#1c2535);--bS:light-dark(#fff3ea,#33261c);--ok:light-dark(#0e8a5f,#4cc38a);--warn:light-dark(#e42939,#ff7b86);--shadow:light-dark(rgba(0,27,55,.08),rgba(0,0,0,.4))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{scroll-padding-bottom:120px;scroll-padding-top:12px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Pretendard Variable",Pretendard,-apple-system,system-ui,sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere;letter-spacing:-.01em}
+h1,h2,h3{line-height:1.3;text-wrap:balance;margin:0;letter-spacing:-.025em}
+h2{font-size:24px;font-weight:700;margin-bottom:14px}
+h3{font-size:18px;font-weight:700;margin:44px 0 12px}
+p{margin:.75em 0}.mute{color:var(--mute);font-size:14px}.note{font-size:13px;color:var(--mute)}
+b,strong{font-weight:700}
+button,input,textarea,select{font:inherit;color:inherit;letter-spacing:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.wrap{max-width:640px;margin:0 auto;padding:0 24px}
+
+/* 머리: 안경 */
+.top{position:sticky;top:0;z-index:4;background:var(--bg);padding:16px 0 14px}
+.top .hbar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:10px}
+.brand b{display:block;font-size:17px;line-height:1.2}.brand small{display:block;font-size:12px;color:var(--mute)}
+.specs{width:54px;height:26px;color:var(--ink);flex:none}
+.lensA,.lensB{fill-opacity:.14;transition:fill-opacity .5s ease}.lensA{fill:var(--a)}.lensB{fill:var(--b)}
+.top.hasA .lensA,.top.hasB .lensB{fill-opacity:.5}
+.shine{fill:#fff;opacity:.9;transform:skewX(-20deg) translateX(0)}
+.specs.shine-on .shine{animation:shine .9s cubic-bezier(.3,.7,.2,1)}
+@keyframes shine{from{transform:skewX(-20deg) translateX(0)}to{transform:skewX(-20deg) translateX(92px)}}
+.stepno{font-size:13px;font-weight:600;color:var(--mute);font-variant-numeric:tabular-nums}
+.steps{display:flex;gap:4px;margin-top:14px}
+.steps i{flex:1;height:4px;border-radius:2px;background:var(--bg2);transition:background .3s}
+.steps i.on{background:var(--blue)}
+
+/* 단계 전환: 초점이 맞듯 */
+main.wrap{padding:40px 24px 190px}.step{display:none}.step.on{display:block}
+.step.enter{animation:focusIn .55s cubic-bezier(.2,.8,.2,1) both}
+@keyframes focusIn{from{clip-path:circle(8% at 50% 0);filter:blur(10px);opacity:.3;transform:scale(1.02)}to{clip-path:circle(150% at 50% 0);filter:blur(0);opacity:1;transform:none}}
+.step.enter .bar u,.step.enter .fr u,.step.enter .co u{animation:grow .7s .2s cubic-bezier(.2,.8,.2,1) both;transform-origin:left}
+@keyframes grow{from{transform:scaleX(0)}}
+
+/* 공통 조각 */
+.lead{font-size:17px;color:var(--sub);margin:14px 0 24px}
+.card{background:var(--bg2);border-radius:22px;padding:24px 22px;margin:32px 0}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:6px;background:var(--blueS);color:var(--blue);margin-left:6px;vertical-align:2px}
+input[type=text],input[type=url],textarea,select{width:100%;font-size:16px;padding:14px 16px;border:0;border-radius:14px;background:var(--bg2);transition:box-shadow .2s}
+input:focus,textarea:focus{outline:0;box-shadow:0 0 0 2px var(--blue) inset}
+input::placeholder,textarea::placeholder{color:var(--mute)}
+textarea{min-height:100px;resize:vertical}
+label.f{display:block;font-size:15px;font-weight:600;color:var(--sub);margin:28px 0 10px}
+details{margin:28px 0}summary{cursor:pointer;font-weight:600;color:var(--sub);min-height:44px;display:flex;align-items:center}
+.file{display:block;width:100%;padding:14px;border:1.5px dashed var(--line);border-radius:14px;background:var(--bg)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:56px;padding:0 22px;border-radius:16px;border:0;background:var(--blue);color:#fff;font-size:17px;font-weight:600;transition:transform .12s,background .2s}
+.btn:active{transform:scale(.97)}
+.btn.ghost{background:var(--bg2);color:var(--sub)}
+.card .btn.ghost,.hyp .btn.ghost{background:var(--card)}
+.btn.sm{min-height:40px;padding:0 14px;font-size:14px;border-radius:12px}
+.btn[disabled]{background:light-dark(#c9dfff,#2a3a55);color:light-dark(#fff,#7d8aa0);cursor:not-allowed}
+.ok{color:var(--ok);font-weight:600;font-size:14px;margin-left:10px}
+.err{color:var(--warn);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}
+.chip{border:0;background:var(--bg2);border-radius:12px;padding:11px 16px;min-height:44px;font-weight:600;color:var(--sub);transition:transform .12s,background .2s,color .2s}
+.chip:active{transform:scale(.96)}
+.chip small{color:var(--mute);margin-left:4px;font-weight:500}
+.chip[aria-pressed=true]{background:var(--blue);color:#fff}.chip[aria-pressed=true] small{color:#fff;opacity:.8}
+.chip.A{background:var(--a);color:#fff}.chip.B{background:var(--b);color:#fff}.chip.A small,.chip.B small{color:#fff;opacity:.85}
+.tabs{display:flex;gap:4px;margin:24px 0 8px;padding:4px;background:var(--bg2);border-radius:14px;overflow-x:auto}
+.tabs button{flex:1;border:0;border-radius:10px;padding:8px 14px;min-height:40px;background:transparent;font-weight:600;color:var(--mute);white-space:nowrap}
+.tabs button[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 4px var(--shadow)}
+.seg{display:flex;gap:4px;flex-wrap:wrap;margin:8px 0 4px;padding:4px;background:var(--bg2);border-radius:14px}
+.seg button{flex:1;border:0;background:transparent;border-radius:10px;min-height:44px;padding:6px 4px;font-weight:600;color:var(--mute);white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 4px var(--shadow)}
+.legend{display:flex;gap:18px;font-size:14px;margin:14px 0;flex-wrap:wrap;color:var(--sub)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.side{font-size:16px;font-weight:700;margin:36px 0 8px;display:flex;align-items:center;gap:8px}
+.side i{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
+.row{display:grid;grid-template-columns:minmax(0,7em) minmax(0,1fr);gap:4px 12px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:17px 4px;min-height:62px;transition:background .2s,transform .12s}
+.row:active{transform:scale(.99)}
+.row b{font-size:16px;font-weight:600;overflow-wrap:anywhere}
+.row[aria-expanded=true]{background:var(--bg2);border-radius:18px;border-color:transparent;padding:17px 16px;margin:6px 0}
+.bars{display:grid;gap:7px}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) 3.2em;gap:8px;align-items:center;font-size:13px;font-weight:600;color:var(--sub);font-variant-numeric:tabular-nums}
+.bar span{text-align:right;white-space:nowrap}
+.bar u{display:block;height:8px;border-radius:4px;text-decoration:none;min-width:3px}
+.bar.a u{background:var(--a)}.bar.b u{background:var(--b)}.bar.n u{background:var(--blue)}
+.hl{grid-column:1/-1;font-size:14px;padding:10px 0 0;color:var(--sub)}
+.hl p{margin:8px 0;padding:12px 14px;background:var(--card);border-radius:12px;border-left:3px solid}
+.hl .ha{border-color:var(--a)}.hl .hb{border-color:var(--b)}.hl .hn{border-color:var(--blue)}
+mark{background:light-dark(#fff1b8,#4d4214);color:inherit;border-radius:3px;padding:0 2px}
+.q{border-radius:18px;background:var(--blueS);color:var(--ink);padding:20px 22px;margin:32px 0;font-weight:600}
+.prompt{white-space:pre-wrap;font-size:13px;line-height:1.65;max-height:260px;overflow:auto;background:var(--bg);border-radius:16px;padding:18px;margin:18px 0;color:var(--sub)}
+.hyp{border-radius:22px;padding:24px 22px;margin:32px 0;background:var(--aS)}
+.hyp.B{background:var(--bS)}
+.hyp h3{margin:0 0 16px}
+.hyp .chip:not([aria-pressed=true]),.hyp .fr:not([aria-pressed=true]){background:var(--card)}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:28px 0}
+.pcard{display:flex;flex-direction:column;gap:6px;text-align:left;background:var(--bg2);border:0;border-radius:20px;padding:20px 18px;min-height:44px;transition:transform .12s}
+.pcard:active{transform:scale(.97)}
+.pcard b{font-size:18px;font-weight:700}
+.pcard .ps{font-size:13px;font-weight:600;color:var(--blue);line-height:1.45}.pcard .pd{font-size:13px;color:var(--mute)}
+.ph{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.ph h3{margin:0}
+.res{border-radius:22px;overflow:hidden;background:var(--bg2)}
+.res header{padding:26px 22px 10px}
+.res header b{font-size:21px;font-weight:700;letter-spacing:-.02em}
+.res .blk,.res .fin,.res .path{padding:18px 22px;border-top:1px solid var(--line)}
+.res .blk:first-of-type{border-top:0}
+.res p{margin:4px 0 6px}
+.row2{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}.row2 .btn{flex:1 1 auto}
+.nav{position:fixed;left:0;right:0;bottom:0;background:linear-gradient(transparent,var(--bg) 22%);padding:22px 0 calc(12px + env(safe-area-inset-bottom));z-index:5}
+.nav .wrap{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.nav .btn{flex:1}.nav .ghost{flex:0 0 auto;min-width:76px}
+.nav small{flex:1 1 100%;text-align:center;color:var(--mute);font-size:13px;order:-1}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.pick{display:block;width:100%;text-align:left;background:var(--bg2);border:0;border-radius:20px;padding:20px 22px;min-height:44px;margin:12px 0;transition:transform .12s,box-shadow .2s}
+.pick:active{transform:scale(.98)}
+.pick[aria-pressed=true]{background:var(--blueS);box-shadow:0 0 0 2px var(--blue) inset}
+.pick b{font-size:17px;font-weight:700;display:block}.pick span{display:block;color:var(--mute);font-size:14px;margin-top:2px}.pick span.tag{display:inline-block;margin-top:0}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.load{margin:28px 0}.load .track{height:6px;border-radius:3px;background:var(--bg2);overflow:hidden}.load .fill{height:100%;width:0;background:var(--blue);border-radius:3px;transition:width .3s}
+.pred{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.mood{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin:12px 0}
+.mood button{text-align:left;border:0;background:var(--bg2);border-radius:16px;padding:16px;min-height:44px;transition:transform .12s,box-shadow .2s}
+.mood button:active{transform:scale(.97)}
+.mood button b{display:block;font-size:16px}.mood button span{font-size:13px;color:var(--mute)}
+.mood button[aria-pressed=true]{background:var(--blueS);box-shadow:0 0 0 2px var(--blue) inset}
+.vid{font-size:19px;font-weight:700;line-height:1.4;letter-spacing:-.02em}
+.card .vid+.mute{margin-top:4px}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:28px 0}
+.tiles div{background:var(--bg2);border-radius:18px;padding:16px}
+.tiles b{display:block;font-size:clamp(22px,6.5vw,30px);font-weight:700;letter-spacing:-.03em;line-height:1.2;font-variant-numeric:tabular-nums}.tiles span{font-size:13px;color:var(--mute)}
+.fr{display:grid;grid-template-columns:1.6em minmax(0,6.5em) minmax(0,1fr) 3.4em;gap:8px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:16px 4px;min-height:62px;font-variant-numeric:tabular-nums;transition:transform .12s}
+.fr:active{transform:scale(.99)}
+.fr .rk{font-size:14px;font-weight:700;color:var(--blue);text-align:right}.fr b{font-weight:600;overflow-wrap:anywhere}
+.fr u{display:block;height:8px;border-radius:4px;background:var(--blue);text-decoration:none;min-width:3px}
+.fr .v{text-align:right;font-size:14px;font-weight:600;color:var(--sub);white-space:nowrap}
+.fr.hit b::after{content:"내 예측";display:inline-block;margin-left:6px;font-size:11px;font-weight:700;background:var(--bS);color:var(--b);border-radius:6px;padding:1px 6px;vertical-align:1px}
+.fr[aria-expanded=true]{background:var(--bg2);border-radius:18px;border-color:transparent;padding:16px;margin:6px 0}
+.kw{grid-column:1/-1;font-size:14px;padding:4px 0 2px;color:var(--sub)}.kw p{margin:8px 0;padding:12px 14px;background:var(--card);border-radius:12px}
+.check{border-radius:22px;padding:22px;background:var(--blueS);margin:32px 0;line-height:1.8}
+.co{display:grid;grid-template-columns:minmax(0,6.5em) minmax(0,1fr) 5.4em;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:16px 4px;font-variant-numeric:tabular-nums}
+.co b{font-weight:600}
+.co u{display:block;height:8px;border-radius:4px;background:var(--b);text-decoration:none}
+.co span{text-align:right;font-size:13px;font-weight:600;color:var(--sub);white-space:nowrap;line-height:1.4}
+.blk .tag{margin:0}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap hbar">
+    <div class="brand">
+      <svg class="specs" viewBox="0 0 64 30" aria-hidden="true">
+        <defs><clipPath id="lensClip"><circle cx="16" cy="15" r="11"/><circle cx="48" cy="15" r="11"/></clipPath></defs>
+        <circle class="lensA" cx="16" cy="15" r="11"/><circle class="lensB" cx="48" cy="15" r="11"/>
+        <g clip-path="url(#lensClip)"><rect class="shine" x="-12" y="-6" width="7" height="42"/></g>
+        <g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><circle cx="16" cy="15" r="11"/><circle cx="48" cy="15" r="11"/><path d="M27 13q5-4 10 0M5 12 1 8M59 12l4-4"/></g>
+      </svg>
+      <span><b>댓글 렌즈</b><small>댓글창의 말을 겹쳐 보기</small></span>
+    </div>
+    <span class="stepno" id="stepNo"></span>
+  </div>
+  <div class="wrap"><div class="steps" id="steps"></div></div>
+</header>
+
+<main class="wrap">
+
+<section class="step on" data-s="0">
+  <h2>1. 들여다볼 영상 고르기</h2>
+  <p class="lead">유튜브 댓글을 모아 <b>형태소 분석</b>(바른 API)으로 낱말을 나눈 뒤, 어떤 말이 많이 나오고 어떤 말이 공감받는지 직접 탐구해요.</p>
+  <div id="picks"></div>
+  <label class="f" for="url">또는 유튜브 링크 붙여 넣기</label>
+  <input type="url" id="url" inputmode="url" placeholder="https://youtu.be/…">
+  <div class="opts">
+    <div><label class="f">댓글 수</label><div class="seg" id="segN"><button data-n="100">100</button><button data-n="300">300</button><button data-n="500">500</button></div></div>
+    <div><label class="f">정렬</label><div class="seg" id="segO"><button data-o="relevance">인기순</button><button data-o="time">최신순</button></div></div>
+  </div>
+  <div class="load" id="load" hidden><div class="track"><div class="fill" id="fill"></div></div><p class="mute" id="loadMsg"></p></div>
+  <p class="err" id="err"></p>
+  <p class="note">댓글 쓴 사람의 이름은 모으지 않아요. 거친 말은 화면에서 ●로 가려요.</p>
+</section>
+
+<section class="step" data-s="1">
+  <h2>2. 보기 전에 먼저 예측하기</h2>
+  <p>분석 결과를 보기 전에 내 생각부터 적어요. 나중에 데이터와 맞춰 봐요.</p>
+  <div class="card"><div class="vid" id="vidTitle"></div><p class="mute" id="vidMeta"></p></div>
+  <label class="f">댓글창 분위기는 어떨 것 같아요?</label>
+  <div class="mood" id="mood"></div>
+  <label class="f">가장 많이 나올 것 같은 낱말 3개</label>
+  <div class="pred"><input type="text" data-pw="0" placeholder="예: 저작권"><input type="text" data-pw="1" placeholder="낱말 2"><input type="text" data-pw="2" placeholder="낱말 3"></div>
+</section>
+
+<section class="step" data-s="2">
+  <h2>3. 어떤 말이 많이 나왔나</h2>
+  <div class="tiles" id="tiles"></div>
+  <p>막대는 <b>그 낱말이 나온 댓글 수</b>예요. 한 사람이 같은 말을 여러 번 써도 한 번만 세요. 낱말을 누르면 실제 댓글이 보여요.</p>
+  <div class="tabs" role="tablist" id="ftabs"></div>
+  <div id="freq"></div>
+  <div class="check" id="predCheck"></div>
+</section>
+
+<section class="step" data-s="3">
+  <h2>4. 많이 쓴 말 vs 공감받은 말</h2>
+  <p>댓글을 두 무리로 나눠 비교해요. 막대는 <b>그 무리 댓글 중 몇 %에 그 낱말이 나왔는지</b>예요.</p>
+  <div class="seg" id="segC"><button data-c="like">좋아요 많은 댓글 vs 나머지</button><button data-c="time">초기 댓글 vs 나중 댓글</button></div>
+  <p class="mute" id="cmpInfo"></p>
+  <div class="legend" id="cmpLg"></div>
+  <div id="cmp"></div>
+  <p class="note">차이가 우연일 가능성이 낮은 순서(비율 차이 검정)로 골랐어요. 댓글이 적으면 차이가 안 보일 수 있어요.</p>
+</section>
+
+<section class="step" data-s="4">
+  <h2>5. 함께 나온 말</h2>
+  <p>낱말 하나를 고르면, 그 낱말이 들어간 댓글에 <b>유난히 자주 같이 나온 말</b>을 보여 줘요. 사람들이 그 말을 어떤 맥락에서 쓰는지 짐작할 수 있어요.</p>
+  <div class="chips" id="coPick"></div>
+  <div id="coList"></div>
+  <p class="note">‘평소의 몇 배’는 전체 댓글보다 이 낱말이 든 댓글에서 몇 배 더 자주 나왔는지예요.</p>
+</section>
+
+<section class="step" data-s="5">
+  <h2>6. 내 발견과 가설</h2>
+  <div class="check" id="predCheck2"></div>
+  <div class="hyp">
+    <label class="f" for="predWhy" style="margin-top:0">내 예측과 비교하면? (맞은 점, 빗나간 점)</label>
+    <textarea id="predWhy" placeholder="예: 저작권을 예상했는데 실제로는 규정·표시 같은 말이 더 공감받았다"></textarea>
+    <label class="f" for="find">가장 흥미로운 발견 하나 (데이터 속 낱말이나 숫자를 넣어서)</label>
+    <textarea id="find" placeholder="예: ‘규정’은 좋아요 많은 댓글의 30%에 나왔지만 나머지에서는 6%뿐이다"></textarea>
+    <label class="f" for="why">왜 그럴까? 내 가설</label>
+    <textarea id="why" placeholder="예: 사람들은 화를 내는 댓글보다 해결책을 제시하는 댓글에 더 공감한다"></textarea>
+  </div>
+</section>
+
+<section class="step" data-s="6">
+  <h2>7. 내 AI에게 반박 맡기기</h2>
+  <p>아래 글을 복사해 <b>내 휴대폰의 AI 앱</b>(챗GPT, 제미나이 등)에 붙여 넣으세요. AI는 정답 대신 내 가설의 <b>약한 곳</b>을 데이터에서 찾아 줘요.</p>
+  <div class="card"><button class="btn" id="copyP">질문 복사하기</button><span class="ok" id="copied"></span><div class="prompt" id="prompt"></div></div>
+  <div class="card"><h3>AI 답을 읽을 때 이것만 찾아요</h3>
+    <p>① 내 가설을 <b>약하게 만드는 댓글이나 낱말</b>이 있나?<br>② 댓글을 쓴 사람이 <b>시청자 전체를 대표</b>하나? (인기순 정렬, 일부만 댓글을 씀)<br>③ AI가 <b>데이터에 없는 말</b>을 지어내지 않았나?</p>
+    <p class="note">AI 앱은 서비스마다 정한 이용 나이 기준을 지켜 주세요.</p></div>
+  <label class="f" for="rebut">AI가 찾은 반례 중 인정할 만한 것 하나 (데이터 속 낱말이나 댓글을 넣어서)</label>
+  <textarea id="rebut" placeholder="예: 좋아요 많은 댓글 중에도 ‘반칙’처럼 화난 말이 있었다"></textarea>
+  <label class="f" for="final">그래서 고친 내 결론 (한두 문장)</label>
+  <textarea id="final" placeholder="예: 이 영상에서는 …한 댓글이 더 공감받았지만, …라는 한계가 있다"></textarea>
+</section>
+
+<section class="step" data-s="7">
+  <h2>8. 탐구로 나아가기</h2>
+  <p>발견은 출발점이에요. 어떤 탐구로 이어 갈지 한 방향을 골라 보세요. 끝나면 다른 방향도 더 해 볼 수 있어요.</p>
+  <div id="paths"></div>
+</section>
+
+<section class="step" data-s="8">
+  <h2>탐구 완료!</h2>
+  <p>화면을 캡처하거나 복사해서 탐구 노트에 남겨 두세요.</p>
+  <div class="res" id="result"></div>
+  <div class="row2"><button class="btn" id="copyR">결과 복사하기</button><button class="btn ghost" id="more">다른 방향도 해 보기</button><button class="btn ghost" id="again">다른 영상 해 보기</button><span class="ok" id="copied2"></span></div>
+</section>
+</main>
+
+<nav class="nav"><div class="wrap"><button class="btn ghost" id="prev">이전</button><button class="btn" id="next">다음</button><small id="hint"></small></div></nav>
+
+<script src="comment-picks.js?v=1"></script>
+<script>
+{
+const SID=(new URLSearchParams(location.search).get("sid")||"").replace(/D/g,"").slice(0,4);
+/* ===== 선생님 설정 =====
+   api: 워커 주소(같은 사이트면 "/api"). 키는 워커 비밀값에만 두고 여기에는 절대 쓰지 마세요.
+   picks: 추천 영상 { id: 유튜브 영상 ID, title, why } */
+const CONFIG={api:"/api",picks:Array.isArray(window.COMMENT_PICKS)?window.COMMENT_PICKS:[]};
+const SAMPLE={"id":"sample","title":"AI가 그린 그림, 미술 대회 1등… 수상 논란","channel":"가상 채널","sample":true,"order":"인기순","comments":[{"t":"문제는 AI가 아니라 대회 규정이 없었던 거 아닌가 ㅠㅠ","l":12,"d":"2026-11-25","n":["문제","대회","규정"],"p":["없다"]},{"t":"심사위원도 몰랐다는 게 더 충격 ㅋㅋ","l":3,"d":"2026-11-17","n":["심사위원","충격"],"p":["모르다"]},{"t":"AI 사용 여부를 표시하게 하면 되지 않을까요","l":10,"d":"2026-11-16","n":["사용","여부","표시"],"p":["되다"]},{"t":"노력해서 그린 화가들만 억울하다 ...","l":3,"d":"2026-11-04","n":["노력","화가"],"p":["그리다","억울하다"]},{"t":"학생들 과제에 AI 쓰면 표시하라는 규칙 생겼으면 진짜","l":10,"d":"2026-11-12","n":["학생","과제","표시","규칙"],"p":["쓰다","생기다"]},{"t":"문제는 AI가 아니라 대회 규정이 없었던 거 아닌가 ㅠㅠ","l":15,"d":"2026-11-16","n":["문제","대회","규정"],"p":["없다"]},{"t":"AI 부문을 따로 만들면 모두 납득할 듯","l":8,"d":"2026-11-13","n":["부문","모두"],"p":["만들다","납득하다"]},{"t":"화가라는 직업이 곧 사라지겠네요 무섭다 진짜","l":1,"d":"2026-11-22","n":["화가","직업"],"p":["사라지다","무섭다"]},{"t":"학습 데이터에 들어간 원작자에게 동의는 받았는지 궁금합니다","l":10,"d":"2026-11-25","n":["학습","데이터","원작자","동의"],"p":["받다","궁금하다"]},{"t":"AI 부문을 따로 만들면 모두 납득할 듯 진짜","l":16,"d":"2026-11-18","n":["부문","모두"],"p":["만들다","납득하다"]},{"t":"와 이게 AI가 그린 거라고? 진짜 신기하다","l":0,"d":"2026-11-04","n":["그림"],"p":["신기하다"]},{"t":"프롬프트 짜는 것도 실력이긴 함 ㅠㅠ","l":77,"d":"2026-11-20","n":["프롬프트","실력"],"p":["짜다"]},{"t":"색감 미쳤다 AI 그림 수준이 이 정도구나","l":0,"d":"2026-11-07","n":["색감","그림","수준"],"p":[]},{"t":"AI 부문을 따로 만들면 모두 납득할 듯 ㅋㅋ","l":8,"d":"2026-11-20","n":["부문","모두"],"p":["만들다","납득하다"]},{"t":"기술 발전은 못 막는다 적응하는 수밖에 ㅠㅠ","l":4,"d":"2026-11-06","n":["기술","발전","적응"],"p":["막다"]},{"t":"다른 작가 그림 학습한 거면 저작권 문제 아닌가요","l":4,"d":"2026-11-15","n":["작가","그림","학습","저작권","문제"],"p":[]},{"t":"그림 그리는 과정에서 배우는 게 있는데 그걸 건너뛰는 게 아쉬움","l":6,"d":"2026-11-03","n":["그림","과정"],"p":["그리다","배우다","건너뛰다","아쉽다"]},{"t":"AI 사용 여부를 표시하게 하면 되지 않을까요 진짜","l":120,"d":"2026-11-23","n":["사용","여부","표시"],"p":["되다"]},{"t":"프롬프트 짜는 것도 실력이긴 함","l":3,"d":"2026-11-05","n":["프롬프트","실력"],"p":["짜다"]},{"t":"기술 발전은 못 막는다 적응하는 수밖에","l":3,"d":"2026-11-24","n":["기술","발전","적응"],"p":["막다"]},{"t":"다른 작가 그림 학습한 거면 저작권 문제 아닌가요 진짜","l":4,"d":"2026-11-13","n":["작가","그림","학습","저작권","문제"],"p":[]},{"t":"기술 발전은 못 막는다 적응하는 수밖에 ...","l":3,"d":"2026-11-06","n":["기술","발전","적응"],"p":["막다"]},{"t":"이건 반칙이지 몇 년 동안 연습한 사람들은 뭐가 됨 ㅠㅠ","l":1,"d":"2026-11-03","n":["반칙","연습","사람"],"p":["되다"]},{"t":"AI 사용 여부를 표시하게 하면 되지 않을까요","l":20,"d":"2026-11-16","n":["사용","여부","표시"],"p":["되다"]},{"t":"문제는 AI가 아니라 대회 규정이 없었던 거 아닌가 ...","l":9,"d":"2026-11-27","n":["문제","대회","규정"],"p":["없다"]},{"t":"기술 발전은 못 막는다 적응하는 수밖에 진짜","l":4,"d":"2026-11-07","n":["기술","발전","적응"],"p":["막다"]},{"t":"이건 반칙이지 몇 년 동안 연습한 사람들은 뭐가 됨","l":2,"d":"2026-11-09","n":["반칙","연습","사람"],"p":["되다"]},{"t":"와 이게 AI가 그린 거라고? 진짜 신기하다 ㅠㅠ","l":3,"d":"2026-11-07","n":["그림"],"p":["신기하다"]},{"t":"심사위원도 몰랐다는 게 더 충격","l":183,"d":"2026-11-20","n":["심사위원","충격"],"p":["모르다"]},{"t":"AI한테 상을 주는 대회가 무슨 의미가 있냐 ㅠㅠ","l":0,"d":"2026-11-05","n":["상","대회","의미"],"p":[]},{"t":"우리 학교 미술 수행평가도 이제 어떻게 해요","l":3,"d":"2026-11-14","n":["학교","미술","수행평가"],"p":[]},{"t":"AI한테 상을 주는 대회가 무슨 의미가 있냐 ㅠㅠ","l":0,"d":"2026-11-10","n":["상","대회","의미"],"p":[]},{"t":"우리 학교 미술 수행평가도 이제 어떻게 해요 진짜","l":10,"d":"2026-11-21","n":["학교","미술","수행평가"],"p":[]},{"t":"색감 미쳤다 AI 그림 수준이 이 정도구나 ㅋㅋ","l":0,"d":"2026-11-04","n":["색감","그림","수준"],"p":[]},{"t":"학생들 과제에 AI 쓰면 표시하라는 규칙 생겼으면","l":5,"d":"2026-11-18","n":["학생","과제","표시","규칙"],"p":["쓰다","생기다"]},{"t":"결국 AI도 도구일 뿐 쓰는 사람의 창의성이 중요하다고 생각해요 ㅋㅋ","l":6,"d":"2026-11-22","n":["도구","사람","창의성"],"p":["쓰다","중요하다"]},{"t":"AI 사용 여부를 표시하게 하면 되지 않을까요","l":35,"d":"2026-11-15","n":["사용","여부","표시"],"p":["되다"]},{"t":"학생들 과제에 AI 쓰면 표시하라는 규칙 생겼으면","l":7,"d":"2026-11-15","n":["학생","과제","표시","규칙"],"p":["쓰다","생기다"]},{"t":"우리 학교 미술 수행평가도 이제 어떻게 해요","l":7,"d":"2026-11-18","n":["학교","미술","수행평가"],"p":[]},{"t":"솔직히 결과물만 좋으면 되는 거 아님? 진짜","l":4,"d":"2026-11-06","n":["결과물"],"p":["좋다","되다"]},{"t":"AI 사용 여부를 표시하게 하면 되지 않을까요","l":13,"d":"2026-11-13","n":["사용","여부","표시"],"p":["되다"]},{"t":"이건 반칙이지 몇 년 동안 연습한 사람들은 뭐가 됨","l":3,"d":"2026-11-03","n":["반칙","연습","사람"],"p":["되다"]},{"t":"화가라는 직업이 곧 사라지겠네요 무섭다","l":4,"d":"2026-11-26","n":["화가","직업"],"p":["사라지다","무섭다"]},{"t":"프롬프트 짜는 것도 실력이긴 함 ㅋㅋ","l":2,"d":"2026-11-22","n":["프롬프트","실력"],"p":["짜다"]},{"t":"수상 취소해야 한다고 봅니다 공정하지 않아요 진짜","l":1,"d":"2026-11-04","n":["수상","취소"],"p":["공정하다"]},{"t":"주최 측이 규정을 미리 정했어야지 참가자 탓만 할 일은 아님","l":8,"d":"2026-11-13","n":["주최","규정","참가자","탓"],"p":["정하다"]},{"t":"솔직히 결과물만 좋으면 되는 거 아님? 진짜","l":1,"d":"2026-11-03","n":["결과물"],"p":["좋다","되다"]},{"t":"문제는 AI가 아니라 대회 규정이 없었던 거 아닌가","l":8,"d":"2026-11-18","n":["문제","대회","규정"],"p":["없다"]},{"t":"다른 작가 그림 학습한 거면 저작권 문제 아닌가요","l":7,"d":"2026-11-14","n":["작가","그림","학습","저작권","문제"],"p":[]},{"t":"색감 미쳤다 AI 그림 수준이 이 정도구나 진짜","l":0,"d":"2026-11-08","n":["색감","그림","수준"],"p":[]},{"t":"학습 데이터에 들어간 원작자에게 동의는 받았는지 궁금합니다","l":10,"d":"2026-11-27","n":["학습","데이터","원작자","동의"],"p":["받다","궁금하다"]},{"t":"심사위원도 몰랐다는 게 더 충격 진짜","l":18,"d":"2026-11-12","n":["심사위원","충격"],"p":["모르다"]},{"t":"결국 AI도 도구일 뿐 쓰는 사람의 창의성이 중요하다고 생각해요","l":5,"d":"2026-11-25","n":["도구","사람","창의성"],"p":["쓰다","중요하다"]},{"t":"와 이게 AI가 그린 거라고? 진짜 신기하다 ...","l":0,"d":"2026-11-04","n":["그림"],"p":["신기하다"]},{"t":"다른 작가 그림 학습한 거면 저작권 문제 아닌가요","l":4,"d":"2026-11-13","n":["작가","그림","학습","저작권","문제"],"p":[]},{"t":"색감 미쳤다 AI 그림 수준이 이 정도구나 ...","l":1,"d":"2026-11-10","n":["색감","그림","수준"],"p":[]},{"t":"대박… 사람이 그린 줄 알았음","l":2,"d":"2026-11-05","n":["사람"],"p":["그리다","알다"]},{"t":"결국 AI도 도구일 뿐 쓰는 사람의 창의성이 중요하다고 생각해요","l":9,"d":"2026-11-05","n":["도구","사람","창의성"],"p":["쓰다","중요하다"]},{"t":"프롬프트 짜는 것도 실력이긴 함 ㅋㅋ","l":8,"d":"2026-11-03","n":["프롬프트","실력"],"p":["짜다"]},{"t":"와 이게 AI가 그린 거라고? 진짜 신기하다","l":0,"d":"2026-11-09","n":["그림"],"p":["신기하다"]},{"t":"우리 학교 미술 수행평가도 이제 어떻게 해요 ...","l":3,"d":"2026-11-13","n":["학교","미술","수행평가"],"p":[]},{"t":"이건 반칙이지 몇 년 동안 연습한 사람들은 뭐가 됨 ...","l":8,"d":"2026-11-07","n":["반칙","연습","사람"],"p":["되다"]},{"t":"학습 데이터에 들어간 원작자에게 동의는 받았는지 궁금합니다 ...","l":34,"d":"2026-11-23","n":["학습","데이터","원작자","동의"],"p":["받다","궁금하다"]},{"t":"심사위원도 몰랐다는 게 더 충격 ㅠㅠ","l":4,"d":"2026-11-25","n":["심사위원","충격"],"p":["모르다"]},{"t":"주최 측이 규정을 미리 정했어야지 참가자 탓만 할 일은 아님 ㅋㅋ","l":11,"d":"2026-11-13","n":["주최","규정","참가자","탓"],"p":["정하다"]},{"t":"와 이게 AI가 그린 거라고? 진짜 신기하다 진짜","l":1,"d":"2026-11-07","n":["그림"],"p":["신기하다"]},{"t":"와 이게 AI가 그린 거라고? 진짜 신기하다","l":8,"d":"2026-11-06","n":["그림"],"p":["신기하다"]},{"t":"AI 사용 여부를 표시하게 하면 되지 않을까요","l":11,"d":"2026-11-26","n":["사용","여부","표시"],"p":["되다"]},{"t":"결국 AI도 도구일 뿐 쓰는 사람의 창의성이 중요하다고 생각해요 ㅋㅋ","l":4,"d":"2026-11-12","n":["도구","사람","창의성"],"p":["쓰다","중요하다"]},{"t":"AI한테 상을 주는 대회가 무슨 의미가 있냐","l":2,"d":"2026-11-05","n":["상","대회","의미"],"p":[]},{"t":"그림 그리는 과정에서 배우는 게 있는데 그걸 건너뛰는 게 아쉬움","l":9,"d":"2026-11-17","n":["그림","과정"],"p":["그리다","배우다","건너뛰다","아쉽다"]},{"t":"학습 데이터에 들어간 원작자에게 동의는 받았는지 궁금합니다","l":11,"d":"2026-11-23","n":["학습","데이터","원작자","동의"],"p":["받다","궁금하다"]},{"t":"학생들 과제에 AI 쓰면 표시하라는 규칙 생겼으면 ㅠㅠ","l":16,"d":"2026-11-24","n":["학생","과제","표시","규칙"],"p":["쓰다","생기다"]},{"t":"AI한테 상을 주는 대회가 무슨 의미가 있냐 ㅋㅋ","l":0,"d":"2026-11-06","n":["상","대회","의미"],"p":[]},{"t":"학습 데이터에 들어간 원작자에게 동의는 받았는지 궁금합니다 진짜","l":6,"d":"2026-11-17","n":["학습","데이터","원작자","동의"],"p":["받다","궁금하다"]},{"t":"결국 AI도 도구일 뿐 쓰는 사람의 창의성이 중요하다고 생각해요","l":10,"d":"2026-11-04","n":["도구","사람","창의성"],"p":["쓰다","중요하다"]},{"t":"수상 취소해야 한다고 봅니다 공정하지 않아요","l":2,"d":"2026-11-04","n":["수상","취소"],"p":["공정하다"]},{"t":"AI한테 상을 주는 대회가 무슨 의미가 있냐 ㅋㅋ","l":0,"d":"2026-11-09","n":["상","대회","의미"],"p":[]},{"t":"AI 사용 여부를 표시하게 하면 되지 않을까요 ㅠㅠ","l":21,"d":"2026-11-21","n":["사용","여부","표시"],"p":["되다"]},{"t":"우리 학교 미술 수행평가도 이제 어떻게 해요 ㅠㅠ","l":3,"d":"2026-11-25","n":["학교","미술","수행평가"],"p":[]},{"t":"대박… 사람이 그린 줄 알았음","l":3,"d":"2026-11-07","n":["사람"],"p":["그리다","알다"]},{"t":"그림 그리는 과정에서 배우는 게 있는데 그걸 건너뛰는 게 아쉬움","l":6,"d":"2026-11-25","n":["그림","과정"],"p":["그리다","배우다","건너뛰다","아쉽다"]},{"t":"다른 작가 그림 학습한 거면 저작권 문제 아닌가요","l":12,"d":"2026-11-23","n":["작가","그림","학습","저작권","문제"],"p":[]},{"t":"학생들 과제에 AI 쓰면 표시하라는 규칙 생겼으면","l":7,"d":"2026-11-15","n":["학생","과제","표시","규칙"],"p":["쓰다","생기다"]},{"t":"와 이게 AI가 그린 거라고? 진짜 신기하다","l":0,"d":"2026-11-07","n":["그림"],"p":["신기하다"]},{"t":"대박… 사람이 그린 줄 알았음 ...","l":0,"d":"2026-11-04","n":["사람"],"p":["그리다","알다"]},{"t":"주최 측이 규정을 미리 정했어야지 참가자 탓만 할 일은 아님 ...","l":55,"d":"2026-11-22","n":["주최","규정","참가자","탓"],"p":["정하다"]},{"t":"AI한테 상을 주는 대회가 무슨 의미가 있냐","l":2,"d":"2026-11-06","n":["상","대회","의미"],"p":[]},{"t":"수상 취소해야 한다고 봅니다 공정하지 않아요 ㅋㅋ","l":5,"d":"2026-11-03","n":["수상","취소"],"p":["공정하다"]},{"t":"ㅋㅋㅋ 댓글 싸움 났네","l":0,"d":"2026-11-04","n":["댓글","싸움"],"p":["나다"]},{"t":"기술 발전은 못 막는다 적응하는 수밖에 ㅋㅋ","l":5,"d":"2026-11-14","n":["기술","발전","적응"],"p":["막다"]},{"t":"AI 부문을 따로 만들면 모두 납득할 듯 ㅠㅠ","l":11,"d":"2026-11-16","n":["부문","모두"],"p":["만들다","납득하다"]},{"t":"ㅋㅋㅋ 댓글 싸움 났네 ...","l":0,"d":"2026-11-10","n":["댓글","싸움"],"p":["나다"]},{"t":"사진기 처음 나왔을 때도 화가들 망한다고 했대요","l":6,"d":"2026-11-07","n":["사진기","화가"],"p":["나오다","망하다"]},{"t":"학생들 과제에 AI 쓰면 표시하라는 규칙 생겼으면 ㅋㅋ","l":7,"d":"2026-11-11","n":["학생","과제","표시","규칙"],"p":["쓰다","생기다"]},{"t":"학생들 과제에 AI 쓰면 표시하라는 규칙 생겼으면","l":16,"d":"2026-11-27","n":["학생","과제","표시","규칙"],"p":["쓰다","생기다"]},{"t":"문제는 AI가 아니라 대회 규정이 없었던 거 아닌가","l":16,"d":"2026-11-21","n":["문제","대회","규정"],"p":["없다"]},{"t":"이건 반칙이지 몇 년 동안 연습한 사람들은 뭐가 됨 진짜","l":2,"d":"2026-11-04","n":["반칙","연습","사람"],"p":["되다"]},{"t":"색감 미쳤다 AI 그림 수준이 이 정도구나 ㅠㅠ","l":1,"d":"2026-11-07","n":["색감","그림","수준"],"p":[]},{"t":"학습 데이터에 들어간 원작자에게 동의는 받았는지 궁금합니다 ㅠㅠ","l":28,"d":"2026-11-19","n":["학습","데이터","원작자","동의"],"p":["받다","궁금하다"]},{"t":"와 이게 AI가 그린 거라고? 진짜 신기하다","l":1,"d":"2026-11-08","n":["그림"],"p":["신기하다"]},{"t":"문제는 AI가 아니라 대회 규정이 없었던 거 아닌가 ㅠㅠ","l":13,"d":"2026-11-21","n":["문제","대회","규정"],"p":["없다"]},{"t":"일러스트 알바 이미 줄었다는 얘기 들었어요 일자리 걱정됩니다","l":17,"d":"2026-11-18","n":["일러스트","알바","얘기","일자리","걱정"],"p":["줄다","듣다"]},{"t":"색감 미쳤다 AI 그림 수준이 이 정도구나","l":2,"d":"2026-11-09","n":["색감","그림","수준"],"p":[]},{"t":"주최 측이 규정을 미리 정했어야지 참가자 탓만 할 일은 아님","l":15,"d":"2026-11-21","n":["주최","규정","참가자","탓"],"p":["정하다"]},{"t":"AI 사용 여부를 표시하게 하면 되지 않을까요 ...","l":420,"d":"2026-11-15","n":["사용","여부","표시"],"p":["되다"]},{"t":"AI 부문을 따로 만들면 모두 납득할 듯 진짜","l":55,"d":"2026-11-25","n":["부문","모두"],"p":["만들다","납득하다"]},{"t":"심사위원도 몰랐다는 게 더 충격 진짜","l":8,"d":"2026-11-13","n":["심사위원","충격"],"p":["모르다"]},{"t":"AI 부문을 따로 만들면 모두 납득할 듯 ㅋㅋ","l":26,"d":"2026-11-20","n":["부문","모두"],"p":["만들다","납득하다"]},{"t":"학생들 과제에 AI 쓰면 표시하라는 규칙 생겼으면 ㅠㅠ","l":9,"d":"2026-11-16","n":["학생","과제","표시","규칙"],"p":["쓰다","생기다"]},{"t":"주최 측이 규정을 미리 정했어야지 참가자 탓만 할 일은 아님 진짜","l":8,"d":"2026-11-19","n":["주최","규정","참가자","탓"],"p":["정하다"]},{"t":"우리 학교 미술 수행평가도 이제 어떻게 해요","l":3,"d":"2026-11-17","n":["학교","미술","수행평가"],"p":[]},{"t":"주최 측이 규정을 미리 정했어야지 참가자 탓만 할 일은 아님 진짜","l":8,"d":"2026-11-27","n":["주최","규정","참가자","탓"],"p":["정하다"]},{"t":"AI한테 상을 주는 대회가 무슨 의미가 있냐 ㅋㅋ","l":1,"d":"2026-11-09","n":["상","대회","의미"],"p":[]},{"t":"와 이게 AI가 그린 거라고? 진짜 신기하다","l":0,"d":"2026-11-09","n":["그림"],"p":["신기하다"]},{"t":"AI 부문을 따로 만들면 모두 납득할 듯 ㅋㅋ","l":13,"d":"2026-11-23","n":["부문","모두"],"p":["만들다","납득하다"]},{"t":"이건 반칙이지 몇 년 동안 연습한 사람들은 뭐가 됨","l":1,"d":"2026-11-10","n":["반칙","연습","사람"],"p":["되다"]},{"t":"색감 미쳤다 AI 그림 수준이 이 정도구나 ㅠㅠ","l":0,"d":"2026-11-10","n":["색감","그림","수준"],"p":[]},{"t":"사진기 처음 나왔을 때도 화가들 망한다고 했대요 진짜","l":5,"d":"2026-11-11","n":["사진기","화가"],"p":["나오다","망하다"]},{"t":"노력해서 그린 화가들만 억울하다 ㅠㅠ","l":2,"d":"2026-11-08","n":["노력","화가"],"p":["그리다","억울하다"]},{"t":"AI 사용 여부를 표시하게 하면 되지 않을까요","l":12,"d":"2026-11-27","n":["사용","여부","표시"],"p":["되다"]},{"t":"프롬프트 짜는 것도 실력이긴 함","l":1,"d":"2026-11-22","n":["프롬프트","실력"],"p":["짜다"]},{"t":"노력해서 그린 화가들만 억울하다","l":1,"d":"2026-11-03","n":["노력","화가"],"p":["그리다","억울하다"]},{"t":"화가라는 직업이 곧 사라지겠네요 무섭다","l":4,"d":"2026-11-03","n":["화가","직업"],"p":["사라지다","무섭다"]},{"t":"솔직히 결과물만 좋으면 되는 거 아님? 진짜","l":2,"d":"2026-11-08","n":["결과물"],"p":["좋다","되다"]},{"t":"이건 반칙이지 몇 년 동안 연습한 사람들은 뭐가 됨","l":4,"d":"2026-11-10","n":["반칙","연습","사람"],"p":["되다"]},{"t":"AI 부문을 따로 만들면 모두 납득할 듯 ...","l":19,"d":"2026-11-19","n":["부문","모두"],"p":["만들다","납득하다"]},{"t":"AI 부문을 따로 만들면 모두 납득할 듯 ...","l":8,"d":"2026-11-24","n":["부문","모두"],"p":["만들다","납득하다"]},{"t":"프롬프트 짜는 것도 실력이긴 함 ㅋㅋ","l":3,"d":"2026-11-19","n":["프롬프트","실력"],"p":["짜다"]},{"t":"AI한테 상을 주는 대회가 무슨 의미가 있냐 ㅠㅠ","l":1,"d":"2026-11-06","n":["상","대회","의미"],"p":[]},{"t":"주최 측이 규정을 미리 정했어야지 참가자 탓만 할 일은 아님 ...","l":8,"d":"2026-11-15","n":["주최","규정","참가자","탓"],"p":["정하다"]},{"t":"학생들 과제에 AI 쓰면 표시하라는 규칙 생겼으면","l":26,"d":"2026-11-22","n":["학생","과제","표시","규칙"],"p":["쓰다","생기다"]},{"t":"우리 학교 미술 수행평가도 이제 어떻게 해요","l":14,"d":"2026-11-21","n":["학교","미술","수행평가"],"p":[]},{"t":"AI한테 상을 주는 대회가 무슨 의미가 있냐","l":4,"d":"2026-11-06","n":["상","대회","의미"],"p":[]},{"t":"화가라는 직업이 곧 사라지겠네요 무섭다","l":4,"d":"2026-11-07","n":["화가","직업"],"p":["사라지다","무섭다"]},{"t":"사진기 처음 나왔을 때도 화가들 망한다고 했대요 진짜","l":6,"d":"2026-11-06","n":["사진기","화가"],"p":["나오다","망하다"]},{"t":"주최 측이 규정을 미리 정했어야지 참가자 탓만 할 일은 아님 ...","l":7,"d":"2026-11-15","n":["주최","규정","참가자","탓"],"p":["정하다"]},{"t":"그림 그리는 과정에서 배우는 게 있는데 그걸 건너뛰는 게 아쉬움 ㅋㅋ","l":5,"d":"2026-11-03","n":["그림","과정"],"p":["그리다","배우다","건너뛰다","아쉽다"]},{"t":"그림 그리는 과정에서 배우는 게 있는데 그걸 건너뛰는 게 아쉬움","l":28,"d":"2026-11-14","n":["그림","과정"],"p":["그리다","배우다","건너뛰다","아쉽다"]},{"t":"이건 반칙이지 몇 년 동안 연습한 사람들은 뭐가 됨 ...","l":3,"d":"2026-11-08","n":["반칙","연습","사람"],"p":["되다"]},{"t":"AI한테 상을 주는 대회가 무슨 의미가 있냐","l":0,"d":"2026-11-04","n":["상","대회","의미"],"p":[]},{"t":"대박… 사람이 그린 줄 알았음","l":0,"d":"2026-11-10","n":["사람"],"p":["그리다","알다"]},{"t":"이건 반칙이지 몇 년 동안 연습한 사람들은 뭐가 됨","l":1,"d":"2026-11-06","n":["반칙","연습","사람"],"p":["되다"]},{"t":"다른 작가 그림 학습한 거면 저작권 문제 아닌가요","l":4,"d":"2026-11-24","n":["작가","그림","학습","저작권","문제"],"p":[]},{"t":"노력해서 그린 화가들만 억울하다","l":1,"d":"2026-11-10","n":["노력","화가"],"p":["그리다","억울하다"]},{"t":"학습 데이터에 들어간 원작자에게 동의는 받았는지 궁금합니다 ㅋㅋ","l":8,"d":"2026-11-23","n":["학습","데이터","원작자","동의"],"p":["받다","궁금하다"]},{"t":"결국 AI도 도구일 뿐 쓰는 사람의 창의성이 중요하다고 생각해요","l":5,"d":"2026-11-16","n":["도구","사람","창의성"],"p":["쓰다","중요하다"]},{"t":"와 이게 AI가 그린 거라고? 진짜 신기하다","l":3,"d":"2026-11-03","n":["그림"],"p":["신기하다"]},{"t":"프롬프트 짜는 것도 실력이긴 함","l":2,"d":"2026-11-17","n":["프롬프트","실력"],"p":["짜다"]},{"t":"사진기 처음 나왔을 때도 화가들 망한다고 했대요","l":8,"d":"2026-11-09","n":["사진기","화가"],"p":["나오다","망하다"]},{"t":"AI 부문을 따로 만들면 모두 납득할 듯","l":10,"d":"2026-11-11","n":["부문","모두"],"p":["만들다","납득하다"]},{"t":"ㅋㅋㅋ 댓글 싸움 났네 ㅋㅋ","l":6,"d":"2026-11-23","n":["댓글","싸움"],"p":["나다"]},{"t":"우리 학교 미술 수행평가도 이제 어떻게 해요","l":5,"d":"2026-11-17","n":["학교","미술","수행평가"],"p":[]},{"t":"기술 발전은 못 막는다 적응하는 수밖에","l":3,"d":"2026-11-11","n":["기술","발전","적응"],"p":["막다"]},{"t":"솔직히 결과물만 좋으면 되는 거 아님? 진짜","l":6,"d":"2026-11-05","n":["결과물"],"p":["좋다","되다"]},{"t":"노력해서 그린 화가들만 억울하다 ...","l":8,"d":"2026-11-08","n":["노력","화가"],"p":["그리다","억울하다"]},{"t":"결국 AI도 도구일 뿐 쓰는 사람의 창의성이 중요하다고 생각해요","l":6,"d":"2026-11-27","n":["도구","사람","창의성"],"p":["쓰다","중요하다"]},{"t":"사진기 처음 나왔을 때도 화가들 망한다고 했대요","l":10,"d":"2026-11-09","n":["사진기","화가"],"p":["나오다","망하다"]},{"t":"학습 데이터에 들어간 원작자에게 동의는 받았는지 궁금합니다","l":8,"d":"2026-11-20","n":["학습","데이터","원작자","동의"],"p":["받다","궁금하다"]},{"t":"결국 AI도 도구일 뿐 쓰는 사람의 창의성이 중요하다고 생각해요","l":21,"d":"2026-11-23","n":["도구","사람","창의성"],"p":["쓰다","중요하다"]},{"t":"화가라는 직업이 곧 사라지겠네요 무섭다 ...","l":14,"d":"2026-11-11","n":["화가","직업"],"p":["사라지다","무섭다"]},{"t":"다른 작가 그림 학습한 거면 저작권 문제 아닌가요 진짜","l":5,"d":"2026-11-13","n":["작가","그림","학습","저작권","문제"],"p":[]},{"t":"심사위원도 몰랐다는 게 더 충격 진짜","l":5,"d":"2026-11-16","n":["심사위원","충격"],"p":["모르다"]},{"t":"AI 부문을 따로 만들면 모두 납득할 듯 ...","l":16,"d":"2026-11-26","n":["부문","모두"],"p":["만들다","납득하다"]},{"t":"이건 반칙이지 몇 년 동안 연습한 사람들은 뭐가 됨","l":29,"d":"2026-11-09","n":["반칙","연습","사람"],"p":["되다"]},{"t":"이건 반칙이지 몇 년 동안 연습한 사람들은 뭐가 됨","l":5,"d":"2026-11-04","n":["반칙","연습","사람"],"p":["되다"]},{"t":"문제는 AI가 아니라 대회 규정이 없었던 거 아닌가 ㅠㅠ","l":13,"d":"2026-11-23","n":["문제","대회","규정"],"p":["없다"]},{"t":"AI한테 상을 주는 대회가 무슨 의미가 있냐","l":0,"d":"2026-11-09","n":["상","대회","의미"],"p":[]},{"t":"일러스트 알바 이미 줄었다는 얘기 들었어요 일자리 걱정됩니다 ㅋㅋ","l":16,"d":"2026-11-11","n":["일러스트","알바","얘기","일자리","걱정"],"p":["줄다","듣다"]},{"t":"주최 측이 규정을 미리 정했어야지 참가자 탓만 할 일은 아님 ㅋㅋ","l":9,"d":"2026-11-27","n":["주최","규정","참가자","탓"],"p":["정하다"]}]};
+
+const MOODS=[["대체로 긍정","칭찬·감탄이 많을 것"],["대체로 부정","비판·분노가 많을 것"],["반반으로 갈림","찬반 싸움이 날 것"],["정보·질문 위주","궁금증·사실 이야기"]];
+const STOP_N=new Set("모두 영상 진짜 정말 너무 그냥 이거 저거 그거 이건 그건 사람들 생각 오늘 때문 우리 저희 이번 지금 계속 다시 완전 약간 조금 많이 제일 근데 그리고 그래서 하지만 댓글 유튜브 구독 좋아요 ㅋㅋ ㅎㅎ 정도 부분 경우 이것 저것 그것 여기 거기 무엇 누구 이게 그게 저게 뭔가 진심 그대로".split(" "));
+const STOP_P=new Set("하 되 있 없 같 보 이 아니 그렇 싶 않 이렇 저렇 어떻 말하 알 주 받 가 오 나 들 지 대하 위하 통하".split(" "));
+const BAD=/(씨발|시발|ㅅㅂ|ㅆㅂ|병신|ㅂㅅ|좆|존나|졸라|개새|새끼|미친놈|미친년|닥쳐|꺼져|지랄|ㅈㄹ|염병|썅|느금|니애미|애미|애비)/g;
+const mask=s=>String(s).replace(BAD,m=>"●".repeat(m.length));
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const jo=(w,a,b)=>{const c=w.charCodeAt(w.length-1);return w+(c>=0xac00&&c<=0xd7a3?((c-0xac00)%28?a:b):b)};
+const pj=(w,a,b)=>jo(w,a,b).slice(w.length);
+const pct=x=>Math.round(x*100)+"%";
+
+const S={step:0,src:null,url:"",n:300,order:"relevance",data:null,ftab:"n",open:null,cmp:"like",co:null,mood:null,pw:["","",""],predWhy:"",find:"",why:"",rebut:"",final:"",path:null,paths:{}};
+const store={get(){try{return JSON.parse(localStorage.getItem("commentLens"+(SID?"_"+SID:""))||"null")}catch(e){return null}},set(v){try{localStorage.setItem("commentLens"+(SID?"_"+SID:""),JSON.stringify(v))}catch(e){}}};
+const save=()=>store.set(S);
+
+/* ---------- 수집 ---------- */
+function vidOf(u){u=(u||"").trim();const m=u.match(/(?:v=|youtu\.be\/|shorts\/|embed\/|live\/)([\w-]{11})/);return m?m[1]:/^[\w-]{11}$/.test(u)?u:null}
+const prog=(p,m)=>{$("load").hidden=false;$("fill").style.width=p+"%";$("loadMsg").textContent=m};
+async function collect(){
+  if(S.src==="sample"){const d=JSON.parse(JSON.stringify(SAMPLE));d.engine="예시용으로 미리 나눈 낱말";d.comments.forEach(c=>{c.n=c.n.filter(x=>!STOP_N.has(x));c.p=c.p.filter(x=>!STOP_P.has(x.slice(0,-1)))});prog(100,"가상 예시 댓글을 불러왔어요");return d}
+  const id=S.src==="url"?vidOf(S.url):S.src;
+  if(!id)throw new Error("유튜브 링크를 확인해 주세요.");
+  prog(10,"댓글을 모으는 중…");
+  const r=await fetch(`${CONFIG.api}/yt?v=${encodeURIComponent(id)}&n=${S.n}&o=${S.order}`).catch(()=>null);
+  if(!r)throw new Error("서버에 연결하지 못했어요. 인터넷을 확인하거나 ‘가상 예시’로 먼저 해 보세요.");
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(j.error||"댓글을 가져오지 못했어요.");
+  if(!j.comments||j.comments.length<20)throw new Error("댓글이 너무 적어요(20개 미만). 다른 영상을 골라 주세요.");
+  j.order=S.order==="time"?"최신순":"인기순";
+  prog(40,`댓글 ${j.comments.length}개를 모았어요. 낱말을 나누는 중…`);
+  await tokenize(j);
+  return j;
+}
+const clean=t=>t.replace(/https?:\/\/\S+/g," ").replace(/[ㅋㅎㅠㅜ]{2,}/g," ").replace(/[^가-힣A-Za-z0-9\s]/g," ").replace(/\s+/g," ").trim();
+const JOSA=/(으로부터|에게서|한테서|으로서|으로써|이라고|이라는|에서는|에서도|까지도|부터는|이라도|에게|한테|께서|에서|으로|처럼|보다|까지|부터|마저|조차|라고|라는|이랑|하고|이나|이며|이고|은|는|이|가|을|를|의|에|도|만|와|과|로|나|랑|요)$/;
+function fallback(c){const ws=clean(c.t).split(" ").map(w=>w.replace(JOSA,"")).filter(w=>w.length>=2&&!STOP_N.has(w));c.n=[...new Set(ws)];c.p=[]}
+async function tokenize(d){
+  const ej=[...new Set(d.comments.flatMap(c=>clean(c.t).split(" ").filter(Boolean)))];
+  const map={};let ok=0,fail=0;
+  for(let i=0;i<ej.length;i+=150){
+    const batch=ej.slice(i,i+150);
+    try{
+      const r=await fetch(`${CONFIG.api}/bareun`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({phrase:batch.join(" ")})});
+      if(!r.ok)throw 0;const j=await r.json();
+      for(const s of j.sentences||[])for(const t of s.tokens||[]){const tx=t.text&&(t.text.content||t.text);if(tx&&!map[tx])map[tx]=(t.morphemes||[]).map(m=>[(m.text&&(m.text.content||m.text))||"",m.tag||""])}
+      ok++;
+    }catch(e){fail++}
+    prog(40+Math.round(55*Math.min(1,(i+150)/ej.length)),`형태소 분석 중… ${Math.min(i+150,ej.length)}/${ej.length} 어절`);
+  }
+  d.engine=ok&&!fail?"바른 형태소 분석":ok?"바른 형태소 분석(일부 간이 분석)":"간이 분석(조사 떼기)";
+  for(const c of d.comments){
+    if(!ok){fallback(c);continue}
+    const n=new Set(),p=new Set();
+    for(const w of clean(c.t).split(" ")){const ms=map[w];if(!ms){const s=w.replace(JOSA,"");if(s.length>=2&&!STOP_N.has(s))n.add(s);continue}
+      for(const[tx,tg]of ms){if((tg==="NNG"||tg==="NNP")&&tx.length>=2&&!STOP_N.has(tx))n.add(tx);else if((tg==="VV"||tg==="VA")&&!STOP_P.has(tx))p.add(tx+"다");else if(tg==="XR"&&tx.length>=2)n.add(tx)}}
+    c.n=[...n];c.p=[...p];
+  }
+}
+
+/* ---------- 분석 ---------- */
+const field=()=>S.ftab==="p"?"p":"n";
+const toks=(c,f)=>f==="all"?[...c.n,...c.p]:c[f];
+function df(list,f){const m={};for(const c of list)for(const w of new Set(toks(c,f)))m[w]=(m[w]||0)+1;return m}
+function groups(){
+  const cs=S.data.comments;
+  if(S.cmp==="like"){const s=[...cs].sort((a,b)=>b.l-a.l),k=Math.max(10,Math.round(cs.length*.2)),A=s.slice(0,k).filter(c=>c.l>0);const set=new Set(A);
+    return{A,B:cs.filter(c=>!set.has(c)),la:`좋아요 많은 댓글 ${A.length}개`,lb:`나머지 ${cs.length-A.length}개`,info:A.length?`좋아요 상위 20%(좋아요 ${A[A.length-1].l}개 이상)를 한 무리로 묶었어요.`:"좋아요가 있는 댓글이 거의 없어요."}}
+  const s=[...cs].sort((a,b)=>a.d<b.d?-1:1),h=Math.floor(s.length/2);
+  return{A:s.slice(0,h),B:s.slice(h),la:`초기 댓글 ${h}개`,lb:`나중 댓글 ${s.length-h}개`,info:`댓글 날짜 순으로 절반씩 나눴어요 (${s[0].d} ~ ${s[h].d} / ${s[h].d} ~ ${s[s.length-1].d}).`}
+}
+function compare(){
+  const{A,B}=groups(),a=df(A,"all"),b=df(B,"all"),nA=A.length,nB=B.length,res=[];
+  if(!nA||!nB)return{A:[],B:[]};
+  for(const w of new Set([...Object.keys(a),...Object.keys(b)])){const xa=a[w]||0,xb=b[w]||0;if(xa+xb<3)continue;
+    const pa=xa/nA,pb=xb/nB,p=(xa+xb)/(nA+nB),se=Math.sqrt(p*(1-p)*(1/nA+1/nB))||1;res.push({w,pa,pb,z:(pa-pb)/se})}
+  res.sort((x,y)=>y.z-x.z);
+  return{A:res.filter(r=>r.z>1.64).slice(0,7),B:res.filter(r=>r.z<-1.64).reverse().slice(0,7)};
+}
+function cooc(w){
+  const cs=S.data.comments,all=df(cs,"all"),N=cs.length,sub=cs.filter(c=>toks(c,"all").includes(w)),sd=df(sub,"all"),n=sub.length,res=[];
+  for(const[x,k]of Object.entries(sd)){if(x===w||k<2)continue;const p=k/n,lift=p/(all[x]/N);if(lift>1.2)res.push({x,k,p,lift})}
+  res.sort((a,b)=>b.lift*Math.log(1+b.k)-a.lift*Math.log(1+a.k));
+  return{n,list:res.slice(0,8),ex:withWord(w,2)};
+}
+const top=(f,k)=>Object.entries(df(S.data.comments,f)).sort((a,b)=>b[1]-a[1]).slice(0,k);
+function predHits(){
+  const all=top("all",400).map(x=>x[0]);
+  return S.pw.map(w=>w.trim()).filter(Boolean).map(w=>{const i=all.findIndex(x=>x===w||x.startsWith(w)||w.startsWith(x));return{w,rank:i<0?null:i+1,word:i<0?null:all[i]}});
+}
+const hl=(t,w)=>esc(mask(t)).split(esc(w)).join(`<mark>${esc(w)}</mark>`);
+const withWord=(w,k)=>{const seen=new Set();return S.data.comments.filter(c=>toks(c,"all").includes(w)).sort((a,b)=>b.l-a.l).filter(c=>{const t=c.t.replace(/[^가-힣A-Za-z0-9]/g,"");return seen.has(t)?false:seen.add(t)}).slice(0,k)};
+const short=t=>{t=mask(t).replace(/\s+/g," ");return t.length>90?t.slice(0,90)+"…":t};
+
+/* ---------- 화면 ---------- */
+const STEPS=9;
+let lastStep=-1,enterT=0;
+function lensMotion(){
+  const top=document.querySelector(".top");top.classList.toggle("hasA",!!S.data);top.classList.toggle("hasB",S.step>=3);
+  $("stepNo").textContent=`${S.step+1} / ${STEPS}`;
+  if(S.step===lastStep)return;lastStep=S.step;
+  const st=document.querySelector(".step.on"),sp=document.querySelector(".specs");
+  if(st){st.classList.remove("enter");void st.offsetWidth;st.classList.add("enter");clearTimeout(enterT);enterT=setTimeout(()=>st.classList.remove("enter"),950)}
+  if(sp){sp.classList.remove("shine-on");void sp.getBoundingClientRect();sp.classList.add("shine-on")}
+}
+function render(){
+  $("steps").innerHTML=Array.from({length:STEPS},(_,i)=>`<i class="${i<=S.step?"on":""}"></i>`).join("");
+  document.querySelectorAll(".step").forEach(s=>s.classList.toggle("on",+s.dataset.s===S.step));
+  lensMotion();
+  [rPick,rPred,rFreq,rCmp,rCo,rHyp,rPrompt,rPath,rResult][S.step]();
+  upd();$("prev").style.visibility=S.step?"visible":"hidden";
+  $("next").textContent=S.step===0?"댓글 모으기":S.step===7?"결과 카드 만들기":S.step===8?"처음으로":"다음";
+  save();
+}
+function upd(){const g=gate();$("next").disabled=!!g||busy;$("hint").textContent=busy?"":g}
+function gate(){
+  if(S.step===0&&!(S.src==="url"?vidOf(S.url):S.src))return"영상을 고르거나 링크를 붙여 넣어 주세요";
+  if(S.step===1&&(!S.mood||S.pw.filter(w=>w.trim()).length<3))return"분위기와 예상 낱말 3개를 적어 주세요";
+  if(S.step===5){if(S.predWhy.trim().length<5)return"예측과 비교한 내용을 적어 주세요";if(!cites(S.find))return"발견에 데이터 속 낱말이나 숫자를 넣어 주세요";if(S.why.trim().length<8)return"가설을 한 문장 이상 써 주세요"}
+  if(S.step===6){if(!cites(S.rebut))return"반례에 데이터 속 낱말이나 댓글 내용을 넣어 주세요";if(S.final.trim().length<10)return"고친 결론을 한두 문장 써 주세요"}
+  if(S.step===7){if(!S.path)return"탐구 방향을 하나 골라 주세요";const P=PATHS.find(x=>x.id===S.path),v=S.paths[P.id]||{};for(const[k,l]of P.f)if((v[k]||"").trim().length<5)return`‘${l}’ 칸을 채워 주세요`}
+  return"";
+}
+function cites(t){t=(t||"").replace(/\s/g,"");if(t.length<6)return false;if(/\d/.test(t))return true;return top("all",150).some(([w])=>t.includes(w))}
+let busy=false;
+function rPick(){
+  const ps=[...CONFIG.picks.map(p=>({id:p.id,title:p.title,why:p.why||""})),{id:"sample",title:SAMPLE.title,why:"연습용 가짜 댓글 170개",sample:1}];
+  $("picks").innerHTML=ps.map(p=>`<button class="pick" data-src="${esc(p.id)}" aria-pressed="${S.src===p.id}"><b>${esc(p.title)}${p.sample?'<span class="tag">가상 예시</span>':""}</b><span>${esc(p.why)}</span></button>`).join("");
+  $("url").value=S.url;
+  document.querySelectorAll("#segN button").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.n===S.n));
+  document.querySelectorAll("#segO button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.o===S.order));
+}
+function rPred(){
+  const d=S.data;$("vidTitle").innerHTML=`${esc(d.title)}${d.sample?'<span class="tag">가상 예시</span>':""}`;
+  $("vidMeta").textContent=`${d.channel||""} · 댓글 ${d.comments.length}개 (${d.order}) · ${d.engine||"바른 형태소 분석"}`;
+  $("mood").innerHTML=MOODS.map(([m,s])=>`<button data-mood="${esc(m)}" aria-pressed="${S.mood===m}"><b>${esc(m)}</b><span>${esc(s)}</span></button>`).join("");
+  document.querySelectorAll("[data-pw]").forEach(i=>i.value=S.pw[+i.dataset.pw]);
+}
+function rFreq(){
+  const cs=S.data.comments,likes=cs.reduce((s,c)=>s+c.l,0),wsum=cs.reduce((s,c)=>s+c.n.length+c.p.length,0);
+  $("tiles").innerHTML=`<div><b>${cs.length}</b><span>댓글</span></div><div><b>${Object.keys(df(cs,"all")).length}</b><span>서로 다른 낱말</span></div><div><b>${(wsum/cs.length).toFixed(1)}</b><span>댓글당 낱말</span></div>`;
+  const hasP=cs.some(c=>c.p.length);
+  const tabs=[["n","명사"],...(hasP?[["p","동사·형용사"]]:[])];if(!tabs.some(t=>t[0]===S.ftab))S.ftab="n";
+  $("ftabs").innerHTML=tabs.map(([k,l])=>`<button role="tab" data-ft="${k}" aria-selected="${S.ftab===k}">${l}</button>`).join("");
+  const t=top(field(),15),mx=t.length?t[0][1]:1,hits=new Set(predHits().map(h=>h.word).filter(Boolean));
+  $("freq").innerHTML=t.map(([w,k],i)=>{const op=S.open===w;return`<button class="fr${hits.has(w)?" hit":""}" data-w="${esc(w)}" aria-expanded="${op}"><span class="rk">${i+1}</span><b>${esc(w)}</b><u style="width:${(k/mx*100).toFixed(1)}%"></u><span class="v">${k}개</span>${op?`<span class="kw">${withWord(w,3).map(c=>`<p>${hl(short(c.t),w)} <span class="note">♥${c.l}</span></p>`).join("")}</span>`:""}</button>`}).join("");
+  $("predCheck").innerHTML=predHtml();
+}
+function predHtml(){return`<b>내 예측 확인</b><br>`+predHits().map(h=>`‘${esc(h.w)}’ → ${h.rank?`전체 ${h.rank}위${h.word!==h.w?` (‘${esc(h.word)}’로 셈)`:""}`:"상위 400위 안에 없음"}`).join("<br>")+`<br>분위기 예측: <b>${esc(S.mood||"")}</b> — 낱말과 댓글을 보고 직접 판단해 보세요.`}
+function rCmp(){
+  const g=groups(),c=compare();
+  document.querySelectorAll("#segC button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.c===S.cmp));
+  $("cmpInfo").textContent=g.info;
+  $("cmpLg").innerHTML=`<span><i style="background:var(--a)"></i>${esc(g.la)}</span><span><i style="background:var(--b)"></i>${esc(g.lb)}</span>`;
+  const rows=l=>l.length?l.map(r=>`<div class="row"><b>${esc(r.w)}</b><span class="bars"><span class="bar a"><u style="width:${(r.pa*100).toFixed(1)}%"></u><span>${pct(r.pa)}</span></span><span class="bar b"><u style="width:${(r.pb*100).toFixed(1)}%"></u><span>${pct(r.pb)}</span></span></span></div>`).join(""):'<p class="note">뚜렷한 차이가 없어요. 이것도 발견이에요!</p>';
+  $("cmp").innerHTML=`<p class="side"><i style="background:var(--a)"></i>${esc(g.la.replace(/ \d+개$/,""))}에 더 많은 말</p>${rows(c.A)}<p class="side"><i style="background:var(--b)"></i>${esc(g.lb.replace(/ \d+개$/,""))}에 더 많은 말</p>${rows(c.B)}`;
+}
+function rCo(){
+  const t=top("all",12).map(x=>x[0]);if(!S.co||!t.includes(S.co))S.co=t[0];
+  $("coPick").innerHTML=t.map(w=>`<button class="chip" data-co="${esc(w)}" aria-pressed="${S.co===w}">${esc(w)}</button>`).join("");
+  const r=cooc(S.co),mx=r.list.length?Math.max(...r.list.map(x=>x.lift)):1;
+  $("coList").innerHTML=`<p class="side">‘${esc(S.co)}’${pj(S.co,"이","가")} 나온 댓글 ${r.n}개에서 유난히 자주 함께 나온 말</p>`+(r.list.length?r.list.map(x=>`<div class="co"><b>${esc(x.x)}</b><u style="width:${(x.lift/mx*100).toFixed(1)}%"></u><span>평소의 ${x.lift.toFixed(1)}배<br>${x.k}개 댓글</span></div>`).join(""):'<p class="note">함께 자주 나온 말이 아직 없어요. 댓글을 더 모으면 보일 수 있어요.</p>')+
+   `<div class="kw" style="padding-left:0">${r.ex.map(c=>`<p>${hl(short(c.t),S.co)} <span class="note">♥${c.l}</span></p>`).join("")}</div>`;
+}
+function rHyp(){$("predCheck2").innerHTML=predHtml();$("predWhy").value=S.predWhy;$("find").value=S.find;$("why").value=S.why}
+function dataBlock(){
+  const d=S.data,f=top("n",12),p=top("p",8),c=compare(),g=groups(),saveCmp=S.cmp;
+  S.cmp=saveCmp==="like"?"time":"like";const c2=compare(),g2=groups();S.cmp=saveCmp;
+  const wl=l=>l.map(r=>`${r.w}(${pct(r.pa)} vs ${pct(r.pb)})`).join(", ")||"뚜렷한 차이 없음";
+  const co=S.co?cooc(S.co):null;
+  const seenL=new Set(),like=[...d.comments].sort((a,b)=>b.l-a.l).filter(c=>{const t=c.t.replace(/[^가-힣A-Za-z0-9]/g,"");return seenL.has(t)?false:seenL.add(t)}).slice(0,8).map(c=>`  - (♥${c.l}) ${short(c.t)}`).join("\n");
+  const [L,T]=saveCmp==="like"?[[g,c],[g2,c2]]:[[g2,c2],[g,c]];
+  return`■ 데이터 요약
+- 영상: ${d.title}${d.sample?" (연습용 가상 데이터)":""}
+- 수집한 댓글: ${d.comments.length}개 (${d.order}), 분석: ${d.engine||"바른 형태소 분석"}
+- 많이 나온 명사(나온 댓글 수): ${f.map(([w,k])=>`${w} ${k}`).join(", ")}
+${p.length?`- 많이 나온 동사·형용사: ${p.map(([w,k])=>`${w} ${k}`).join(", ")}\n`:""}- ${L[0].la} vs ${L[0].lb} — 괄호는 각 무리 댓글 중 그 낱말이 나온 비율
+  · 좋아요 많은 댓글에 더 많은 말: ${wl(L[1].A)}
+  · 나머지 댓글에 더 많은 말: ${wl(L[1].B)}
+- ${T[0].la} vs ${T[0].lb}
+  · 초기 댓글에 더 많은 말: ${wl(T[1].A)}
+  · 나중 댓글에 더 많은 말: ${wl(T[1].B)}
+${co&&co.list.length?`- '${S.co}'${pj(S.co,"과","와")} 함께 자주 나온 말(평소의 몇 배): ${co.list.map(x=>`${x.x} ${x.lift.toFixed(1)}배`).join(", ")}\n`:""}- 좋아요가 가장 많은 댓글 8개:
+${like}
+`}
+function mine(){return`■ 내 생각
+- 보기 전 예측: 분위기 '${S.mood}', 많이 나올 낱말 ${S.pw.filter(Boolean).join(", ")}
+- 예측과 비교: ${S.predWhy.trim()}
+- 내 발견: ${S.find.trim()}
+- 내 가설: ${S.why.trim()}`}
+function buildPrompt(){return`[유튜브 댓글 탐구 – 내 가설 검증 요청]
+너는 미디어 리터러시 탐구 코치야. 나는 고등학생이고, 유튜브 댓글을 형태소 분석해서 발견과 가설을 세웠어.
+
+${dataBlock()}
+${mine()}
+
+■ 부탁
+1. 정답이나 네 해석을 먼저 말하지 마. 내 가설을 평가만 해 줘.
+2. 위 데이터 안에서만, 내 가설을 지지하는 근거 2개와 약하게 만드는 반례 2개를 찾아 줘. 낱말이나 댓글을 그대로 인용해.
+3. 내 발견이 다른 이유 때문일 가능성을 짚어 줘. 예: 댓글을 쓰는 사람은 시청자 일부일 뿐이다, 인기순 정렬은 알고리즘이 고른다, 수집한 댓글 수가 적다, 형태소 분석이 신조어·줄임말을 잘못 나눴을 수 있다.
+4. 내 가설을 더 정확하게 고치려면 무엇을 더 확인해야 할지 질문 3개만 해 줘. 고친 문장은 내가 직접 쓸게.
+5. 데이터에 없는 내용은 추측하지 말고 "데이터에 없음"이라고 말해 줘.`}
+function rPrompt(){$("prompt").textContent=buildPrompt();$("rebut").value=S.rebut;$("final").value=S.final;$("copied").textContent=""}
+
+const PATHS=[
+{id:"debate",t:"토론으로",s:["토론 주제 제안","찬반 논쟁 구조화"],d:"댓글창에서 부딪히는 생각을 논제로 바꿔 찬반 쟁점을 짜요.",
+ ask:`1. 이 댓글들에서 실제로 부딪히는 생각을 바탕으로 토론 논제 후보 3개를 '~해야 한다' 형식으로 제안하고, 각 논제가 왜 논쟁적인지 한 줄씩 설명해 줘.
+2. 각 논제의 핵심 쟁점(필요성·실현 가능성·부작용)을 찬성/반대 표로 정리해 줘. 댓글에서 나온 근거와 네 일반 지식을 구분해서 표시해.
+3. 내 입장과 근거는 대신 쓰지 말고, 내가 놓치기 쉬운 반론 2개만 질문 형태로 던져 줘.`,
+ f:[["논제","내가 고르거나 고친 토론 논제",""],["입장","내 입장과 핵심 근거 (댓글 데이터 인용)",""],["반론","예상 반론과 나의 재반박",""]]},
+{id:"critical",t:"비판적으로",s:["비판적 사고 질문","미디어 편향 분석"],d:"댓글창은 누구의 목소리로 채워지는지 따져요.",
+ ask:`1. 댓글창이 시청자 전체의 생각을 대표한다고 볼 수 있는지 따져 줘. 누가 댓글을 쓰고 누가 안 쓰는지, 인기순 정렬과 좋아요가 어떤 목소리를 키우는지 짚어 줘.
+2. 위 데이터에서 '크게 들리는 목소리'와 '거의 안 들리는 목소리'를 추정해 줘. 추정이라는 점을 밝혀.
+3. 영상 자체(제목·구성)가 댓글 반응을 어떤 방향으로 이끌었을 가능성을 점검할 기준을 알려 줘.
+4. 내가 스스로 답해 볼 비판적 사고 질문 5개를 줘. 답은 하지 마.`,
+ f:[["빠진","댓글창에서 빠진 목소리나 관점",""],["질문","내가 고른 비판적 질문과 나의 답",""],["독자","댓글을 볼 때 조심할 점",""]]},
+{id:"science",t:"과학적으로",s:["과학적 탐구 설계","가설·검증 방법론"],d:"내 결론을 검증할 수 있는 연구 설계로 바꿔요.",
+ ask:`1. 내 고친 결론을 검증 가능한 연구 질문과 가설로 바꾸는 과정을 단계별로 안내해 줘. 완성 문장은 내가 쓸 거니까 빈칸 있는 틀로만 줘.
+2. 검증 방법을 제안해 줘. 예: 비슷한 영상 여러 개의 댓글 비교, 댓글을 기준표로 직접 분류하는 내용 분석, 좋아요 수와 낱말의 관계 살피기.
+3. 표본(영상 몇 개, 댓글 몇 개, 인기순/최신순)을 어떻게 정할지, 형태소 분석의 한계를 어떻게 보완할지 알려 줘.
+4. 어떤 결과가 나오면 내 가설이 틀린 것인지(반증 조건) 스스로 생각해 보도록 질문해 줘.
+5. DBpia에서 선행연구를 찾을 검색어 3개를 추천해 줘.`,
+ f:[["질문","나의 연구 질문",""],["가설","가설, 그리고 이런 결과가 나오면 틀린 것 (반증 조건)",""],["방법","데이터·표본·분석 방법",""]]},
+{id:"creative",t:"창의적으로",s:["창의적 문제해결","대안적 시각 탐색"],d:"댓글창에 없던 시각으로 다시 보고, 더 나은 소통 방법을 떠올려요.",
+ ask:`1. 이 댓글창에 거의 나오지 않은 대안적 시각 3가지를 제안하고, 각각 누구의 시각인지(예: 당사자, 어린 시청자, 다른 나라 사람) 알려 줘.
+2. 나는 그중 하나의 시각으로 '공감을 많이 받을 만한 댓글'을 직접 써 볼 거야. 좋은 댓글의 조건 3가지만 알려 주고 대신 쓰지는 마.
+3. 댓글창이 싸움이 아니라 생산적인 대화가 되게 하는 아이디어를 떠올리도록 돕는 질문 3개를 줘.`,
+ f:[["시각","내가 고른 대안적 시각",""],["댓글","그 시각으로 직접 쓴 댓글",""],["아이디어","더 나은 댓글 문화를 위한 아이디어",""]]},
+{id:"civic",t:"시민으로",s:["민주시민 역량","시민 참여·공론장"],d:"댓글창이 공론장 역할을 하는지, 나는 어떻게 참여할지 생각해요.",
+ ask:`1. 이 댓글창이 공론장(서로 다른 의견이 근거를 들어 오가는 곳)으로서 잘 작동하는지, 위 데이터를 근거로 평가 기준을 제시해 줘. 판단은 내가 할게.
+2. 좋아요와 인기순 정렬이 여론처럼 보이는 효과를 어떻게 만들 수 있는지 설명해 줘.
+3. 고등학생인 내가 온라인 공론장에 책임 있게 참여하는 방법을 현실적으로 알려 줘. 내 다짐이나 의견은 내가 쓸게.`,
+ f:[["평가","이 댓글창은 공론장으로서 어떤가 (근거와 함께)",""],["참여","내가 해 볼 참여 방법",""],["의견","내 의견 한 문단 (직접 쓰기)",""]]},
+{id:"multi",t:"여러 학문으로",s:["통섭적 분석","다학제적 접근"],d:"같은 댓글창을 언어학·심리학·사회학·정보과학 렌즈로 봐요.",
+ ask:`1. 이 댓글 데이터를 볼 수 있는 학문 렌즈 5개(예: 언어학, 심리학, 사회학, 정보과학, 윤리학)를 제시하고, 렌즈마다 핵심 개념 1개와 그 렌즈가 던질 질문 1개를 알려 줘.
+2. 내 발견이 어떤 렌즈와 가장 가까운지 짚어 줘.
+3. 나는 렌즈 두 개를 골라 연결해 볼 거야. 연결에 도움이 되는 질문 2개와 DBpia 검색어 3개를 추천해 줘. 연결한 문장은 내가 쓸게.`,
+ f:[["렌즈","내가 고른 두 학문 렌즈와 각각의 질문",""],["연결","두 렌즈를 이은 나의 통합 질문",""],["검색","더 찾아볼 자료 (DBpia 검색어 등)",""]]}];
+const pathDone=P=>{const v=S.paths[P.id]||{};return P.f.every(([k])=>(v[k]||"").trim().length>=5)};
+function pathPrompt(P){return`[유튜브 댓글 탐구 – ${P.t} 이어 가기]
+너는 고등학생의 탐구를 돕는 코치야. 나는 유튜브 댓글을 형태소 분석해 발견과 가설을 세웠고, 이제 '${P.s.join("·")}' 방향의 탐구로 이어 가려고 해.
+
+${dataBlock()}
+${mine()}
+- 인정한 반례: ${S.rebut.trim()}
+- 고친 결론: ${S.final.trim()}
+
+■ 부탁
+${P.ask}
+
+■ 공통 규칙
+- 내가 직접 써야 할 부분(입장, 가설, 댓글, 의견 등)은 대신 쓰지 말고 질문, 기준, 빈칸 있는 틀로만 도와줘.
+- 위 데이터에서 나온 내용과 네 일반 지식을 구분해서 말해 줘. 데이터에 없는 사실은 지어내지 마.
+- 고등학생이 읽기 쉽게 번호를 붙여 짧게 답해 줘.`}
+function rPath(){
+  if(!S.path){$("paths").innerHTML=`<div class="pgrid">${PATHS.map(P=>`<button class="pcard" data-path="${P.id}"><b>${esc(P.t)}${pathDone(P)?' <span class="tag">완료</span>':""}</b><span class="ps">${P.s.map(esc).join("<br>")}</span><span class="pd">${esc(P.d)}</span></button>`).join("")}</div>`;return}
+  const P=PATHS.find(x=>x.id===S.path),v=S.paths[P.id]||(S.paths[P.id]={});
+  $("paths").innerHTML=`<div class="card"><div class="ph"><h3>${esc(P.t)}</h3><button class="btn ghost sm" data-back="1">다른 방향 고르기</button></div><p class="mute">${P.s.map(esc).join(" · ")} — ${esc(P.d)}</p>
+  <p><b>① 질문을 복사해 내 AI에게 붙여 넣고</b>, <b>② AI 답을 참고해 아래 칸을 내 말로</b> 채워요. AI 답을 그대로 옮기지 말고, 고르고 고치고 덧붙여 주세요.</p>
+  <button class="btn" data-copypath="1">AI 질문 복사하기</button><span class="ok" id="copied3"></span><div class="prompt">${esc(pathPrompt(P))}</div></div>
+  ${P.f.map(([k,l,ph])=>`<label class="f" for="pf-${k}">${esc(l)}</label><textarea id="pf-${k}" data-pf="${k}" placeholder="${esc(ph)}">${esc(v[k]||"")}</textarea>`).join("")}`;
+}
+function resultText(){return`[댓글 렌즈] ${S.data.title}${S.data.sample?" (가상 예시)":""}
+예측: ${S.mood} / ${S.pw.join(", ")}
+예측과 비교: ${S.predWhy.trim()}
+발견: ${S.find.trim()}
+가설: ${S.why.trim()}
+인정한 반례: ${S.rebut.trim()}
+고친 결론: ${S.final.trim()}${PATHS.filter(pathDone).map(P=>`\n\n[${P.t}: ${P.s.join("·")}]\n`+P.f.map(([k,l])=>`${l}: ${S.paths[P.id][k].trim()}`).join("\n")).join("")}`}
+function rResult(){
+  const b=(l,v,strong)=>`<div class="blk"><span class="mute">${l}</span><p>${strong?"<b>":""}${esc(v)}${strong?"</b>":""}</p></div>`;
+  $("result").innerHTML=`<header><b>${esc(S.data.title)}</b>${S.data.sample?'<span class="tag">가상 예시</span>':""}<div class="mute">댓글 ${S.data.comments.length}개 · ${esc(S.data.engine||"")}</div></header>`+
+   b("보기 전 예측",`${S.mood} · ${S.pw.join(", ")}`)+b("발견",S.find.trim())+b("가설",S.why.trim())+b("인정한 반례",S.rebut.trim())+b("고친 결론",S.final.trim(),1)+
+   PATHS.filter(pathDone).map(P=>`<div class="blk"><span class="tag" style="margin:0">${esc(P.t)}</span>${P.f.map(([k,l])=>`<div class="mute">${esc(l)}</div><p>${esc(S.paths[P.id][k].trim())}</p>`).join("")}</div>`).join("");
+  /* 축제 쿠폰 연동 자리 */
+  try{window.parent!==window&&window.parent.postMessage({type:"booth-complete",booth:"comment-lens"},"*")}catch(e){}
+}
+async function copy(text,el){try{await navigator.clipboard.writeText(text);el.textContent="복사했어요"}catch(e){el.textContent="길게 눌러 직접 복사해 주세요"}}
+function resetWork(){Object.assign(S,{open:null,co:null,mood:null,pw:["","",""],predWhy:"",find:"",why:"",rebut:"",final:"",path:null,paths:{},cmp:"like"})}
+
+/* ---------- 이벤트 ---------- */
+document.addEventListener("click",e=>{
+  const t=e.target.closest("button");if(!t)return;const d=t.dataset;
+  if(d.src){S.src=S.src===d.src?null:d.src;if(S.src)S.url="";return render()}
+  if(d.n){S.n=+d.n;return render()}
+  if(d.o){S.order=d.o;return render()}
+  if(d.mood){S.mood=d.mood;return render()}
+  if(d.ft){S.ftab=d.ft;S.open=null;return render()}
+  if(d.w){S.open=S.open===d.w?null:d.w;return render()}
+  if(d.c){S.cmp=d.c;return render()}
+  if(d.co){S.co=d.co;return render()}
+  if(d.path){S.path=d.path;S.paths[S.path]=S.paths[S.path]||{};render();return scrollTo(0,0)}
+  if(d.back){S.path=null;return render()}
+  if(d.copypath)return copy(pathPrompt(PATHS.find(x=>x.id===S.path)),$("copied3"));
+});
+const fields={predWhy:"predWhy",find:"find",why:"why",rebut:"rebut",final:"final"};
+document.addEventListener("input",e=>{const t=e.target;
+  if(t.id==="url"){S.url=t.value;if(t.value.trim())S.src="url";else if(S.src==="url")S.src=null;document.querySelectorAll(".pick").forEach(b=>b.setAttribute("aria-pressed",S.src===b.dataset.src))}
+  else if(t.dataset.pw)S.pw[+t.dataset.pw]=t.value;
+  else if(t.dataset.pf)S.paths[S.path][t.dataset.pf]=t.value;
+  else if(fields[t.id])S[fields[t.id]]=t.value;
+  upd();save();
+});
+$("next").addEventListener("click",async()=>{
+  if(gate()||busy)return;
+  if(S.step===0){busy=true;upd();$("err").textContent="";
+    try{const d=await collect();d.comments.forEach(c=>{c.n=c.n||[];c.p=c.p||[]});S.data=d;resetWork();S.step=1;busy=false;$("load").hidden=true;render();scrollTo(0,0)}
+    catch(err){busy=false;$("err").textContent=err.message;$("load").hidden=true;upd()}return}
+  if(S.step===8){S.step=0;S.data=null;S.src=null;resetWork()}else S.step++;
+  render();scrollTo(0,0);
+});
+$("prev").addEventListener("click",()=>{if(S.step){S.step--;render();scrollTo(0,0)}});
+$("more").addEventListener("click",()=>{S.step=7;S.path=null;render();scrollTo(0,0)});
+$("again").addEventListener("click",()=>{S.step=0;S.data=null;S.src=null;resetWork();render();scrollTo(0,0)});
+$("copyP").addEventListener("click",()=>copy(buildPrompt(),$("copied")));
+$("copyR").addEventListener("click",()=>copy(resultText(),$("copied2")));
+
+const old=store.get();if(old&&old.data&&old.data.comments){Object.assign(S,old)}else if(old){S.n=old.n||300;S.order=old.order||"relevance"}
+if(!S.data)S.step=0;
+render();
+}
+</script>
+</body>
+</html>

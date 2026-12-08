@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>프레임 렌즈</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">
+<style>
+/* VOICE: 학생들이 매일 쓰는 금융·생활 앱처럼 담백하게, 발견은 큰 글씨 한 문장으로
+   IDEA: 안경 — 왼쪽 렌즈(파랑)와 오른쪽 렌즈(주황)로 두 대상을 겹쳐 보는 비교 안경
+   PICTURE: 머리의 안경 로고, 단계가 바뀔 때 렌즈 초점이 맞듯 또렷해지는 화면
+   COLOUR and TYPE: 흰 바탕, 연회색 묶음 칸, 파랑 #3182f6 하나와 비교용 주황 — Pretendard 700/600/400
+   LAYOUT: 휴대폰 한 손 단계형, 위 안경·진행 막대 · 아래 큰 버튼 */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17171c);--bg2:light-dark(#f2f4f6,#232329);--card:light-dark(#fff,#232329);--ink:light-dark(#191f28,#ececef);--sub:light-dark(#4e5968,#b3bac4);--mute:light-dark(#8b95a1,#858c96);--line:light-dark(#e5e8eb,#33333b);--blue:light-dark(#3182f6,#4c93ff);--blueS:light-dark(#e8f3ff,#1d2a40);--a:light-dark(#3182f6,#4c93ff);--b:light-dark(#ff8a3d,#e2721f);--aS:light-dark(#eef5ff,#1c2535);--bS:light-dark(#fff3ea,#33261c);--ok:light-dark(#0e8a5f,#4cc38a);--warn:light-dark(#e42939,#ff7b86);--shadow:light-dark(rgba(0,27,55,.08),rgba(0,0,0,.4))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{scroll-padding-bottom:120px;scroll-padding-top:12px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Pretendard Variable",Pretendard,-apple-system,system-ui,sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere;letter-spacing:-.01em}
+h1,h2,h3{line-height:1.3;text-wrap:balance;margin:0;letter-spacing:-.025em}
+h2{font-size:24px;font-weight:700;margin-bottom:14px}
+h3{font-size:18px;font-weight:700;margin:44px 0 12px}
+p{margin:.75em 0}.mute{color:var(--mute);font-size:14px}.note{font-size:13px;color:var(--mute)}
+b,strong{font-weight:700}
+button,input,textarea,select{font:inherit;color:inherit;letter-spacing:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.wrap{max-width:640px;margin:0 auto;padding:0 24px}
+
+/* 머리: 안경 */
+.top{position:sticky;top:0;z-index:4;background:var(--bg);padding:16px 0 14px}
+.top .hbar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:10px}
+.brand b{display:block;font-size:17px;line-height:1.2}.brand small{display:block;font-size:12px;color:var(--mute)}
+.specs{width:54px;height:26px;color:var(--ink);flex:none}
+.lensA,.lensB{fill-opacity:.14;transition:fill-opacity .5s ease}.lensA{fill:var(--a)}.lensB{fill:var(--b)}
+.top.hasA .lensA,.top.hasB .lensB{fill-opacity:.5}
+.shine{fill:#fff;opacity:.9;transform:skewX(-20deg) translateX(0)}
+.specs.shine-on .shine{animation:shine .9s cubic-bezier(.3,.7,.2,1)}
+@keyframes shine{from{transform:skewX(-20deg) translateX(0)}to{transform:skewX(-20deg) translateX(92px)}}
+.stepno{font-size:13px;font-weight:600;color:var(--mute);font-variant-numeric:tabular-nums}
+.steps{display:flex;gap:4px;margin-top:14px}
+.steps i{flex:1;height:4px;border-radius:2px;background:var(--bg2);transition:background .3s}
+.steps i.on{background:var(--blue)}
+
+/* 단계 전환: 초점이 맞듯 */
+main.wrap{padding:40px 24px 190px}.step{display:none}.step.on{display:block}
+.step.enter{animation:focusIn .55s cubic-bezier(.2,.8,.2,1) both}
+@keyframes focusIn{from{clip-path:circle(8% at 50% 0);filter:blur(10px);opacity:.3;transform:scale(1.02)}to{clip-path:circle(150% at 50% 0);filter:blur(0);opacity:1;transform:none}}
+.step.enter .bar u,.step.enter .fr u,.step.enter .co u{animation:grow .7s .2s cubic-bezier(.2,.8,.2,1) both;transform-origin:left}
+@keyframes grow{from{transform:scaleX(0)}}
+
+/* 공통 조각 */
+.lead{font-size:17px;color:var(--sub);margin:14px 0 24px}
+.card{background:var(--bg2);border-radius:22px;padding:24px 22px;margin:32px 0}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:6px;background:var(--blueS);color:var(--blue);margin-left:6px;vertical-align:2px}
+input[type=text],input[type=url],textarea,select{width:100%;font-size:16px;padding:14px 16px;border:0;border-radius:14px;background:var(--bg2);transition:box-shadow .2s}
+input:focus,textarea:focus{outline:0;box-shadow:0 0 0 2px var(--blue) inset}
+input::placeholder,textarea::placeholder{color:var(--mute)}
+textarea{min-height:100px;resize:vertical}
+label.f{display:block;font-size:15px;font-weight:600;color:var(--sub);margin:28px 0 10px}
+details{margin:28px 0}summary{cursor:pointer;font-weight:600;color:var(--sub);min-height:44px;display:flex;align-items:center}
+.file{display:block;width:100%;padding:14px;border:1.5px dashed var(--line);border-radius:14px;background:var(--bg)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:56px;padding:0 22px;border-radius:16px;border:0;background:var(--blue);color:#fff;font-size:17px;font-weight:600;transition:transform .12s,background .2s}
+.btn:active{transform:scale(.97)}
+.btn.ghost{background:var(--bg2);color:var(--sub)}
+.card .btn.ghost,.hyp .btn.ghost{background:var(--card)}
+.btn.sm{min-height:40px;padding:0 14px;font-size:14px;border-radius:12px}
+.btn[disabled]{background:light-dark(#c9dfff,#2a3a55);color:light-dark(#fff,#7d8aa0);cursor:not-allowed}
+.ok{color:var(--ok);font-weight:600;font-size:14px;margin-left:10px}
+.err{color:var(--warn);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}
+.chip{border:0;background:var(--bg2);border-radius:12px;padding:11px 16px;min-height:44px;font-weight:600;color:var(--sub);transition:transform .12s,background .2s,color .2s}
+.chip:active{transform:scale(.96)}
+.chip small{color:var(--mute);margin-left:4px;font-weight:500}
+.chip[aria-pressed=true]{background:var(--blue);color:#fff}.chip[aria-pressed=true] small{color:#fff;opacity:.8}
+.chip.A{background:var(--a);color:#fff}.chip.B{background:var(--b);color:#fff}.chip.A small,.chip.B small{color:#fff;opacity:.85}
+.tabs{display:flex;gap:4px;margin:24px 0 8px;padding:4px;background:var(--bg2);border-radius:14px;overflow-x:auto}
+.tabs button{flex:1;border:0;border-radius:10px;padding:8px 14px;min-height:40px;background:transparent;font-weight:600;color:var(--mute);white-space:nowrap}
+.tabs button[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 4px var(--shadow)}
+.seg{display:flex;gap:4px;flex-wrap:wrap;margin:8px 0 4px;padding:4px;background:var(--bg2);border-radius:14px}
+.seg button{flex:1;border:0;background:transparent;border-radius:10px;min-height:44px;padding:6px 4px;font-weight:600;color:var(--mute);white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 4px var(--shadow)}
+.legend{display:flex;gap:18px;font-size:14px;margin:14px 0;flex-wrap:wrap;color:var(--sub)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.side{font-size:16px;font-weight:700;margin:36px 0 8px;display:flex;align-items:center;gap:8px}
+.side i{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
+.row{display:grid;grid-template-columns:minmax(0,7em) minmax(0,1fr);gap:4px 12px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:17px 4px;min-height:62px;transition:background .2s,transform .12s}
+.row:active{transform:scale(.99)}
+.row b{font-size:16px;font-weight:600;overflow-wrap:anywhere}
+.row[aria-expanded=true]{background:var(--bg2);border-radius:18px;border-color:transparent;padding:17px 16px;margin:6px 0}
+.bars{display:grid;gap:7px}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) 3.2em;gap:8px;align-items:center;font-size:13px;font-weight:600;color:var(--sub);font-variant-numeric:tabular-nums}
+.bar span{text-align:right;white-space:nowrap}
+.bar u{display:block;height:8px;border-radius:4px;text-decoration:none;min-width:3px}
+.bar.a u{background:var(--a)}.bar.b u{background:var(--b)}.bar.n u{background:var(--blue)}
+.hl{grid-column:1/-1;font-size:14px;padding:10px 0 0;color:var(--sub)}
+.hl p{margin:8px 0;padding:12px 14px;background:var(--card);border-radius:12px;border-left:3px solid}
+.hl .ha{border-color:var(--a)}.hl .hb{border-color:var(--b)}.hl .hn{border-color:var(--blue)}
+mark{background:light-dark(#fff1b8,#4d4214);color:inherit;border-radius:3px;padding:0 2px}
+.q{border-radius:18px;background:var(--blueS);color:var(--ink);padding:20px 22px;margin:32px 0;font-weight:600}
+.prompt{white-space:pre-wrap;font-size:13px;line-height:1.65;max-height:260px;overflow:auto;background:var(--bg);border-radius:16px;padding:18px;margin:18px 0;color:var(--sub)}
+.hyp{border-radius:22px;padding:24px 22px;margin:32px 0;background:var(--aS)}
+.hyp.B{background:var(--bS)}
+.hyp h3{margin:0 0 16px}
+.hyp .chip:not([aria-pressed=true]),.hyp .fr:not([aria-pressed=true]){background:var(--card)}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:28px 0}
+.pcard{display:flex;flex-direction:column;gap:6px;text-align:left;background:var(--bg2);border:0;border-radius:20px;padding:20px 18px;min-height:44px;transition:transform .12s}
+.pcard:active{transform:scale(.97)}
+.pcard b{font-size:18px;font-weight:700}
+.pcard .ps{font-size:13px;font-weight:600;color:var(--blue);line-height:1.45}.pcard .pd{font-size:13px;color:var(--mute)}
+.ph{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.ph h3{margin:0}
+.res{border-radius:22px;overflow:hidden;background:var(--bg2)}
+.res header{padding:26px 22px 10px}
+.res header b{font-size:21px;font-weight:700;letter-spacing:-.02em}
+.res .blk,.res .fin,.res .path{padding:18px 22px;border-top:1px solid var(--line)}
+.res .blk:first-of-type{border-top:0}
+.res p{margin:4px 0 6px}
+.row2{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}.row2 .btn{flex:1 1 auto}
+.nav{position:fixed;left:0;right:0;bottom:0;background:linear-gradient(transparent,var(--bg) 22%);padding:22px 0 calc(12px + env(safe-area-inset-bottom));z-index:5}
+.nav .wrap{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.nav .btn{flex:1}.nav .ghost{flex:0 0 auto;min-width:76px}
+.nav small{flex:1 1 100%;text-align:center;color:var(--mute);font-size:13px;order:-1}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.topics{display:grid;gap:12px;margin:28px 0}
+.topic{display:block;width:100%;text-align:left;background:var(--bg2);border:0;border-radius:20px;padding:20px 22px;min-height:44px;transition:transform .12s,box-shadow .2s}
+.topic:active{transform:scale(.98)}
+.topic[aria-pressed=true]{background:var(--blueS);box-shadow:0 0 0 2px var(--blue) inset}
+.topic b{font-size:18px;font-weight:700}.topic span{display:block;color:var(--mute);font-size:14px;margin-top:2px}.topic span.tag{display:inline-block;margin-top:0}
+.ex{background:var(--bg2);border-radius:22px;padding:22px;margin:28px 0}.ex p{margin:10px 0}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:6px;margin-right:8px;vertical-align:1px}.pill.a{background:var(--aS);color:var(--a)}.pill.b{background:var(--bS);color:var(--b)}
+.big{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:28px 0}
+.big div{border-radius:20px;padding:18px 18px;background:var(--bg2);color:var(--sub);font-size:14px}
+.big div::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:0}
+.big .A::before{background:var(--a)}.big .B::before{background:var(--b)}
+.big b{display:block;color:var(--ink);font-size:clamp(28px,8vw,36px);font-weight:700;letter-spacing:-.03em;line-height:1.2;margin-top:4px}
+.fig{position:relative;min-height:220px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;font-weight:600;padding:6px 10px;border-radius:10px;white-space:nowrap;display:none;z-index:2}
+.frames{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:12px 0}
+.fr{text-align:left;border:0;background:var(--card);border-radius:16px;padding:16px;min-height:44px;transition:transform .12s,box-shadow .2s}
+.fr:active{transform:scale(.97)}
+.fr b{display:block;font-size:16px;font-weight:700}.fr span{font-size:13px;color:var(--sub)}
+.fr em{display:block;font-style:normal;font-size:12px;color:var(--mute);margin-top:10px}
+.fr[aria-pressed=true]{box-shadow:0 0 0 2px var(--blue) inset;background:var(--blueS)}
+.res .two{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line)}.res .two div{padding:18px 22px;color:var(--sub);font-size:14px}
+.res .two div:first-child{border-right:1px solid var(--line)}
+.res .two div::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.res .two div:first-child::before{background:var(--a)}.res .two div:last-child::before{background:var(--b)}
+.res .two b{display:block;color:var(--ink);font-size:20px;font-weight:700;line-height:1.3;margin:2px 0}
+.ttiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:28px 0}
+.ttiles div{background:var(--bg2);border-radius:18px;padding:16px}
+.ttiles b{display:block;font-size:clamp(22px,6vw,28px);font-weight:700;letter-spacing:-.03em;line-height:1.2}.ttiles span{font-size:13px;color:var(--mute)}
+.row b small{display:block;font-size:12px;color:var(--mute);font-weight:400;margin-top:2px}
+.lensbox{position:relative;margin:20px 0 4px;padding:24px 22px;border-radius:18px;background:var(--bg);overflow:hidden}
+.lensbox::after{content:"";position:absolute;width:120px;height:120px;border-radius:50%;right:-30px;top:-40px;background:radial-gradient(circle,light-dark(rgba(49,130,246,.10),rgba(76,147,255,.16)),transparent 70%);animation:drift 6s ease-in-out infinite alternate;pointer-events:none}
+@keyframes drift{to{transform:translate(-60px,40px)}}
+.tt{font-size:21px;font-weight:700;line-height:1.4;letter-spacing:-.02em;margin:0}
+.tt.pop{animation:focusIn .5s cubic-bezier(.2,.8,.2,1)}
+.tagrow{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 2px}.tagrow span{border-radius:8px;padding:3px 10px;font-size:13px;font-weight:600}
+.tagrow .s0{background:var(--blueS);color:var(--blue)}.tagrow .s1{background:var(--bS);color:var(--b)}.tagrow .s2{background:var(--bg2);color:var(--sub)}
+.tw{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0;align-items:baseline}.tw span{background:var(--bg2);border-radius:10px;padding:4px 10px;font-weight:700}.tw small{font-size:12px;color:var(--mute);font-weight:500}
+.devo{background:var(--bg2);border-radius:20px;padding:20px 22px;margin:12px 0}.devo b{font-size:16px}.devo ul{margin:6px 0 0;padding-left:18px;font-size:14px;color:var(--sub)}
+.mine{background:var(--blueS)}.mine input{background:var(--card)}
+.tt{margin:0 0 4px}
+#anat .ph{margin-bottom:4px}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap hbar">
+    <div class="brand">
+      <svg class="specs" viewBox="0 0 64 30" aria-hidden="true">
+        <defs><clipPath id="lensClip"><circle cx="16" cy="15" r="11"/><circle cx="48" cy="15" r="11"/></clipPath></defs>
+        <circle class="lensA" cx="16" cy="15" r="11"/><circle class="lensB" cx="48" cy="15" r="11"/>
+        <g clip-path="url(#lensClip)"><rect class="shine" x="-12" y="-6" width="7" height="42"/></g>
+        <g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><circle cx="16" cy="15" r="11"/><circle cx="48" cy="15" r="11"/><path d="M27 13q5-4 10 0M5 12 1 8M59 12l4-4"/></g>
+      </svg>
+      <span><b>프레임 렌즈</b><small>같은 사건, 두 신문은 어떤 틀로 볼까</small></span>
+    </div>
+    <span class="stepno" id="stepNo"></span>
+  </div>
+  <div class="wrap"><div class="steps" id="steps"></div></div>
+</header>
+
+<main class="wrap">
+
+<section class="step on" data-s="0">
+  <h2>1. 탐구할 사건 고르기</h2>
+  <p class="lead">프레임은 기사가 사건을 바라보는 <b>틀</b>이에요. 같은 ‘지방소멸’도 돈 문제로 쓸 수도, 주민의 삶으로 쓸 수도 있죠. 빅카인즈 데이터로 직접 확인해 봐요.</p>
+  <div class="ex"><p class="mute">예를 들어 ‘폭설’이라는 같은 사건도</p>
+    <p><span class="pill a">정책·해결</span>도, 제설 예산 2배로… 대응 매뉴얼 손본다</p>
+    <p><span class="pill b">인간적 관심</span>눈길 뚫고 도시락 배달한 집배원 이야기</p>
+    <p class="mute">어떤 말을 고르고, 누구를 등장시키느냐가 틀을 만들어요. 혼자서 8단계만 따라오면 돼요. 중간에 나가도 이 기기에 저장돼요.</p></div>
+  <div class="topics" id="topics"></div>
+  <details>
+    <summary>내 빅카인즈 파일로 하기</summary>
+    <p class="mute">빅카인즈 → 뉴스 검색 → ‘분석 결과 다운로드’로 받은 엑셀(.xlsx)을 올리세요. 파일은 이 기기 안에서만 읽어요.</p>
+    <input class="file" type="file" id="myFile" accept=".xlsx,.xls,.csv">
+    <p class="mute" id="myMsg"></p>
+  </details>
+</section>
+
+<section class="step" data-s="1">
+  <h2>2. 이 사건, 제목은 어떻게 지었을까</h2>
+  <p>기자들이 이 사건에 붙인 제목을 모두 모았어요. 제목은 독자가 가장 먼저 만나는 틀이에요. 어떤 느낌으로 짓는지 살펴봐요.</p>
+  <div class="ttiles" id="ttiles"></div>
+  <div class="card" id="anat"></div>
+  <h3>자주 쓰는 제목 장치</h3>
+  <p class="note">막대는 전체 제목 중 몇 %인지예요. 누르면 실제 제목이 보여요.</p>
+  <div id="tfeat"></div>
+  <h3>제목은 어떻게 끝맺을까</h3>
+  <div id="tend"></div>
+  <h3>제목의 단골 낱말</h3>
+  <div id="twords"></div>
+  <h3>언론사별로 눈에 띄는 습관</h3>
+  <div id="tdev"></div>
+  <div class="card mine">
+    <h3 style="margin-top:0">내가 기자라면?</h3>
+    <label class="f" for="myHead" style="margin-top:4px">이 사건에 내가 붙일 제목 (선택)</label>
+    <input type="text" id="myHead" maxlength="60" placeholder="예: 버스가 끊긴 마을, 남은 사람들의 겨울">
+    <div id="myTags"></div>
+  </div>
+</section>
+
+<section class="step" data-s="2">
+  <h2>3. 비교할 언론사 두 곳</h2>
+  <p>먼저 누른 곳이 <b style="color:var(--a)">파랑</b>, 다음이 <b style="color:var(--b)">주황</b>이에요. 성격이 다른 두 곳(예: 전국지와 지역지)을 고르면 차이가 잘 보여요.</p>
+  <div class="chips" id="outlets"></div>
+</section>
+
+<section class="step" data-s="3">
+  <h2>4. 얼마나, 언제 보도했나</h2>
+  <div class="big" id="bigN"></div>
+  <div class="card">
+    <h3>달마다 기사 수</h3>
+    <div class="fig" id="lineFig"><svg id="line" role="img" aria-label="월별 기사 수 비교"></svg><div class="tip" id="tip"></div></div>
+    <div class="legend" id="lineLg"></div>
+  </div>
+  <p class="q" id="q2"></p>
+</section>
+
+<section class="step" data-s="4">
+  <h2>5. 어떤 말을 더 자주 썼나</h2>
+  <p>막대는 <b>그 언론사 기사 중 몇 %에 그 단어가 나왔는지</b>예요. 기사 수가 달라도 공정하게 비교할 수 있어요. 단어를 누르면 그 말이 들어간 제목이 보여요.</p>
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <div id="words"></div>
+  <p class="note">차이가 우연일 가능성이 낮은 순서(비율 차이 검정 z값)로 골랐어요. 검색어 자체와 너무 흔한 말은 뺐어요.</p>
+</section>
+
+<section class="step" data-s="5">
+  <h2>6. 내 가설 세우기</h2>
+  <p>AI에게 묻기 전에 <b>내 생각</b>부터 정해요. 프레임 하나와, 그렇게 본 근거 단어를 골라 주세요.</p>
+  <div id="hyps"></div>
+</section>
+
+<section class="step" data-s="6">
+  <h2>7. 내 AI에게 반박 맡기기</h2>
+  <p>아래 글을 복사해 <b>내 휴대폰의 AI 앱</b>(챗GPT, 제미나이 등)에 붙여 넣으세요. AI는 정답을 알려 주지 않고, 데이터 안에서 내 가설의 <b>약한 곳</b>을 찾아 줘요.</p>
+  <div class="card">
+    <button class="btn" id="copyP">질문 복사하기</button><span class="ok" id="copied"></span>
+    <div class="prompt" id="prompt"></div>
+  </div>
+  <div class="card"><h3>AI 답을 읽을 때 이것만 찾아요</h3>
+    <p>① 내 가설을 <b>약하게 만드는 제목이나 단어</b>가 있나?<br>② 프레임이 아니라 <b>다른 이유</b>(기사 수, 지역 언론이라서 등)일 수도 있나?<br>③ AI가 <b>데이터에 없는 말</b>을 지어내지는 않았나? 위 데이터와 꼭 대조해 보세요.</p>
+    <p class="note">AI 앱은 서비스마다 정한 이용 나이 기준을 지켜 주세요.</p></div>
+  <label class="f" for="rebut">AI가 찾은 반례 중 인정할 만한 것 하나 (데이터 속 단어나 제목을 넣어서)</label>
+  <textarea id="rebut" placeholder="예: 한빛일보 제목에도 ‘주민’이 나오는 기사가 있었다"></textarea>
+  <label class="f" for="final">그래서 고친 내 결론 (한두 문장)</label>
+  <textarea id="final" placeholder="예: 한빛일보는 주로 ○○ 프레임이지만, △△한 기사에서는 …"></textarea>
+</section>
+
+<section class="step" data-s="7">
+  <h2>8. 탐구로 나아가기</h2>
+  <p>프레임을 찾은 건 출발점이에요. 이 발견을 어떤 탐구로 이어 갈지 한 방향을 골라 보세요. 끝나면 다른 방향도 더 해 볼 수 있어요.</p>
+  <div id="paths"></div>
+</section>
+
+<section class="step" data-s="8">
+  <h2>탐구 완료!</h2>
+  <p>화면을 캡처하거나 복사해서 탐구 노트에 남겨 두세요.</p>
+  <div class="res" id="result"></div>
+  <div class="row2"><button class="btn" id="copyR">결과 복사하기</button><button class="btn ghost" id="more">다른 방향도 해 보기</button><button class="btn ghost" id="again">다른 사건 해 보기</button><span class="ok" id="copied2"></span></div>
+</section>
+
+<details class="card" id="teacher">
+  <summary>선생님용: 빅카인즈 파일로 주제 만들기</summary>
+  <p class="mute">빅카인즈 엑셀을 올리면 학생 휴대폰에 필요한 요약(언론사별 기사 수·월별 추이·단어 빈도·제목 최대 300개)만 뽑아 코드로 만들어요. 본문은 넣지 않아요. 나온 코드를 축제 사이트 <code>lens/frame-data.js</code>의 <code>FRAME_DATA</code> 배열에 붙여 넣고 다시 배포하면 모든 학생에게 보여요.</p>
+  <label class="f" for="tName">주제 이름</label>
+  <input type="text" id="tName" placeholder="예: 강릉 산불 복구">
+  <label class="f" for="tQuery">검색어 (쉼표로, 단어 비교에서 빠져요)</label>
+  <input type="text" id="tQuery" placeholder="예: 산불, 강릉">
+  <label class="f" for="tFile">빅카인즈 엑셀</label>
+  <input class="file" type="file" id="tFile" accept=".xlsx,.xls,.csv">
+  <p class="mute" id="tMsg"></p>
+  <div id="tOut" hidden><button class="btn" id="tCopy">코드 복사하기</button><span class="ok" id="tCopied"></span><div class="prompt" id="tCode"></div></div>
+</details>
+</main>
+
+<nav class="nav"><div class="wrap"><button class="btn ghost" id="prev">이전</button><button class="btn" id="next">다음</button><small id="hint"></small></div></nav>
+
+<script src="frame-data.js?v=1"></script>
+<script>
+{
+const SID=(new URLSearchParams(location.search).get("sid")||"").replace(/D/g,"").slice(0,4);
+/* 주제 데이터 — 선생님 도구에서 만든 코드를 이 배열에 붙여 넣으세요 */
+const DATASETS=[...(Array.isArray(window.FRAME_DATA)?window.FRAME_DATA:[]),
+{"id":"sample","title":"지방소멸","query":["지방소멸","지방 소멸"],"period":"2025.01–2026.11","sample":true,"outlets":{"한빛일보":{"n":140,"months":{"2025-01":8,"2025-02":5,"2025-03":3,"2025-04":5,"2025-05":6,"2025-06":3,"2025-07":2,"2025-08":7,"2025-09":22,"2025-10":6,"2025-11":7,"2025-12":5,"2026-01":1,"2026-02":8,"2026-03":14,"2026-04":4,"2026-05":4,"2026-06":5,"2026-07":6,"2026-08":3,"2026-09":5,"2026-10":2,"2026-11":9},"kw":{"출생아":68,"인구":65,"청년":64,"지역":63,"고령화":63,"지방":62,"대책":62,"인구감소":60,"국가":56,"수도권":53,"인구정책":52,"위원회":48,"정책":46,"법안":45,"공공기관 이전":45,"정부":42,"세제":40,"균형발전":39,"저출산":38,"예산":38,"국회":36,"수도권 집중":35,"매출":17,"산업단지":13,"소아과":12,"고용":12,"공동체":12,"생산성":12,"부동산":11,"성장률":11,"투자":10,"창업":10,"의료":9,"일자리":9,"소멸위험지수":9,"주민":8,"마을":8,"농촌":8,"기업":8,"어르신":8,"귀촌":7,"빈집":6,"강원":6,"폐교":4,"학교":4,"버스":3},"org":{"통계청":51,"기획재정부":50,"지방시대위원회":48,"행정안전부":48,"국토교통부":45,"국회":42,"한국은행":7,"강원특별자치도":6,"보건소":6,"대한상공회의소":6,"군청":3,"농협":3,"산업통상자원부":3,"주민자치회":3,"교육청":2,"한국고용정보원":1},"ppl":{},"heads":[["2026-11-25","인구정책 예산 늘었지만 출생아 수는 제자리"],["2026-11-24","정부, 지방소멸 대응 2조 예산 편성…실효성은"],["2026-11-21","지방시대위원회 \"권역별 메가시티 추진\""],["2026-11-14","정부, 지방소멸 대응 8조 예산 편성…실효성은"],["2026-11-11","청년이 떠난 자리, 마을을 지키는 어르신들"],["2026-11-11","인구정책 예산 늘었지만 출생아 수는 제자리"],["2026-11-09","저출산·지방소멸, 국가 전략으로 다뤄야"],["2026-11-07","인구정책 예산 늘었지만 출생아 수는 제자리"],["2026-11-03","'인구 절벽' 경고에도 컨트롤타워는 어디에?"],["2026-10-28","정부 \"지방 정주 여건 개선에 집중\""],["2026-10-06","정부 \"지방 정주 여건 개선에 집중\""],["2026-09-21","청년이 떠난 자리, 마을을 지키는 어르신들"],["2026-09-21","지방시대위원회 \"권역별 메가시티 추진\""],["2026-09-20","지방소멸 대책, 이번엔 다를까?"],["2026-09-19","정부 \"지방 정주 여건 개선에 집중\""],["2026-09-12","수도권 집중 심화, 인구정책 컨트롤타워 필요"],["2026-08-17","청년이 떠난 자리, 마을을 지키는 어르신들"],["2026-08-09","균형발전 없인 미래 없다…공공기관 2차 이전 속도"],["2026-08-04","지방소멸대응기금 7년 차, 성과 평가 엇갈려"],["2026-07-26","세제 혜택으로 기업 지방 이전 유도한다"],["2026-07-24","지방소멸 대책, 이번엔 다를까?"],["2026-07-16","지방소멸대응기금 3년 차, 성과 평가 엇갈려"],["2026-07-09","정부, 지방소멸 대응 2조 예산 편성…실효성은"],["2026-07-07","국회, 인구감소지역 지원 특별법 개정안 논의"],["2026-07-04","국회, 인구감소지역 지원 특별법 개정안 논의"],["2026-06-26","지방소멸 대책, 이번엔 다를까?"],["2026-06-12","'인구 절벽' 경고에도 컨트롤타워는 어디에?"],["2026-06-08","\"아이 울음 끊긴 지 6년\" 양구 마을의 겨울"],["2026-06-05","지방소멸 대책, 이번엔 다를까?"],["2026-06-01","지방소멸 대책, 이번엔 다를까?"],["2026-05-25","청년이 떠난 자리, 마을을 지키는 어르신들"],["2026-05-12","'인구 절벽' 경고에도 컨트롤타워는 어디에?"],["2026-05-08","청년이 떠난 자리, 마을을 지키는 어르신들"],["2026-05-02","지방소멸대응기금 5년 차, 성과 평가 엇갈려"],["2026-04-28","정부 \"지방 정주 여건 개선에 집중\""],["2026-04-26","청년이 떠난 자리, 마을을 지키는 어르신들"],["2026-04-21","'인구 절벽' 경고에도 컨트롤타워는 어디에?"],["2026-04-01","저출산·지방소멸, 국가 전략으로 다뤄야"],["2026-03-27","인구정책 예산 늘었지만 출생아 수는 제자리"],["2026-03-24","지방소멸대응기금 7년 차, 성과 평가 엇갈려"],["2026-03-21","세제 혜택으로 기업 지방 이전 유도한다"],["2026-03-18","정부 \"지방 정주 여건 개선에 집중\""],["2026-03-15","균형발전 없인 미래 없다…공공기관 2차 이전 속도"],["2026-03-13","국회, 인구감소지역 지원 특별법 개정안 논의"],["2026-03-12","정부, 지방소멸 대응 9조 예산 편성…실효성은"],["2026-03-09","인제 마지막 산부인과 닫던 날"],["2026-03-06","삼척 마지막 산부인과 닫던 날"],["2026-03-05","저출산·지방소멸, 국가 전략으로 다뤄야"],["2026-03-03","정부 \"지방 정주 여건 개선에 집중\""],["2026-03-02","\"아이 울음 끊긴 지 4년\" 양구 마을의 겨울"],["2026-03-01","정부, 지방소멸 대응 2조 예산 편성…실효성은"],["2026-03-01","정부 \"지방 정주 여건 개선에 집중\""],["2026-02-27","출생아 2만 명대 추락…국가 비상"],["2026-02-22","지방소멸 대책, 이번엔 다를까?"],["2026-02-18","수도권 집중 심화, 인구정책 컨트롤타워 필요"],["2026-02-09","'인구 절벽' 경고에도 컨트롤타워는 어디에?"],["2026-02-06","정부 \"지방 정주 여건 개선에 집중\""],["2026-02-05","화천 마지막 산부인과 닫던 날"],["2026-02-04","\"아이 울음 끊긴 지 2년\" 평창 마을의 겨울"],["2026-02-02","지방소멸 대책, 이번엔 다를까?"],["2026-01-22","국회, 인구감소지역 지원 특별법 개정안 논의"],["2025-12-27","정부, 지방소멸 대응 5조 예산 편성…실효성은"],["2025-12-19","정부, 지방소멸 대응 3조 예산 편성…실효성은"],["2025-12-12","지방소멸대응기금 2년 차, 성과 평가 엇갈려"],["2025-12-09","균형발전 없인 미래 없다…공공기관 2차 이전 속도"],["2025-12-05","정부 \"지방 정주 여건 개선에 집중\""],["2025-11-26","저출산·지방소멸, 국가 전략으로 다뤄야"],["2025-11-24","지방소멸대응기금 5년 차, 성과 평가 엇갈려"],["2025-11-21","정부, 지방소멸 대응 3조 예산 편성…실효성은"],["2025-11-17","인구정책 예산 늘었지만 출생아 수는 제자리"],["2025-11-13","지방시대위원회 \"권역별 메가시티 추진\""],["2025-11-03","수도권 집중 심화, 인구정책 컨트롤타워 필요"],["2025-11-01","'인구 절벽' 경고에도 컨트롤타워는 어디에?"],["2025-10-23","균형발전 없인 미래 없다…공공기관 2차 이전 속도"],["2025-10-22","출생아 3만 명대 추락…국가 비상"],["2025-10-20","'인구 절벽' 경고에도 컨트롤타워는 어디에?"],["2025-10-11","지방소멸 대책, 이번엔 다를까?"],["2025-10-09","지방시대위원회 \"권역별 메가시티 추진\""],["2025-10-08","정부 \"지방 정주 여건 개선에 집중\""],["2025-09-27","정부 \"지방 정주 여건 개선에 집중\""],["2025-09-26","수도권 집중 심화, 인구정책 컨트롤타워 필요"],["2025-09-23","수도권 집중 심화, 인구정책 컨트롤타워 필요"],["2025-09-20","지방소멸 대책, 이번엔 다를까?"],["2025-09-20","저출산·지방소멸, 국가 전략으로 다뤄야"],["2025-09-19","지방소멸대응기금 6년 차, 성과 평가 엇갈려"],["2025-09-17","청년이 떠난 자리, 마을을 지키는 어르신들"],["2025-09-16","저출산·지방소멸, 국가 전략으로 다뤄야"],["2025-09-14","저출산·지방소멸, 국가 전략으로 다뤄야"],["2025-09-14","국회, 인구감소지역 지원 특별법 개정안 논의"],["2025-09-13","인제 마지막 산부인과 닫던 날"],["2025-09-12","청년이 떠난 자리, 마을을 지키는 어르신들"],["2025-09-12","저출산·지방소멸, 국가 전략으로 다뤄야"],["2025-09-11","균형발전 없인 미래 없다…공공기관 2차 이전 속도"],["2025-09-10","지방시대위원회 \"권역별 메가시티 추진\""],["2025-09-09","지방시대위원회 \"권역별 메가시티 추진\""],["2025-09-09","지방소멸대응기금 3년 차, 성과 평가 엇갈려"],["2025-09-08","세제 혜택으로 기업 지방 이전 유도한다"],["2025-09-06","지방소멸대응기금 9년 차, 성과 평가 엇갈려"],["2025-09-04","균형발전 없인 미래 없다…공공기관 2차 이전 속도"],["2025-09-02","국회, 인구감소지역 지원 특별법 개정안 논의"],["2025-09-01","지방시대위원회 \"권역별 메가시티 추진\""],["2025-08-21","청년이 떠난 자리, 마을을 지키는 어르신들"],["2025-08-21","국회, 인구감소지역 지원 특별법 개정안 논의"],["2025-08-06","인제 마지막 산부인과 닫던 날"],["2025-08-05","인구정책 예산 늘었지만 출생아 수는 제자리"],["2025-08-04","저출산·지방소멸, 국가 전략으로 다뤄야"],["2025-08-03","정부, 지방소멸 대응 5조 예산 편성…실효성은"],["2025-08-03","'인구 절벽' 경고에도 컨트롤타워는 어디에?"],["2025-07-22","세제 혜택으로 기업 지방 이전 유도한다"],["2025-07-18","인구정책 예산 늘었지만 출생아 수는 제자리"],["2025-06-23","수도권 집중 심화, 인구정책 컨트롤타워 필요"],["2025-06-19","정부, 지방소멸 대응 4조 예산 편성…실효성은"],["2025-06-09","지방소멸대응기금 5년 차, 성과 평가 엇갈려"],["2025-05-25","\"아이 울음 끊긴 지 9년\" 정선 마을의 겨울"],["2025-05-20","정부 \"지방 정주 여건 개선에 집중\""],["2025-05-18","지방소멸대응기금 4년 차, 성과 평가 엇갈려"],["2025-05-10","균형발전 없인 미래 없다…공공기관 2차 이전 속도"],["2025-05-10","국회, 인구감소지역 지원 특별법 개정안 논의"],["2025-05-09","삼척 마지막 산부인과 닫던 날"],["2025-04-23","지방시대위원회 \"권역별 메가시티 추진\""],["2025-04-23","정부, 지방소멸 대응 8조 예산 편성…실효성은"],["2025-04-21","정부, 지방소멸 대응 8조 예산 편성…실효성은"],["2025-04-19","수도권 집중 심화, 인구정책 컨트롤타워 필요"],["2025-04-12","지방시대위원회 \"권역별 메가시티 추진\""],["2025-03-18","정부, 지방소멸 대응 2조 예산 편성…실효성은"],["2025-03-11","인구정책 예산 늘었지만 출생아 수는 제자리"],["2025-03-04","인구정책 예산 늘었지만 출생아 수는 제자리"],["2025-02-24","지방시대위원회 \"권역별 메가시티 추진\""],["2025-02-21","출생아 3만 명대 추락…국가 비상"],["2025-02-09","수도권 집중 심화, 인구정책 컨트롤타워 필요"],["2025-02-04","청년이 떠난 자리, 마을을 지키는 어르신들"],["2025-02-02","저출산·지방소멸, 국가 전략으로 다뤄야"],["2025-01-21","정선 마지막 산부인과 닫던 날"],["2025-01-17","지방소멸 대책, 이번엔 다를까?"],["2025-01-17","정부 \"지방 정주 여건 개선에 집중\""],["2025-01-14","정부, 지방소멸 대응 3조 예산 편성…실효성은"],["2025-01-09","수도권 집중 심화, 인구정책 컨트롤타워 필요"],["2025-01-07","태백 마지막 산부인과 닫던 날"],["2025-01-07","수도권 집중 심화, 인구정책 컨트롤타워 필요"],["2025-01-05","균형발전 없인 미래 없다…공공기관 2차 이전 속도"]]},"동해신문":{"n":110,"months":{"2025-01":3,"2025-02":4,"2025-03":5,"2025-04":6,"2025-05":3,"2025-06":1,"2025-07":1,"2025-08":1,"2025-09":23,"2025-10":3,"2025-11":5,"2025-12":7,"2026-01":3,"2026-03":21,"2026-05":2,"2026-06":1,"2026-07":4,"2026-08":5,"2026-09":4,"2026-10":6,"2026-11":2},"kw":{"지역":54,"수도권":54,"지방":53,"인구":51,"출생아":50,"청년":48,"인구감소":46,"고령화":45,"마을":41,"대책":39,"귀촌":39,"어르신":38,"농촌":37,"주민":35,"의료":35,"소아과":34,"강원":33,"공동체":33,"학교":31,"폐교":31,"빈집":28,"버스":25,"기업":13,"투자":9,"매출":9,"생산성":8,"소멸위험지수":7,"성장률":7,"창업":7,"국가":7,"법안":7,"고용":7,"일자리":6,"세제":6,"인구정책":6,"정책":6,"수도권 집중":6,"산업단지":5,"예산":5,"균형발전":5,"국회":4,"부동산":4,"위원회":4,"정부":3,"저출산":3,"공공기관 이전":2},"org":{"교육청":43,"강원특별자치도":41,"농협":38,"군청":36,"주민자치회":36,"보건소":26,"한국고용정보원":7,"통계청":6,"대한상공회의소":4,"지방시대위원회":4,"국토교통부":4,"국회":3,"기획재정부":3,"한국은행":2,"산업통상자원부":1},"ppl":{},"heads":[["2026-11-17","\"이 마을 마지막 아이가 될까 봐…\" 양구 엄마의 걱정"],["2026-11-13","폐교가 마을 도서관으로…주민이 살린 공간"],["2026-10-26","\"이 마을 마지막 아이가 될까 봐…\" 화천 엄마의 걱정"],["2026-10-21","빈집 50채 늘어난 화천, 주민 손으로 지도 만든다"],["2026-10-18","귀촌 청년 4명, 빈집 고쳐 마을 카페 열었다"],["2026-10-17","학생 수 감소에 분교 통폐합 논의, 학부모 반발"],["2026-10-15","마지막 졸업생 2명…태백 초교 문 닫는다"],["2026-10-03","국회 특별법 개정안, 강원 몫 얼마나"],["2026-09-23","마지막 졸업생 6명…양구 초교 문 닫는다"],["2026-09-11","\"버스 한 대가 생명줄\" 어르신들 겨울나기"],["2026-09-07","\"이 마을 마지막 아이가 될까 봐…\" 영월 엄마의 걱정"],["2026-09-05","어르신만 남은 마을, 공동체 돌봄이 버팀목"],["2026-08-23","정선 응급실 야간 운영 중단…의료 공백 현실로"],["2026-08-20","어르신만 남은 마을, 공동체 돌봄이 버팀목"],["2026-08-03","마지막 졸업생 9명…태백 초교 문 닫는다"],["2026-08-03","\"정부 대책 현장과 동떨어져\" 군수협의회 성명"],["2026-08-02","마지막 졸업생 2명…인제 초교 문 닫는다"],["2026-07-18","\"우리 마을 지켜요\" 청년회 다시 꾸린 평창 사람들"],["2026-07-09","영월 응급실 야간 운영 중단…의료 공백 현실로"],["2026-07-08","귀촌 청년 6명, 빈집 고쳐 마을 카페 열었다"],["2026-07-03","\"버스 한 대가 생명줄\" 어르신들 겨울나기"],["2026-06-22","빈집 30채 늘어난 화천, 주민 손으로 지도 만든다"],["2026-05-24","\"아이 아프면 두 시간 운전\" 소아과 없는 군 지역"],["2026-05-09","\"버스 한 대가 생명줄\" 어르신들 겨울나기"],["2026-03-27","어르신만 남은 마을, 공동체 돌봄이 버팀목"],["2026-03-25","도, 인구감소지역 기금 9백억 확보…사업 공모 시작"],["2026-03-23","폐교가 마을 도서관으로…주민이 살린 공간"],["2026-03-22","하루 9번 버스마저 끊길라…주민들 발 동동"],["2026-03-22","\"아이 아프면 두 시간 운전\" 소아과 없는 군 지역"],["2026-03-16","태백 응급실 야간 운영 중단…의료 공백 현실로"],["2026-03-16","\"이 마을 마지막 아이가 될까 봐…\" 양구 엄마의 걱정"],["2026-03-14","\"아이 아프면 두 시간 운전\" 소아과 없는 군 지역"],["2026-03-13","\"버스 한 대가 생명줄\" 어르신들 겨울나기"],["2026-03-12","\"이 마을 마지막 아이가 될까 봐…\" 영월 엄마의 걱정"],["2026-03-11","\"우리 마을 지켜요\" 청년회 다시 꾸린 양구 사람들"],["2026-03-09","\"이 마을 마지막 아이가 될까 봐…\" 화천 엄마의 걱정"],["2026-03-09","\"우리 마을 지켜요\" 청년회 다시 꾸린 태백 사람들"],["2026-03-08","학생 수 감소에 분교 통폐합 논의, 학부모 반발"],["2026-03-08","학생 수 감소에 분교 통폐합 논의, 학부모 반발"],["2026-03-08","\"이 마을 마지막 아이가 될까 봐…\" 삼척 엄마의 걱정"],["2026-03-06","귀촌 청년 7명, 빈집 고쳐 마을 카페 열었다"],["2026-03-06","귀촌 청년 3명, 빈집 고쳐 마을 카페 열었다"],["2026-03-06","\"이 마을 마지막 아이가 될까 봐…\" 평창 엄마의 걱정"],["2026-03-06","\"우리 마을 지켜요\" 청년회 다시 꾸린 평창 사람들"],["2026-03-02","\"이 마을 마지막 아이가 될까 봐…\" 양구 엄마의 걱정"],["2026-01-19","태백 응급실 야간 운영 중단…의료 공백 현실로"],["2026-01-05","\"버스 한 대가 생명줄\" 어르신들 겨울나기"],["2026-01-03","빈집 50채 늘어난 삼척, 주민 손으로 지도 만든다"],["2025-12-24","도, 인구감소지역 기금 9백억 확보…사업 공모 시작"],["2025-12-24","\"버스 한 대가 생명줄\" 어르신들 겨울나기"],["2025-12-23","폐교가 마을 도서관으로…주민이 살린 공간"],["2025-12-19","\"정부 대책 현장과 동떨어져\" 군수협의회 성명"],["2025-12-16","\"우리 마을 지켜요\" 청년회 다시 꾸린 인제 사람들"],["2025-12-11","\"우리 마을 지켜요\" 청년회 다시 꾸린 삼척 사람들"],["2025-12-05","폐교가 마을 도서관으로…주민이 살린 공간"],["2025-11-22","하루 4번 버스마저 끊길라…주민들 발 동동"],["2025-11-22","마지막 졸업생 7명…태백 초교 문 닫는다"],["2025-11-18","어르신만 남은 마을, 공동체 돌봄이 버팀목"],["2025-11-15","평창 응급실 야간 운영 중단…의료 공백 현실로"],["2025-11-07","\"아이 아프면 두 시간 운전\" 소아과 없는 군 지역"],["2025-10-17","\"이 마을 마지막 아이가 될까 봐…\" 인제 엄마의 걱정"],["2025-10-15","정선 응급실 야간 운영 중단…의료 공백 현실로"],["2025-10-12","\"버스 한 대가 생명줄\" 어르신들 겨울나기"],["2025-09-25","\"아이 아프면 두 시간 운전\" 소아과 없는 군 지역"],["2025-09-24","빈집 50채 늘어난 태백, 주민 손으로 지도 만든다"],["2025-09-24","빈집 20채 늘어난 영월, 주민 손으로 지도 만든다"],["2025-09-24","\"아이 아프면 두 시간 운전\" 소아과 없는 군 지역"],["2025-09-22","빈집 80채 늘어난 삼척, 주민 손으로 지도 만든다"],["2025-09-22","국회 특별법 개정안, 강원 몫 얼마나"],["2025-09-22","\"아이 아프면 두 시간 운전\" 소아과 없는 군 지역"],["2025-09-22","\"버스 한 대가 생명줄\" 어르신들 겨울나기"],["2025-09-20","귀촌 청년 4명, 빈집 고쳐 마을 카페 열었다"],["2025-09-18","귀촌 청년 3명, 빈집 고쳐 마을 카페 열었다"],["2025-09-16","도, 인구감소지역 기금 9백억 확보…사업 공모 시작"],["2025-09-15","어르신만 남은 마을, 공동체 돌봄이 버팀목"],["2025-09-14","\"아이 아프면 두 시간 운전\" 소아과 없는 군 지역"],["2025-09-09","영월 응급실 야간 운영 중단…의료 공백 현실로"],["2025-09-09","\"우리 마을 지켜요\" 청년회 다시 꾸린 정선 사람들"],["2025-09-07","태백 응급실 야간 운영 중단…의료 공백 현실로"],["2025-09-07","마지막 졸업생 6명…평창 초교 문 닫는다"],["2025-09-07","\"이 마을 마지막 아이가 될까 봐…\" 정선 엄마의 걱정"],["2025-09-07","\"아이 아프면 두 시간 운전\" 소아과 없는 군 지역"],["2025-09-05","폐교가 마을 도서관으로…주민이 살린 공간"],["2025-09-05","국회 특별법 개정안, 강원 몫 얼마나"],["2025-09-03","정선 응급실 야간 운영 중단…의료 공백 현실로"],["2025-09-03","귀촌 청년 2명, 빈집 고쳐 마을 카페 열었다"],["2025-08-10","학생 수 감소에 분교 통폐합 논의, 학부모 반발"],["2025-07-25","\"우리 마을 지켜요\" 청년회 다시 꾸린 인제 사람들"],["2025-06-06","빈집 20채 늘어난 삼척, 주민 손으로 지도 만든다"],["2025-05-16","빈집 50채 늘어난 평창, 주민 손으로 지도 만든다"],["2025-05-08","하루 7번 버스마저 끊길라…주민들 발 동동"],["2025-05-08","빈집 60채 늘어난 화천, 주민 손으로 지도 만든다"],["2025-04-24","화천 응급실 야간 운영 중단…의료 공백 현실로"],["2025-04-20","폐교가 마을 도서관으로…주민이 살린 공간"],["2025-04-19","국회 특별법 개정안, 강원 몫 얼마나"],["2025-04-10","\"정부 대책 현장과 동떨어져\" 군수협의회 성명"],["2025-04-09","\"우리 마을 지켜요\" 청년회 다시 꾸린 화천 사람들"],["2025-04-03","귀촌 청년 2명, 빈집 고쳐 마을 카페 열었다"],["2025-03-28","\"아이 아프면 두 시간 운전\" 소아과 없는 군 지역"],["2025-03-17","화천 응급실 야간 운영 중단…의료 공백 현실로"],["2025-03-14","마지막 졸업생 9명…영월 초교 문 닫는다"],["2025-03-12","영월 응급실 야간 운영 중단…의료 공백 현실로"],["2025-03-06","학생 수 감소에 분교 통폐합 논의, 학부모 반발"],["2025-02-26","국회 특별법 개정안, 강원 몫 얼마나"],["2025-02-21","\"우리 마을 지켜요\" 청년회 다시 꾸린 영월 사람들"],["2025-02-05","\"우리 마을 지켜요\" 청년회 다시 꾸린 화천 사람들"],["2025-02-04","\"우리 마을 지켜요\" 청년회 다시 꾸린 정선 사람들"],["2025-01-18","국회 특별법 개정안, 강원 몫 얼마나"],["2025-01-13","\"버스 한 대가 생명줄\" 어르신들 겨울나기"],["2025-01-10","폐교가 마을 도서관으로…주민이 살린 공간"]]},"누리경제":{"n":90,"months":{"2025-01":4,"2025-02":2,"2025-03":10,"2025-05":4,"2025-06":2,"2025-07":4,"2025-08":1,"2025-09":13,"2025-10":3,"2025-11":2,"2025-12":1,"2026-01":2,"2026-02":2,"2026-03":17,"2026-04":5,"2026-05":2,"2026-07":5,"2026-08":3,"2026-09":2,"2026-10":4,"2026-11":2},"kw":{"청년":48,"인구감소":47,"대책":45,"투자":41,"고령화":41,"지방":40,"인구":39,"기업":38,"소멸위험지수":37,"성장률":36,"지역":34,"수도권":33,"창업":33,"출생아":33,"매출":32,"고용":32,"산업단지":31,"일자리":29,"부동산":27,"생산성":24,"국회":9,"정부":8,"예산":8,"수도권 집중":7,"국가":7,"버스":7,"위원회":6,"정책":6,"학교":6,"어르신":6,"균형발전":6,"저출산":5,"농촌":5,"마을":4,"인구정책":4,"세제":4,"공동체":4,"소아과":4,"법안":4,"강원":3,"빈집":3,"공공기관 이전":3,"폐교":3,"의료":3,"주민":2,"귀촌":1},"org":{"한국은행":38,"대한상공회의소":37,"산업통상자원부":36,"한국고용정보원":36,"통계청":35,"국토교통부":4,"기획재정부":4,"강원특별자치도":2,"군청":2,"교육청":2,"농협":1,"행정안전부":1,"지방시대위원회":1,"국회":1,"주민자치회":1},"ppl":{},"heads":[["2026-11-22","소멸위험지역 40곳 '위험'…일자리 없으면 청년도 없다"],["2026-11-17","\"지방소멸은 생산성 문제\" 성장률 둔화 경고"],["2026-10-27","지방 기업 매출 감소, 인구 감소의 경제적 비용"],["2026-10-24","지방 기업 매출 감소, 인구 감소의 경제적 비용"],["2026-10-08","대기업 지방 투자 7조…효과는 수도권 근교에만"],["2026-10-06","창업 지원으로 지방 일자리 만든다는 지자체들"],["2026-09-25","창업 지원으로 지방 일자리 만든다는 지자체들"],["2026-09-23","창업 지원으로 지방 일자리 만든다는 지자체들"],["2026-08-20","지방 부동산 미분양 7천 채…인구 감소 직격탄"],["2026-08-09","청년 고용률 격차 확대…수도권 쏠림 가속"],["2026-08-04","청년 고용률 격차 확대…수도권 쏠림 가속"],["2026-07-23","대기업 지방 투자 8조…효과는 수도권 근교에만"],["2026-07-15","청년 고용률 격차 확대…수도권 쏠림 가속"],["2026-07-10","\"월급보다 삶의 질\" 태백로 간 청년 창업가"],["2026-07-09","\"월급보다 삶의 질\" 양구로 간 청년 창업가"],["2026-07-08","산업단지 분양률 90%…지방 투자 유치 경쟁"],["2026-05-16","창업 지원으로 지방 일자리 만든다는 지자체들"],["2026-05-14","\"지방소멸은 생산성 문제\" 성장률 둔화 경고"],["2026-04-26","지방 부동산 미분양 2천 채…인구 감소 직격탄"],["2026-04-24","청년 고용률 격차 확대…수도권 쏠림 가속"],["2026-04-08","소멸위험지역 20곳 '위험'…일자리 없으면 청년도 없다"],["2026-04-06","지방 기업 매출 감소, 인구 감소의 경제적 비용"],["2026-04-04","지방 기업 매출 감소, 인구 감소의 경제적 비용"],["2026-03-25","창업 지원으로 지방 일자리 만든다는 지자체들"],["2026-03-25","산업단지 분양률 50%…지방 투자 유치 경쟁"],["2026-03-25","대기업 지방 투자 2조…효과는 수도권 근교에만"],["2026-03-24","소멸위험 50곳 '초비상'…GDP 5% 감소 경고"],["2026-03-23","지방 부동산 미분양 7천 채…인구 감소 직격탄"],["2026-03-22","지방 부동산 미분양 4천 채…인구 감소 직격탄"],["2026-03-20","지방 부동산 미분양 5천 채…인구 감소 직격탄"],["2026-03-15","소멸위험지역 70곳 '위험'…일자리 없으면 청년도 없다"],["2026-03-15","소멸위험지역 20곳 '위험'…일자리 없으면 청년도 없다"],["2026-03-15","\"월급보다 삶의 질\" 화천로 간 청년 창업가"],["2026-03-14","지방 상권 70% 공실 '직격탄'…충격의 성적표"],["2026-03-13","지방 기업 매출 감소, 인구 감소의 경제적 비용"],["2026-03-06","지방 상권 40% 공실 '직격탄'…충격의 성적표"],["2026-03-04","지방 기업 매출 감소, 인구 감소의 경제적 비용"],["2026-03-02","폐업 늘어난 정선 시장 상인들의 하소연"],["2026-03-02","지방 부동산 미분양 7천 채…인구 감소 직격탄"],["2026-03-01","소멸위험지역 50곳 '위험'…일자리 없으면 청년도 없다"],["2026-02-18","대기업 지방 투자 2조…효과는 수도권 근교에만"],["2026-02-16","대기업 지방 투자 9조…효과는 수도권 근교에만"],["2026-01-08","\"월급보다 삶의 질\" 평창로 간 청년 창업가"],["2026-01-03","대기업 지방 투자 9조…효과는 수도권 근교에만"],["2025-12-11","지방 상권 70% 공실 '직격탄'…충격의 성적표"],["2025-11-17","소멸위험지역 50곳 '위험'…일자리 없으면 청년도 없다"],["2025-11-03","산업단지 분양률 50%…지방 투자 유치 경쟁"],["2025-10-20","\"지방소멸은 생산성 문제\" 성장률 둔화 경고"],["2025-10-10","산업단지 분양률 50%…지방 투자 유치 경쟁"],["2025-10-03","청년 고용률 격차 확대…수도권 쏠림 가속"],["2025-09-23","청년 고용률 격차 확대…수도권 쏠림 가속"],["2025-09-23","\"월급보다 삶의 질\" 양구로 간 청년 창업가"],["2025-09-19","소멸위험 40곳 '초비상'…GDP 4% 감소 경고"],["2025-09-17","청년 고용률 격차 확대…수도권 쏠림 가속"],["2025-09-17","소멸위험 50곳 '초비상'…GDP 5% 감소 경고"],["2025-09-16","청년 고용률 격차 확대…수도권 쏠림 가속"],["2025-09-15","대기업 지방 투자 3조…효과는 수도권 근교에만"],["2025-09-12","창업 지원으로 지방 일자리 만든다는 지자체들"],["2025-09-10","지방 상권 40% 공실 '직격탄'…충격의 성적표"],["2025-09-09","지방 기업 매출 감소, 인구 감소의 경제적 비용"],["2025-09-04","지방 기업 매출 감소, 인구 감소의 경제적 비용"],["2025-09-03","소멸위험지역 50곳 '위험'…일자리 없으면 청년도 없다"],["2025-09-01","대기업 지방 투자 7조…효과는 수도권 근교에만"],["2025-08-02","지방 기업 매출 감소, 인구 감소의 경제적 비용"],["2025-07-16","소멸위험지역 60곳 '위험'…일자리 없으면 청년도 없다"],["2025-07-12","지방 상권 40% 공실 '직격탄'…충격의 성적표"],["2025-07-10","소멸위험지역 70곳 '위험'…일자리 없으면 청년도 없다"],["2025-07-04","지방 상권 60% 공실 '직격탄'…충격의 성적표"],["2025-06-28","\"월급보다 삶의 질\" 영월로 간 청년 창업가"],["2025-06-08","창업 지원으로 지방 일자리 만든다는 지자체들"],["2025-05-14","\"지방소멸은 생산성 문제\" 성장률 둔화 경고"],["2025-05-10","\"지방소멸은 생산성 문제\" 성장률 둔화 경고"],["2025-05-09","창업 지원으로 지방 일자리 만든다는 지자체들"],["2025-05-08","소멸위험지역 50곳 '위험'…일자리 없으면 청년도 없다"],["2025-03-28","청년 고용률 격차 확대…수도권 쏠림 가속"],["2025-03-25","창업 지원으로 지방 일자리 만든다는 지자체들"],["2025-03-23","\"지방소멸은 생산성 문제\" 성장률 둔화 경고"],["2025-03-22","\"월급보다 삶의 질\" 양구로 간 청년 창업가"],["2025-03-21","지방 기업 매출 감소, 인구 감소의 경제적 비용"],["2025-03-19","산업단지 분양률 80%…지방 투자 유치 경쟁"],["2025-03-11","소멸위험지역 90곳 '위험'…일자리 없으면 청년도 없다"],["2025-03-10","지방 기업 매출 감소, 인구 감소의 경제적 비용"],["2025-03-08","소멸위험지역 70곳 '위험'…일자리 없으면 청년도 없다"],["2025-03-03","지방 부동산 미분양 4천 채…인구 감소 직격탄"],["2025-02-22","청년 고용률 격차 확대…수도권 쏠림 가속"],["2025-02-22","지방 부동산 미분양 3천 채…인구 감소 직격탄"],["2025-01-28","청년 고용률 격차 확대…수도권 쏠림 가속"],["2025-01-16","지방 부동산 미분양 8천 채…인구 감소 직격탄"],["2025-01-07","\"지방소멸은 생산성 문제\" 성장률 둔화 경고"],["2025-01-01","소멸위험 20곳 '초비상'…GDP 2% 감소 경고"]]}}},
+];
+
+const FRAMES=[
+ ["경제","돈·일자리·성장의 문제로 본다","폭설 피해액 120억…상인들 매출 반토막"],
+ ["정책·해결","제도와 대책 중심으로 본다","도, 제설 예산 2배로…매뉴얼 손본다"],
+ ["인간적 관심","주민·개인의 삶과 감정으로 본다","눈길 뚫고 도시락 배달한 집배원"],
+ ["책임","누구 탓, 누가 해결할지에 초점","늑장 제설 누구 책임인가…서로 떠넘기기"],
+ ["갈등","집단 사이의 대립으로 본다","제설 순서 놓고 주민·시청 충돌"],
+ ["위기","위험·경고·비상 상황으로 본다","기록적 폭설 또 온다…고립 마을 비상"]];
+const STOP=new Set("다시 기자 대한 위해 이번 올해 지난해 관련 오전 오후 이날 때문 경우 가운데 이후 이상 이하 정도 대해 통해 따라 지난 당시 현재 최근 사진 뉴스 연합뉴스 이번주 오늘 내일 그동안 문제 상황 모두 우리 사람 생각 결과 기사 제공".split(" "));
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const S={step:0,ds:null,A:null,B:null,tab:"kw",open:null,path:null,paths:{},h:{A:{f:null,ev:[],why:""},B:{f:null,ev:[],why:""}},rebut:"",final:"",ai:null,myHead:""};
+const store={get(){try{return JSON.parse(localStorage.getItem("frameLens"+(SID?"_"+SID:""))||"null")}catch(e){return null}},set(v){try{localStorage.setItem("frameLens"+(SID?"_"+SID:""),JSON.stringify(v))}catch(e){}}};
+const save=()=>store.set({...S,ds:S.ds&&S.ds.id});
+
+/* ---------- BigKinds 파일 → 요약 ---------- */
+function loadXLSX(){return window.XLSX?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";s.onload=ok;s.onerror=()=>no(new Error("엑셀 읽기 도구를 불러오지 못했어요. 인터넷 연결을 확인해 주세요."));document.head.appendChild(s)})}
+async function readRows(file){await loadXLSX();const wb=XLSX.read(await file.arrayBuffer(),{type:"array"});return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:"",raw:false})}
+function summarize(rows,title,query){
+  if(!rows.length)throw new Error("빈 파일이에요.");
+  const H=Object.keys(rows[0]),find=(...ks)=>H.find(h=>ks.some(k=>h.replace(/\s/g,"").startsWith(k)));
+  const cO=find("언론사"),cT=find("제목"),cD=find("일자","날짜"),cK=find("특성추출")||find("키워드"),cP=find("인물"),cG=find("기관"),cX=find("분석제외");
+  if(!cO||!cT)throw new Error("빅카인즈 파일이 맞나요? ‘언론사’, ‘제목’ 열을 찾지 못했어요.");
+  const q=new Set(query.map(s=>s.replace(/\s/g,"")).filter(Boolean));
+  const split=v=>[...new Set(String(v||"").split(/[,\n]/).map(s=>s.trim()).filter(Boolean))];
+  const out={},mins=[];
+  for(const r of rows){
+    if(cX&&String(r[cX]).trim())continue;
+    const o=String(r[cO]).trim();if(!o)continue;
+    const d=String(r[cD]||"").replace(/\D/g,""),m=d.length>=6?d.slice(0,4)+"-"+d.slice(4,6):"";
+    const z=out[o]||(out[o]={n:0,months:{},kw:{},org:{},ppl:{},heads:[]});
+    z.n++;if(m){z.months[m]=(z.months[m]||0)+1;mins.push(m)}
+    const kws=split(r[cK]).slice(0,cK&&cK.startsWith("특성")?25:60);
+    for(const k of kws){if(k.length<2||q.has(k.replace(/\s/g,"")))continue;z.kw[k]=(z.kw[k]||0)+1}
+    for(const k of split(r[cG]))z.org[k]=(z.org[k]||0)+1;
+    for(const k of split(r[cP]))z.ppl[k]=(z.ppl[k]||0)+1;
+    z.heads.push([d.length>=8?d.slice(0,4)+"-"+d.slice(4,6)+"-"+d.slice(6,8):m,String(r[cT]).trim()]);
+  }
+  const top=(o,n)=>Object.fromEntries(Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,n));
+  for(const z of Object.values(out)){z.kw=top(z.kw,400);z.org=top(z.org,60);z.ppl=top(z.ppl,60);z.heads.sort((a,b)=>a[0]<b[0]?1:-1);z.heads=z.heads.slice(0,300)}
+  mins.sort();
+  return{id:"u"+Date.now().toString(36),title,query,period:mins.length?mins[0].replace("-",".")+"–"+mins[mins.length-1].replace("-","."):"",outlets:out};
+}
+
+/* ---------- 단어 비교 ---------- */
+function compare(field){
+  const a=S.ds.outlets[S.A],b=S.ds.outlets[S.B],nA=a.n,nB=b.n,q=new Set((S.ds.query||[]).map(s=>s.replace(/\s/g,"")));
+  const words=new Set([...Object.keys(a[field]),...Object.keys(b[field])]),res=[];
+  for(const w of words){
+    if(STOP.has(w)||q.has(w.replace(/\s/g,"")))continue;
+    const xa=Math.min(a[field][w]||0,nA),xb=Math.min(b[field][w]||0,nB);
+    if(xa+xb<3)continue;
+    const pa=xa/nA,pb=xb/nB,p=(xa+xb)/(nA+nB),se=Math.sqrt(p*(1-p)*(1/nA+1/nB))||1;
+    res.push({w,pa,pb,z:(pa-pb)/se});
+  }
+  res.sort((x,y)=>y.z-x.z);
+  return{A:res.filter(r=>r.z>1.96).slice(0,8),B:res.filter(r=>r.z<-1.96).reverse().slice(0,8)};
+}
+const jo=(w,a,b)=>{const c=w.charCodeAt(w.length-1);return w+(c>=0xac00&&c<=0xd7a3?((c-0xac00)%28?a:b):b)};
+const pct=x=>Math.round(x*100)+"%";
+const headsWith=(o,w,n)=>[...new Set(S.ds.outlets[o].heads.filter(h=>h[1].includes(w)).map(h=>h[1]))].slice(0,n).map(t=>["",t]);
+
+/* ---------- 화면 ---------- */
+const STEPS=9;
+let lastStep=-1,enterT=0;
+function lensMotion(){
+  const top=document.querySelector(".top");top.classList.toggle("hasA",!!S.A);top.classList.toggle("hasB",!!S.B);
+  $("stepNo").textContent=`${S.step+1} / ${STEPS}`;
+  if(S.step===lastStep)return;lastStep=S.step;
+  const st=document.querySelector(".step.on"),sp=document.querySelector(".specs");
+  if(st){st.classList.remove("enter");void st.offsetWidth;st.classList.add("enter");clearTimeout(enterT);enterT=setTimeout(()=>st.classList.remove("enter"),950)}
+  if(sp){sp.classList.remove("shine-on");void sp.getBoundingClientRect();sp.classList.add("shine-on")}
+}
+function render(){
+  $("steps").innerHTML=Array.from({length:STEPS},(_,i)=>`<i class="${i<=S.step?"on":""}"></i>`).join("");
+  document.querySelectorAll(".step").forEach(s=>s.classList.toggle("on",+s.dataset.s===S.step));
+  lensMotion();
+  const TEACH=window.parent===window||/teacher=1/.test(location.search);$("teacher").hidden=!TEACH||S.step!==0;
+  ({0:rTopics,1:rTitles,2:rOutlets,3:rCount,4:rWords,5:rHyp,6:rPrompt,7:rPath,8:rResult})[S.step]();
+  const g=gate();$("next").disabled=!!g;$("hint").textContent=g||"";
+  $("prev").style.visibility=S.step?"visible":"hidden";
+  $("next").textContent=S.step===7?"결과 카드 만들기":S.step===8?"처음으로":"다음";
+  save();
+}
+function gate(){
+  if(S.step===0&&!S.ds)return"사건을 하나 골라 주세요";
+  if(S.step===2&&(!S.A||!S.B))return"언론사 두 곳을 골라 주세요";
+  if(S.step===5){for(const k of["A","B"]){const h=S.h[k];if(!h.f)return"두 언론사의 프레임을 모두 골라 주세요";if(!h.ev.length)return"근거 단어를 하나 이상 골라 주세요"}}
+  if(S.step===6&&!citesData(S.rebut))return"반례에 데이터 속 단어나 제목을 하나 이상 넣어 주세요";
+  if(S.step===6&&S.final.trim().length<10)return"고친 결론을 한두 문장 써 주세요";
+  if(S.step===7){if(!S.path)return"탐구 방향을 하나 골라 주세요";const P=PATHS.find(x=>x.id===S.path),v=S.paths[P.id]||{};for(const[k,l]of P.f)if((v[k]||"").trim().length<5)return`‘${l}’ 칸을 채워 주세요`}
+  return"";
+}
+function rTopics(){
+  $("topics").innerHTML=DATASETS.map(d=>{const n=Object.values(d.outlets).reduce((s,o)=>s+o.n,0);return`<button class="topic" data-id="${esc(d.id)}" aria-pressed="${S.ds&&S.ds.id===d.id}"><b>${esc(d.title)}</b>${d.sample?'<span class="tag">가상 예시</span>':""}<span>기사 ${n.toLocaleString()}건 · 언론사 ${Object.keys(d.outlets).length}곳 · ${esc(d.period||"")}</span></button>`}).join("")+(DATASETS.some(d=>d.sample)?'<p class="note">‘가상 예시’는 연습용으로 만든 가짜 데이터예요. 실제 언론사 기사가 아니에요.</p>':"");
+}
+function pickDs(id){const d=DATASETS.find(x=>x.id===id);if(d!==S.ds){S.ds=d;S.A=S.B=null;resetHyp();S.myHead="";S.ai=null}render()}
+function resetHyp(){S.h={A:{f:null,ev:[],why:""},B:{f:null,ev:[],why:""}};S.rebut=S.final="";S.open=null;S.path=null;S.paths={}}
+function rOutlets(){
+  const os=Object.entries(S.ds.outlets).sort((a,b)=>b[1].n-a[1].n);
+  $("outlets").innerHTML=os.map(([k,o])=>`<button class="chip ${k===S.A?"A":k===S.B?"B":""}" data-o="${esc(k)}" aria-pressed="${k===S.A||k===S.B}">${esc(k)}<small>${o.n}건</small></button>`).join("");
+}
+function rCount(){
+  const a=S.ds.outlets[S.A],b=S.ds.outlets[S.B];
+  $("bigN").innerHTML=`<div class="A"><span>${esc(S.A)}</span><b>${a.n.toLocaleString()}건</b></div><div class="B"><span>${esc(S.B)}</span><b>${b.n.toLocaleString()}건</b></div>`;
+  $("lineLg").innerHTML=`<span><i style="background:var(--a)"></i>${esc(S.A)}</span><span><i style="background:var(--b)"></i>${esc(S.B)}</span>`;
+  const r=a.n/b.n;
+  $("q2").textContent=r>1.5||r<0.67?`기사 수가 ${(Math.max(r,1/r)).toFixed(1)}배 차이 나요. 어느 쪽이 이 사건을 더 ‘중요한 뉴스’로 다뤘을까요?`:"기사 수는 비슷해요. 그렇다면 ‘얼마나’보다 ‘어떻게’ 썼는지가 궁금해지죠.";
+  drawLine();
+}
+function drawLine(){
+  const svg=$("line");if(!svg||S.step!==3)return;
+  const a=S.ds.outlets[S.A].months,b=S.ds.outlets[S.B].months;
+  const ms=[...new Set([...Object.keys(a),...Object.keys(b)])].sort();
+  const W=svg.clientWidth,H=svg.clientHeight;if(!W||!ms.length){svg.innerHTML="";return}
+  const L=30,R=10,T=12,B=26,mx=Math.max(1,...ms.map(m=>Math.max(a[m]||0,b[m]||0)));
+  const x=i=>L+(ms.length===1?0.5:i/(ms.length-1))*(W-L-R),y=v=>T+(1-v/mx)*(H-T-B);
+  const path=o=>ms.map((m,i)=>(i?"L":"M")+x(i).toFixed(1)+" "+y(o[m]||0).toFixed(1)).join("");
+  const ticks=[0,Math.round(mx/2),mx];
+  const every=Math.ceil(ms.length/(W<520?4:8));
+  svg.innerHTML=ticks.map(t=>`<line x1="${L}" x2="${W-R}" y1="${y(t)}" y2="${y(t)}" stroke="var(--line)"/><text x="${L-6}" y="${y(t)+4}" text-anchor="end" font-size="11" fill="var(--mute)">${t}</text>`).join("")+
+   ms.map((m,i)=>i%every?"":`<text x="${x(i)}" y="${H-6}" text-anchor="middle" font-size="11" fill="var(--mute)">${esc(m.slice(2).replace("-","."))}</text>`).join("")+
+   `<path d="${path(a)}" fill="none" stroke="var(--a)" stroke-width="2" stroke-linejoin="round"/><path d="${path(b)}" fill="none" stroke="var(--b)" stroke-width="2" stroke-linejoin="round"/><line id="cross" y1="${T}" y2="${H-B}" stroke="var(--mute)" stroke-dasharray="3 3" visibility="hidden"/><rect x="${L}" y="0" width="${W-L-R}" height="${H}" fill="transparent" id="hit"/>`;
+  const tip=$("tip"),cross=svg.querySelector("#cross");
+  const show=e=>{const bx=svg.getBoundingClientRect(),px=(e.touches?e.touches[0].clientX:e.clientX)-bx.left;const i=Math.max(0,Math.min(ms.length-1,Math.round((px-L)/((W-L-R)/Math.max(1,ms.length-1)))));const m=ms[i];
+    cross.setAttribute("x1",x(i));cross.setAttribute("x2",x(i));cross.setAttribute("visibility","visible");
+    tip.textContent=`${m.replace("-",".")}  ${S.A} ${a[m]||0} · ${S.B} ${b[m]||0}`;tip.style.display="block";
+    tip.style.left=Math.max(0,Math.min(W-tip.offsetWidth,x(i)-tip.offsetWidth/2))+"px";tip.style.top="0px"};
+  const hide=()=>{tip.style.display="none";cross.setAttribute("visibility","hidden")};
+  const hit=svg.querySelector("#hit");hit.addEventListener("pointermove",show);hit.addEventListener("pointerdown",show);hit.addEventListener("pointerleave",hide);
+}
+const lineObs=new ResizeObserver(()=>drawLine());lineObs.observe($("lineFig"));
+function rWords(){
+  const o=S.ds.outlets,has=f=>Object.keys(o[S.A][f]).length+Object.keys(o[S.B][f]).length>0;
+  const tabs=[["kw","핵심어"],["org","기관"],["ppl","인물"]].filter(t=>has(t[0]));
+  if(!tabs.some(t=>t[0]===S.tab))S.tab=tabs[0]?tabs[0][0]:"kw";
+  $("tabs").innerHTML=tabs.map(([k,l])=>`<button role="tab" data-t="${k}" aria-selected="${S.tab===k}">${l}</button>`).join("");
+  const c=compare(S.tab);
+  const rows=list=>list.length?list.map(r=>{const op=S.open===r.w;
+    const ha=op?headsWith(S.A,r.w,3):[],hb=op?headsWith(S.B,r.w,3):[];
+    return`<button class="row" data-w="${esc(r.w)}" aria-expanded="${op}"><b>${esc(r.w)}</b><span class="bars"><span class="bar a"><u style="width:${(r.pa*100).toFixed(1)}%"></u><span>${pct(r.pa)}</span></span><span class="bar b"><u style="width:${(r.pb*100).toFixed(1)}%"></u><span>${pct(r.pb)}</span></span></span>${op?`<span class="hl">${ha.map(h=>`<p class="ha">${esc(h[1])}</p>`).join("")}${hb.map(h=>`<p class="hb">${esc(h[1])}</p>`).join("")}${ha.length+hb.length?"":'<span class="note">제목에는 이 말이 없어요. 본문 앞부분에서 뽑힌 단어예요.</span>'}</span>`:""}</button>`}).join(""):'<p class="note">뚜렷하게 더 많이 쓴 말이 없어요.</p>';
+  $("words").innerHTML=`<p class="side"><i style="background:var(--a)"></i>${esc(jo(S.A,"이","가"))} 더 자주 쓴 말</p>${rows(c.A)}<p class="side"><i style="background:var(--b)"></i>${esc(jo(S.B,"이","가"))} 더 자주 쓴 말</p>${rows(c.B)}`;
+}
+
+/* ---------- 제목 분석 (사건 전체) ---------- */
+const TJOSA=/(으로부터|에게서|으로서|으로써|이라고|이라는|에서는|에서도|에게|한테|에서|으로|처럼|보다|까지|부터|마저|조차|라고|라는|이나|이며|이고|은|는|이|가|을|를|의|에|도|만|와|과|로|나)$/;
+const HOT=/(충격|경악|비상|초비상|위기|폭탄|직격탄|대란|붕괴|공포|최악|급증|급감|추락|폭등|폭락|날벼락|빨간불|경고|논란|발칵|절벽|사상 최|역대 최)/;
+const TF=[["q","물음표","질문으로 궁금증을 만든다",/[?？]/],["quote","큰따옴표 인용","누군가의 말을 그대로 옮긴다",/["“”]/],["emph","작은따옴표 강조","낱말을 따로 떼어 강조한다",/['‘’]/],["ell","말줄임표","말을 끊어 여운·긴장을 남긴다",/…|\.{2,}/],["num","숫자","규모·통계를 앞세운다",/\d/],["hot","위기·자극 어휘","충격·비상·직격탄 같은 센 말",HOT]];
+const ENDS=[["noun","낱말로 뚝 끊기","…실효성 / …속도처럼 명사로 맺음"],["da","‘-다’로 맺기","…닫는다처럼 문장으로 맺음"],["josa","조사로 여운 남기기","…실효성은처럼 말을 남김"],["q","물음으로 맺기","…다를까?처럼 묻고 끝냄"],["quote","인용으로 맺기","따옴표 속 말로 끝냄"],["ell","말줄임으로 맺기","…로 끝냄"]];
+function endType(t){t=(t||"").trim();
+  if(/[?？]$/.test(t))return"q";if(/["”'’」]$/.test(t))return"quote";if(/(…|\.{2,})$/.test(t))return"ell";
+  const s=t.replace(/[\s.,!·~]+$/,"");if(/다$/.test(s))return"da";
+  if(/[가-힣]{2,}(은|는|엔|까지|부터|에서|에도|마저|조차|으론|로는)$/.test(s))return"josa";return"noun"}
+const tagsOf=t=>[...TF.filter(f=>f[3].test(t)).map(f=>f[1]),ENDS.find(e=>e[0]===endType(t))[1],`${t.length}자`];
+const uHeads=k=>{const seen=new Set();return S.ds.outlets[k].heads.map(h=>h[1]).filter(t=>t&&!seen.has(t)&&seen.add(t))};
+const allHeads=()=>{const out=[];for(const k of Object.keys(S.ds.outlets))for(const h of S.ds.outlets[k].heads){out.push({t:h[1],o:k,d:h[0]})}const seen=new Set();return out.filter(x=>x.t&&!seen.has(x.o+x.t)&&seen.add(x.o+x.t))};
+const zt=(xa,nA,xb,nB)=>{const p=(xa+xb)/(nA+nB),se=Math.sqrt(p*(1-p)*(1/nA+1/nB));return se?(xa/nA-xb/nB)/se:0};
+const spread=(l,k)=>{if(l.length<=k)return l;const st=l.length/k;return Array.from({length:k},(_,i)=>l[Math.floor(i*st)])};
+
+const API="/api",TN={};
+const wordSample=()=>spread(allHeads().map(x=>x.t),600);
+async function enrichTitles(){
+  if(!S.ds)return;const key=S.ds.id+"|all";if(key in TN)return;TN[key]=null;
+  try{const ts=wordSample(),ej=[...new Set(ts.flatMap(t=>t.split(/\s+/).filter(Boolean)))],mp={};
+    for(let i=0;i<ej.length;i+=150){const r=await fetch(API+"/bareun",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({phrase:ej.slice(i,i+150).join(" ")})});if(!r.ok)throw 0;const j=await r.json();
+      for(const se of j.sentences||[])for(const t of se.tokens||[]){const tx=t.text&&(t.text.content||t.text);if(tx&&!mp[tx])mp[tx]=(t.morphemes||[]).filter(m=>["NNG","NNP","XR"].includes(m.tag)).map(m=>(m.text&&(m.text.content||m.text))||"")}}
+    TN[key]=Object.fromEntries(ts.map(t=>[t,t.split(/\s+/).flatMap(w=>mp[w]||[])]));
+  }catch(e){TN[key]=false}
+  if(S.step===1)rTitles();
+}
+function titleWords(){
+  const key=S.ds.id+"|all",m=TN[key],q=new Set((S.ds.query||[]).map(s=>s.replace(/\s/g,""))),ts=wordSample();
+  const ok=w=>w.length>=2&&!STOP.has(w)&&!q.has(w.replace(/\s/g,""))&&!/^\d+$/.test(w);
+  const tok=t=>m&&m[t]?[...new Set(m[t].filter(ok))]:[...new Set(t.split(/[^가-힣A-Za-z0-9]+/).map(w=>w.replace(TJOSA,"")).filter(w=>ok(w)&&!(w.length>=3&&/(다|려|며|고|서)$/.test(w))))];
+  const c={};for(const t of ts)for(const w of tok(t))c[w]=(c[w]||0)+1;
+  return{engine:m?"바른 형태소 분석":m===null?"형태소 분석 중…":"간이 분석",n:ts.length,list:Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,14)};
+}
+function titleAll(){
+  const all=allHeads(),N=all.length||1,mean=all.reduce((s,x)=>s+x.t.length,0)/N;
+  const pick=fn=>{const xs=all.filter(x=>fn(x.t));return{p:xs.length/N,ex:spread(xs,3)}};
+  const feats=TF.map(([id,l,d,re])=>({id,l,d,re,...pick(t=>re.test(t))}));
+  const ends=ENDS.map(([id,l,d])=>({id,l,d,...pick(t=>endType(t)===id)}));
+  return{all,N:all.length,mean,feats,ends,outlets:Object.keys(S.ds.outlets).length};
+}
+function outletDev(){
+  const all=allHeads(),by={};for(const x of all)(by[x.o]=by[x.o]||[]).push(x.t);
+  const tests=[...TF.map(([id,l,,re])=>({l:l+" 제목",fn:t=>re.test(t)})),...ENDS.map(([id,l])=>({l:"끝맺음: "+l,fn:t=>endType(t)===id}))];
+  const res={},N=all.length,L=all.map(x=>x.t.length),mean=L.reduce((a,b)=>a+b,0)/(N||1),sd=Math.sqrt(L.reduce((s,v)=>s+(v-mean)**2,0)/(N||1))||1;
+  for(const[o,ts]of Object.entries(by)){
+    const n=ts.length,rest=N-n;if(n<15||rest<15)continue;const notes=[];
+    for(const te of tests){const x=ts.filter(te.fn).length,y=all.filter(a=>a.o!==o&&te.fn(a.t)).length,z=zt(x,n,y,rest);
+      if(z>2.58&&x>=3)notes.push({l:te.l,p:x/n,q:y/rest,z})}
+    const mo=ts.reduce((s,t)=>s+t.length,0)/n,mr=(mean*N-mo*n)/rest,zl=(mo-mr)/(sd*Math.sqrt(1/n+1/rest));
+    if(Math.abs(zl)>2.58)notes.push({l:zl>0?"제목이 긴 편":"제목이 짧은 편",len:true,p:mo,q:mr,z:Math.abs(zl)});
+    if(notes.length)res[o]=notes.sort((a,b)=>b.z-a.z).slice(0,4);
+  }
+  return res;
+}
+const devTxt=n=>n.len?`${n.l} (평균 ${n.p.toFixed(0)}자, 다른 언론사 ${n.q.toFixed(0)}자)`:`${n.l} ${pct(n.p)} (다른 언론사 ${pct(n.q)})`;
+const mk=(t,re)=>{const m=t.match(re);return m?esc(t).replace(esc(m[0]),`<mark>${esc(m[0])}</mark>`):esc(t)};
+function anatHtml(t,o,d,pop){return`<p class="tt${pop?" pop":""}">${esc(t)}</p>${o?`<p class="note">${esc(o)}${d?" · "+esc(d):""}</p>`:""}<div class="tagrow">${tagsOf(t).map((g,i)=>`<span class="s${i%3}">${esc(g)}</span>`).join("")}</div>`}
+function rTitles(){
+  enrichTitles();
+  const T=titleAll(),W=titleWords(),dev=outletDev();
+  if(S.ai==null||S.ai>=T.N)S.ai=0;
+  $("ttiles").innerHTML=`<div><b>${T.N.toLocaleString()}</b><span>제목</span></div><div><b>${T.outlets}</b><span>언론사</span></div><div><b>${T.mean.toFixed(0)}자</b><span>평균 길이</span></div>`;
+  const x=T.all[S.ai];
+  $("anat").innerHTML=`<div class="ph"><h3>렌즈로 제목 하나 들여다보기</h3><button class="btn ghost sm" data-anat="1">다른 제목 보기</button></div>${x?`<div class="lensbox">${anatHtml(x.t,x.o,x.d,S._pop)}</div>`:""}`;S._pop=false;
+  const rows=(l,pre)=>l.map(f=>{const op=S.open===pre+f.id;return`<button class="row" data-w="${pre}${f.id}" aria-expanded="${op}"><b>${esc(f.l)}<small>${esc(f.d)}</small></b><span class="bars"><span class="bar n"><u style="width:${(f.p*100).toFixed(1)}%"></u><span>${pct(f.p)}</span></span></span>${op?`<span class="hl">${f.ex.map(e=>`<p class="hn">${f.re?mk(e.t,f.re):esc(e.t)} <span class="note">${esc(e.o)}</span></p>`).join("")||'<span class="note">이런 제목은 없어요.</span>'}</span>`:""}</button>`}).join("");
+  $("tfeat").innerHTML=rows(T.feats,"f:");
+  $("tend").innerHTML=rows(T.ends,"e:");
+  const mx=W.list.length?W.list[0][1]:1;
+  $("twords").innerHTML=`<div class="tw">${W.list.map(([w,k])=>`<span style="font-size:${(14+8*k/mx).toFixed(0)}px">${esc(w)} <small>${pct(k/W.n)}</small></span>`).join("")||'<span class="note">제목이 너무 적어요.</span>'}</div><p class="note">낱말 나누기: ${W.engine}${W.n<T.N?` · 제목 ${W.n}개를 골고루 뽑아 셌어요`:""}</p>`;
+  const os=Object.entries(dev).sort((a,b)=>b[1].length-a[1].length).slice(0,6);
+  $("tdev").innerHTML=os.length?os.map(([o,ns])=>`<div class="devo"><b>${esc(o)}</b><ul>${ns.map(n=>`<li>${esc(devTxt(n))}</li>`).join("")}</ul></div>`).join("")+'<p class="note">다른 언론사들과 비교해 우연으로 보기 어려운 차이만 골랐어요 (제목 15개 이상인 언론사).</p>':'<p class="note">언론사마다 제목 짓는 습관에 뚜렷한 차이는 없어요. 이 사건에서는 제목 습관이 비슷하다는 것도 발견이에요.</p>';
+  $("myHead").value=S.myHead||"";rMine();
+}
+function rMine(){const t=(S.myHead||"").trim(),T=S.ds?titleAll():null;
+  $("myTags").innerHTML=t?anatHtml(t)+(T?`<p class="note">이 사건 제목 평균은 ${T.mean.toFixed(0)}자, 내 제목은 ${t.length}자예요.</p>`:""):'<p class="note">써 보면 내 제목에 어떤 장치가 들어갔는지 바로 보여 줘요.</p>'}
+
+function rHyp(){
+  const c=compare("kw"),co=compare("org"),dv=outletDev();
+  const tf={A:(dv[S.A]||[]).map(n=>n.l),B:(dv[S.B]||[]).map(n=>n.l)};
+  $("hyps").innerHTML=["A","B"].map(k=>{const h=S.h[k],name=S[k],pool=[...new Set([...c[k].slice(0,6),...co[k].slice(0,3),].map(r=>r.w).concat(tf[k].slice(0,2)))];
+    return`<div class="hyp ${k}"><h3>${esc(jo(name,"은","는"))} 이 사건을…</h3>
+    <div class="frames">${FRAMES.map(([f,d,x])=>`<button class="fr" data-k="${k}" data-f="${esc(f)}" aria-pressed="${h.f===f}"><b>${esc(f)} 프레임</b><span>${esc(d)}</span><em>예) ${esc(x)}</em></button>`).join("")}</div>
+    <label class="f">그렇게 본 근거 단어 (최대 3개)</label>
+    <div class="chips ev">${pool.map(w=>`<button class="chip" data-k="${k}" data-ev="${esc(w)}" aria-pressed="${h.ev.includes(w)}">${esc(w)}</button>`).join("")||'<span class="note">앞 단계 단어 목록을 참고해 아래 이유에 직접 써 주세요.</span>'}</div>
+    <label class="f" for="why${k}">한 줄 이유 (선택)</label>
+    <input type="text" id="why${k}" data-why="${k}" value="${esc(h.why)}" placeholder="예: 주민·폐교 같은 말이 많아 삶의 이야기로 보여서"></div>`}).join("");
+}
+function buildPrompt(){
+  const c=compare("kw"),co=compare("org"),A=S.A,B=S.B,o=S.ds.outlets,T=titleAll(),dv=outletDev();
+  const wl=l=>l.map(r=>`${r.w}(${pct(r.pa)} vs ${pct(r.pb)})`).join(", ")||"없음";
+  const heads=k=>{const seen=new Set(),hs=o[k].heads.filter(h=>!seen.has(h[1])&&seen.add(h[1]));const step=Math.max(1,Math.floor(hs.length/8));return hs.filter((_,i)=>i%step===0).slice(0,8).map(h=>`  - ${h[1]}`).join("\n")};
+  const hy=k=>{const h=S.h[k];return`- ${jo(S[k],"은","는")} '${h.f} 프레임'으로 본다. 근거 단어: ${h.ev.join(", ")||"없음"}.${h.why.trim()?" 이유: "+h.why.trim():""}`};
+  return`[기사 프레임 탐구 – 내 가설 검증 요청]
+너는 미디어 리터러시 탐구 코치야. 나는 고등학생이고, 빅카인즈 뉴스 데이터로 두 언론사가 '${S.ds.title}'을(를) 어떤 틀(프레임)로 보도하는지 가설을 세웠어.${S.ds.sample?"\n(연습용 가상 데이터야.)":""}
+
+■ 데이터 요약 (${S.ds.period||"기간 정보 없음"})
+- 기사 수: ${A} ${o[A].n}건 / ${B} ${o[B].n}건
+- 괄호는 '그 단어가 나온 기사 비율 (${A} vs ${B})'
+- ${A}에서 더 자주 쓴 말: ${wl(c.A)}
+- ${B}에서 더 자주 쓴 말: ${wl(c.B)}
+- ${A}에서 더 자주 나온 기관: ${wl(co.A)}
+- ${B}에서 더 자주 나온 기관: ${wl(co.B)}
+- 이 사건 제목 전체 (언론사 ${T.outlets}곳, 제목 ${T.N}개, 평균 ${T.mean.toFixed(0)}자): 제목 장치 ${T.feats.map(f=>`${f.l} ${pct(f.p)}`).join(", ")} / 끝맺음 ${T.ends.map(f=>`${f.l} ${pct(f.p)}`).join(", ")}
+- 언론사별로 뚜렷한 제목 습관: ${[A,B].map(k=>`${k}: ${(dv[k]||[]).map(devTxt).join(", ")||"뚜렷한 차이 없음"}`).join(" / ")}${S.myHead.trim()?`\n- 내가 지어 본 이 사건 제목: ${S.myHead.trim()}`:""}
+- ${A} 제목 예시:
+${heads(A)}
+- ${B} 제목 예시:
+${heads(B)}
+
+■ 내 가설
+${hy("A")}
+${hy("B")}
+
+■ 부탁
+1. 정답 프레임을 먼저 알려 주지 마. 내 가설을 평가만 해 줘.
+2. 위 데이터 안에서만, 내 가설을 지지하는 근거 2개와 약하게 만드는 반례 2개를 찾아 줘. 제목이나 단어를 그대로 인용해.
+3. 이 차이가 프레임이 아니라 다른 이유(언론사의 성격, 기사 수 차이, 시기, 빅카인즈 키워드가 본문 앞부분에서만 뽑힌다는 한계, 제목 수가 적으면 비율이 크게 흔들린다는 점 등) 때문일 가능성을 짚어 줘.
+4. 내 가설을 더 정확하게 만들려면 무엇을 더 확인해야 할지 질문 3개만 해 줘. 고친 문장은 내가 직접 쓸게.
+5. 데이터에 없는 내용은 추측하지 말고 "데이터에 없음"이라고 말해 줘.`;
+}
+function citesData(t){
+  t=(t||"").replace(/\s/g,"");if(t.length<6)return false;
+  const c=compare("kw"),co=compare("org"),o=S.ds.outlets,cand=new Set([...c.A,...c.B,...co.A,...co.B].map(r=>r.w.replace(/\s/g,"")));
+  for(const k of[S.A,S.B])for(const h of o[k].heads.slice(0,150))for(const w of h[1].split(/[^가-힣A-Za-z0-9]+/))if(w.length>=2)cand.add(w);
+  for(const w of cand)if(t.includes(w))return true;return false}
+function rPrompt(){$("prompt").textContent=buildPrompt();$("rebut").value=S.rebut;$("final").value=S.final;$("copied").textContent=""}
+const PATHS=[
+{id:"debate",t:"토론으로",s:["토론 주제 제안","찬반 논쟁 구조화"],d:"프레임 차이에서 논쟁거리를 찾아 찬반 쟁점을 짜요.",
+ ask:`1. 두 언론사의 프레임 차이에서 나올 수 있는 토론 논제 후보 3개를 '~해야 한다' 형식으로 제안하고, 왜 논쟁적인지 한 줄씩 설명해 줘.
+2. 각 논제의 핵심 쟁점(필요성·실현 가능성·부작용)을 찬성/반대로 나눈 표로 정리해 줘. 위 데이터에서 나온 근거와 네 일반 지식을 구분해서 표시해.
+3. 내가 논제를 고르고 입장을 정할 거야. 입장과 근거는 대신 쓰지 말고, 내가 놓치기 쉬운 반론 2개만 질문 형태로 던져 줘.`,
+ f:[["논제","내가 고르거나 고친 토론 논제","예: 지방소멸 대책 예산은 생활 기반에 먼저 써야 한다"],["입장","내 입장과 핵심 근거 (데이터 속 단어나 제목 인용)",""],["반론","예상 반론과 나의 재반박",""]]},
+{id:"critical",t:"비판적으로",s:["비판적 사고 질문","미디어 편향 분석"],d:"누구의 목소리가 크고 누구의 목소리가 빠졌는지 따져요.",
+ ask:`1. 위 데이터(자주 나온 기관·단어, 제목)를 근거로 각 언론사 보도에서 '크게 들리는 목소리'와 '거의 안 들리는 목소리'를 추정해 줘. 추정이라는 점을 밝혀.
+2. 편향을 점검하는 기준(취재원 선택, 단어 선택, 제목 표현, 원인과 해결책을 어디에서 찾는가)별로 두 언론사를 비교해 줘.
+3. 프레임 차이와 '편향'은 같은 말이 아니라는 점을 짧게 짚어 줘.
+4. 내가 스스로 답해 볼 비판적 사고 질문 5개를 줘. 답은 하지 마.`,
+ f:[["빠진","이 보도들에서 빠진 목소리나 관점","예: 한빛일보에는 주민의 목소리가, 동해신문에는 정부 부처의 목소리가 적다"],["질문","내가 고른 비판적 질문과 나의 답",""],["독자","독자로서 이런 기사를 읽을 때 조심할 점",""]]},
+{id:"science",t:"과학적으로",s:["과학적 탐구 설계","가설·검증 방법론"],d:"내 결론을 검증할 수 있는 연구 설계로 바꿔요.",
+ ask:`1. 내 고친 결론을 검증 가능한 연구 질문과 가설로 바꾸는 과정을 단계별로 안내해 줘. 완성 문장은 내가 쓸 거니까 빈칸 있는 틀로만 줘.
+2. 프레임을 '측정'하는 방법(기사 하나하나를 기준표로 분류하는 내용 분석)과 분류 기준표 예시를 보여 줘.
+3. 표본(어느 언론사, 어느 기간, 몇 건)을 어떻게 정할지, 빅카인즈 데이터의 한계(본문 앞 200자, 자동 추출 키워드)를 어떻게 보완할지 알려 줘.
+4. 어떤 결과가 나오면 내 가설이 틀린 것인지(반증 조건) 스스로 생각해 보도록 질문해 줘.
+5. DBpia에서 선행연구를 찾을 검색어 3개를 추천해 줘.`,
+ f:[["질문","나의 연구 질문",""],["가설","가설, 그리고 이런 결과가 나오면 틀린 것 (반증 조건)",""],["방법","데이터·표본·측정 방법",""]]},
+{id:"creative",t:"창의적으로",s:["창의적 문제해결","대안적 시각 탐색"],d:"두 언론사가 쓰지 않은 제3의 시각으로 다시 봐요.",
+ ask:`1. 두 언론사가 거의 쓰지 않은 대안적 프레임 3가지를 제안하고, 각각 누구의 시각인지(예: 청소년, 이주민, 미래 세대) 알려 줘.
+2. 나는 그중 하나로 기사 제목과 첫 문장을 직접 다시 쓸 거야. 좋은 대안 제목의 조건 3가지만 알려 주고, 대신 쓰지는 마.
+3. 이 시각에서 문제를 새롭게 풀 아이디어를 떠올리도록 돕는 질문 3개를 줘. 다른 지역이나 나라의 사례를 떠올리게 하는 질문을 하나 넣어 줘.`,
+ f:[["시각","내가 고른 대안적 시각","예: 이 지역에 사는 고등학생의 시각"],["제목","그 시각으로 다시 쓴 기사 제목과 첫 문장",""],["아이디어","이 시각에서 떠오른 문제 해결 아이디어",""]]},
+{id:"civic",t:"시민으로",s:["민주시민 역량","시민 참여·공론장"],d:"이 보도가 공론장에 무엇을 남기는지, 나는 어떻게 참여할지 생각해요.",
+ ask:`1. 두 프레임이 독자의 판단(누구 책임이라고 여기는지, 어떤 해결책을 지지하게 되는지)에 각각 어떤 영향을 줄 수 있는지 설명해 줘.
+2. 이 문제에 관해 공론장에서 아직 충분히 논의되지 않은 질문 3개를 짚어 줘.
+3. 고등학생이 실제로 해 볼 수 있는 참여 방법(독자 의견, 지역 언론 제보, 학생 자치 안건, 지자체 제안 창구 등)을 현실적인 것 위주로 알려 줘. 내 의견글은 내가 쓸 테니 대신 쓰지 마.`,
+ f:[["영향","이 보도 방식이 시민의 판단에 줄 수 있는 영향",""],["참여","내가 해 볼 참여 방법과 대상","예: 시청 누리집 제안 창구에 청소년 의견 내기"],["의견","내 의견 한 문단 (직접 쓰기)",""]]},
+{id:"multi",t:"여러 학문으로",s:["통섭적 분석","다학제적 접근"],d:"같은 문제를 경제·사회·지리·과학·윤리 등 여러 렌즈로 봐요.",
+ ask:`1. 이 사건을 볼 수 있는 학문 렌즈 5개(예: 경제학, 사회학, 지리학, 보건·과학, 윤리학)를 제시하고, 렌즈마다 핵심 개념 1개와 그 렌즈가 던질 질문 1개를 알려 줘.
+2. 두 언론사의 프레임이 각각 어떤 렌즈와 가까운지 짚어 줘.
+3. 나는 렌즈 두 개를 골라 연결해 볼 거야. 연결에 도움이 되는 질문 2개와 DBpia 검색어 3개를 추천해 줘. 연결한 문장은 내가 쓸게.`,
+ f:[["렌즈","내가 고른 두 학문 렌즈와 각각의 질문",""],["연결","두 렌즈를 이은 나의 통합 질문",""],["검색","더 찾아볼 자료 (DBpia 검색어 등)",""]]}];
+const pathDone=P=>{const v=S.paths[P.id]||{};return P.f.every(([k])=>(v[k]||"").trim().length>=5)};
+function pathPrompt(P){
+  const full=buildPrompt(),data=full.slice(full.indexOf("■ 데이터 요약"),full.indexOf("■ 내 가설"));
+  const hy=k=>`- ${jo(S[k],"은","는")} '${S.h[k].f} 프레임'으로 본다 (근거: ${S.h[k].ev.join(", ")})`;
+  return`[기사 프레임 탐구 – ${P.t} 이어 가기]
+너는 고등학생의 탐구를 돕는 코치야. 나는 빅카인즈 데이터로 두 언론사가 '${S.ds.title}'을(를) 보도한 프레임을 비교했고, 이제 이 발견을 '${P.s.join("·")}' 방향의 탐구로 이어 가려고 해.${S.ds.sample?"\n(연습용 가상 데이터야.)":""}
+
+${data}■ 지금까지 내가 내린 결론
+${hy("A")}
+${hy("B")}
+- 내가 인정한 반례: ${S.rebut.trim()||"없음"}
+- 고친 결론: ${S.final.trim()}
+
+■ 부탁
+${P.ask}
+
+■ 공통 규칙
+- 내가 직접 써야 할 부분(입장, 가설, 제목, 의견 등)은 대신 쓰지 말고 질문, 기준, 빈칸 있는 틀로만 도와줘.
+- 위 데이터에서 나온 내용과 네 일반 지식을 구분해서 말해 줘. 데이터에 없는 사실은 지어내지 마.
+- 고등학생이 읽기 쉽게 번호를 붙여 짧게 답해 줘.`}
+function rPath(){
+  if(!S.path){$("paths").innerHTML=`<div class="pgrid">${PATHS.map(P=>`<button class="pcard" data-path="${P.id}"><b>${esc(P.t)}${pathDone(P)?' <span class="tag">완료</span>':""}</b><span class="ps">${P.s.map(esc).join("<br>")}</span><span class="pd">${esc(P.d)}</span></button>`).join("")}</div>`;return}
+  const P=PATHS.find(x=>x.id===S.path),v=S.paths[P.id]||(S.paths[P.id]={});
+  $("paths").innerHTML=`<div class="card"><div class="ph"><h3>${esc(P.t)}</h3><button class="btn ghost sm" data-back="1">다른 방향 고르기</button></div><p class="mute">${P.s.map(esc).join(" · ")} — ${esc(P.d)}</p>
+  <p><b>① 질문을 복사해 내 AI에게 붙여 넣고</b>, <b>② AI 답을 참고해 아래 칸을 내 말로</b> 채워요. AI 답을 그대로 옮기지 말고, 고르고 고치고 덧붙여 주세요.</p>
+  <button class="btn" data-copypath="1">AI 질문 복사하기</button><span class="ok" id="copied3"></span><div class="prompt">${esc(pathPrompt(P))}</div></div>
+  ${P.f.map(([k,l,ph])=>`<label class="f" for="pf-${k}">${esc(l)}</label><textarea id="pf-${k}" data-pf="${k}" placeholder="${esc(ph)}">${esc(v[k]||"")}</textarea>`).join("")}`;
+}
+
+function resultText(){const h=S.h;return`[프레임 렌즈] ${S.ds.title}${S.ds.sample?" (가상 예시)":""}
+${S.A}: ${h.A.f} 프레임 — 근거 ${h.A.ev.join(", ")}
+${S.B}: ${h.B.f} 프레임 — 근거 ${h.B.ev.join(", ")}
+인정한 반례: ${S.rebut.trim()||"-"}
+고친 결론: ${S.final.trim()}${S.myHead.trim()?"\n내가 지은 제목: "+S.myHead.trim():""}${PATHS.filter(pathDone).map(P=>`\n\n[${P.t}: ${P.s.join("·")}]\n`+P.f.map(([k,l])=>`${l}: ${S.paths[P.id][k].trim()}`).join("\n")).join("")}`}
+function rResult(){
+  const h=S.h;
+  $("result").innerHTML=`<header><b>${esc(S.ds.title)}</b>${S.ds.sample?'<span class="tag">가상 예시</span>':""}<div class="mute">${esc(S.ds.period||"")} · 빅카인즈</div></header>
+  <div class="two"><div><span>${esc(S.A)}</span><b>${esc(h.A.f)} 프레임</b><span class="mute">${esc(h.A.ev.join(" · "))}</span></div><div><span>${esc(S.B)}</span><b>${esc(h.B.f)} 프레임</b><span class="mute">${esc(h.B.ev.join(" · "))}</span></div></div>
+  ${S.rebut.trim()?`<div class="fin"><span class="mute">인정한 반례</span><p>${esc(S.rebut.trim())}</p></div>`:""}
+  <div class="fin"><span class="mute">고친 결론</span><p><b>${esc(S.final.trim())}</b></p></div>
+  ${S.myHead.trim()?`<div class="fin"><span class="mute">내가 지은 제목</span><p class="tt">${esc(S.myHead.trim())}</p></div>`:""}
+  ${PATHS.filter(pathDone).map(P=>`<div class="path"><span class="tag" style="margin:0">${esc(P.t)}</span>${P.f.map(([k,l])=>`<div class="mute">${esc(l)}</div><p>${esc(S.paths[P.id][k].trim())}</p>`).join("")}</div>`).join("")}`;
+  /* 축제 쿠폰 연동 자리: 부모 페이지가 있으면 완료 신호를 보냅니다 */
+  try{window.parent!==window&&window.parent.postMessage({type:"booth-complete",booth:"frame-lens"},"*")}catch(e){}
+}
+async function copy(text,el){try{await navigator.clipboard.writeText(text);el.textContent="복사했어요"}catch(e){el.textContent="길게 눌러 직접 복사해 주세요"}}
+
+/* ---------- 이벤트 ---------- */
+document.addEventListener("click",e=>{
+  const t=e.target.closest("button");if(!t)return;
+  if(t.classList.contains("topic"))return pickDs(t.dataset.id);
+  if(t.dataset.o){const k=t.dataset.o;if(S.A===k)S.A=null;else if(S.B===k)S.B=null;else if(!S.A)S.A=k;else if(!S.B)S.B=k;else{S.B=k}resetHyp();return render()}
+  if(t.dataset.t){S.tab=t.dataset.t;S.open=null;return render()}
+  if(t.dataset.w){S.open=S.open===t.dataset.w?null:t.dataset.w;return render()}
+  if(t.dataset.f){S.h[t.dataset.k].f=t.dataset.f;return render()}
+  if(t.dataset.anat){const n=allHeads().length;S.ai=n?Math.floor(Math.random()*n):0;S.open=null;S._pop=true;return rTitles()}
+  if(t.dataset.path){S.path=t.dataset.path;S.paths[S.path]=S.paths[S.path]||{};render();return scrollTo(0,0)}
+  if(t.dataset.back){S.path=null;return render()}
+  if(t.dataset.copypath){return copy(pathPrompt(PATHS.find(x=>x.id===S.path)),$("copied3"))}
+  if(t.dataset.ev){const ev=S.h[t.dataset.k].ev,w=t.dataset.ev,i=ev.indexOf(w);i>=0?ev.splice(i,1):ev.length<3&&ev.push(w);return render()}
+});
+document.addEventListener("input",e=>{const t=e.target;
+  if(t.dataset.why){S.h[t.dataset.why].why=t.value;save()}
+  if(t.id==="rebut"){S.rebut=t.value;const g=gate();$("next").disabled=!!g;$("hint").textContent=g;save()}
+  if(t.id==="myHead"){S.myHead=t.value;rMine();save()}
+  if(t.dataset.pf){S.paths[S.path][t.dataset.pf]=t.value;const g=gate();$("next").disabled=!!g;$("hint").textContent=g;save()}
+  if(t.id==="final"){S.final=t.value;const g=gate();$("next").disabled=!!g;$("hint").textContent=g;save()}
+});
+$("next").addEventListener("click",()=>{if(gate())return;if(S.step===8){S.step=0;S.ds=null;S.A=S.B=null;resetHyp()}else S.step++;render();scrollTo(0,0)});
+$("prev").addEventListener("click",()=>{if(S.step){S.step--;render();scrollTo(0,0)}});
+$("more").addEventListener("click",()=>{S.step=7;S.path=null;render();scrollTo(0,0)});
+$("again").addEventListener("click",()=>{S.step=0;S.ds=null;S.A=S.B=null;resetHyp();render();scrollTo(0,0)});
+$("copyP").addEventListener("click",()=>copy(buildPrompt(),$("copied")));
+$("copyR").addEventListener("click",()=>copy(resultText(),$("copied2")));
+$("myFile").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;$("myMsg").textContent="읽는 중…";
+  try{const d=summarize(await readRows(f),f.name.replace(/\.[^.]+$/,""),[]);DATASETS.push(d);$("myMsg").textContent=`기사 ${Object.values(d.outlets).reduce((s,o)=>s+o.n,0)}건을 읽었어요.`;pickDs(d.id)}catch(err){$("myMsg").textContent=err.message}});
+$("tFile").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;$("tMsg").textContent="읽는 중…";
+  try{const name=$("tName").value.trim()||f.name.replace(/\.[^.]+$/,"");const q=$("tQuery").value.split(",").map(s=>s.trim()).filter(Boolean);
+    const d=summarize(await readRows(f),name,q);d.id="t"+Date.now().toString(36);DATASETS.push(d);rTopics();
+    const json=JSON.stringify(d);$("tCode").textContent=json+",";$("tOut").hidden=false;
+    $("tMsg").textContent=`언론사 ${Object.keys(d.outlets).length}곳, 기사 ${Object.values(d.outlets).reduce((s,o)=>s+o.n,0)}건 · 코드 ${(json.length/1024).toFixed(0)}KB. 위 목록에 미리 추가했어요.`}catch(err){$("tMsg").textContent=err.message}});
+$("tCopy").addEventListener("click",()=>copy($("tCode").textContent,$("tCopied")));
+
+/* 이어하기 */
+const old=store.get();
+if(old&&old.ds){const d=DATASETS.find(x=>x.id===old.ds);if(d&&(!old.A||d.outlets[old.A])&&(!old.B||d.outlets[old.B])){Object.assign(S,old,{ds:d})}}
+render();
+}
+</script>
+</body>
+</html>

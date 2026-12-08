@@ -14,7 +14,11 @@ window.EXPERIENCES = [
   { id: 'webtoon', kind: 'stamp', zone: 'content', name: 'EASY CLASSICS', color: '#b3402a', pin: { x: 50, y: 53, label: '쉽게 고전 익히기' }, title: '쉽게 고전 익히기', sub: '고전 소설을 세로 웹툰으로 읽고, 작품 속을 걸으며 읽는 고전 RPG 게임도 해 봐요', time: '8분',
     lit: { word: '원문', text: '웹툰 그림은 AI로 그렸지만 말풍선 글은 그림에 맡기지 않고 사람이 원문을 보고 글자로 올렸어요. 그림 AI는 한글을 틀리게 쓰는 일이 많거든요.' } },
   { id: 'detect', kind: 'stamp', zone: 'content', name: 'MIND DETECTIVE', color: '#6a3fa0', pin: { x: 83, y: 57, label: '의도 파악 추리게임' }, title: '의도 파악 추리게임', sub: '사라진 소녀 사건을 맡은 현감이 되어 인물이 한 말의 속뜻을 짐작하고, 증거로 범인을 찾아요', time: '30분+',
-    lit: { word: '의도', text: '말에는 겉으로 한 말과 그 말로 하려는 것이 따로 있어요. AI의 답도 그대로 믿지 말고 무엇을 근거로 한 말인지 찾아 확인해요.' } }
+    lit: { word: '의도', text: '말에는 겉으로 한 말과 그 말로 하려는 것이 따로 있어요. AI의 답도 그대로 믿지 말고 무엇을 근거로 한 말인지 찾아 확인해요.' } },
+  { id: 'comment', kind: 'stamp', zone: 'lens', name: 'COMMENT LENS', color: '#2f6fdb', title: '댓글 렌즈', sub: '유튜브 댓글을 낱말로 나눠 많이 나온 말과 공감받은 말을 견주고, 내 가설을 AI에게 반박받아요', time: '15분',
+    lit: { word: '공감', text: '많이 쓴 말과 공감받은 말은 달라요. 그리고 댓글창은 영상을 본 사람 모두가 아니라 댓글을 쓴 일부의 목소리예요.' } },
+  { id: 'frame', kind: 'stamp', zone: 'lens', name: 'FRAME LENS', color: '#d4570f', title: '프레임 렌즈', sub: '같은 사건을 두 언론사가 어떤 말로 보도했는지 뉴스 데이터로 견주어 기사의 틀(프레임)을 찾아요', time: '15분',
+    lit: { word: '프레임', text: '같은 사건도 어떤 낱말을 고르고 누구의 말을 싣느냐에 따라 달리 보여요. 한 언론사보다 여러 언론사를 견주어 볼 때 틀이 드러나요.' } }
 ];
 
 /* ───── 우리 학교를 바꾸는 웹앱: 웹앱 설계 도우미(교사용)를 학생용으로 줄인 질문 은행 ─────
