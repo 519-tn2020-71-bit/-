@@ -529,7 +529,7 @@ async function teacher(req, db, s, p, url) {
     const locked = rows.find(t => t.fail_n >= 10 && now() - (t.fail_at || 0) < 15 * 60e3);
     if (locked) return J({ error: 'PIN을 여러 번 틀려 15분 동안 잠겼어요. 잠시 뒤에 다시 해 주세요.' }, 429);
     let common = ''; try { const kv = await db.prepare(`SELECT v FROM festa_kv WHERE k='teacherPin'`).first(); common = String((kv && kv.v) || '').trim(); } catch (e) { /* 표 없음 */ }
-    let t = rows.find(x => x.pin === pin);
+    let t = null;   // 2026-12-09: 선생님마다 따로 된 옛 PIN은 쓰지 않음(공용 선생님 PIN만)
     if (!t && common && pin === common) {
       if (rows.length > 1) return J({ error: '같은 이름의 선생님이 여러 분이에요. 축제 사이트에서 [선생님 참여]로 들어가 감사 엽서 → 내 우체통 열기를 눌러 주세요.' }, 400);
       t = rows[0];

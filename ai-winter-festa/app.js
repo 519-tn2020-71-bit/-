@@ -1091,6 +1091,7 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
         <li>선생님이 모든 카드를 읽어요. 성의 없거나 욕설·비방이 있는 카드는 <b>반려</b>되고 도장도 사라져요.</li>
         <li>카드방이 <b>내 학번</b>으로 우체통에 넣은 카드를 확인하면 쿠폰에 도장이 찍혀요. 창 안에서 넣으면 저절로, 따로 넣었으면 아래 단추를 눌러요.</li>
       </ol>
+      <p class="warn bad" style="margin:10px 0">⚠ 참여자가 많으면 오류로 카드가 제출되지 않을 수 있어요. 우체통에 넣기 전에 <b>꼭 카드 그림을 저장해 두세요.</b> 참여했는데도 제출이 안 되었거나 도장이 찍히지 않았으면, 저장한 카드를 가지고 <b>관리자(제1교무실 미래교육부 한예지 선생님)</b>에게 찾아와 주세요. 확인하고 승인해 드려요.</p>
       ${F.thanksUrl ? `<div class="frame-wrap" id="thWrap"><div class="frame-bar"><span>마음으로 전하는 카드방</span><button type="button" class="btn" id="thBig">크게 보기</button></div>
         <iframe id="thFrame" src="${esc(F.thanksUrl + (F.thanksUrl.includes('?') ? '&' : '?') + 'sid=' + encodeURIComponent(S.sid || '') + '&tok=' + encodeURIComponent(S.tok || ''))}" title="마음으로 전하는 카드방" allow="web-share; clipboard-write"></iframe></div>
         <p class="hint"><a href="${esc(F.thanksUrl + (F.thanksUrl.includes('?') ? '&' : '?') + 'sid=' + encodeURIComponent(S.sid || '') + '&tok=' + encodeURIComponent(S.tok || ''))}" target="_blank" rel="noopener">창이 안 보이면 새 탭에서 열기</a></p>` : '<p class="warn bad">카드방 주소가 아직 설정되지 않았어요. 선생님께 알려 주세요.</p>'}
