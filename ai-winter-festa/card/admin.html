@@ -187,8 +187,7 @@ th{background:var(--paper);font-weight:700}
           <p class="small">A4 가로 한 장에 9장. 우편함 주소 QR이 함께 찍혀요(주소는 설정의 'QR 주소'를 따름).</p>
           <div class="bar mt"><input id="tWho" type="number" placeholder="카드 번호" style="width:120px"><button class="btn sub" id="tWhoBtn">보낸 학생 찾기</button></div>
           <p class="small" id="tWhoOut">선생님이나 학생이 걱정되는 카드의 번호를 알려 주시면 여기서 보낸 학번을 찾을 수 있어요.</p>
-          <div class="bar mt"><input id="bReset" inputmode="numeric" maxlength="4" placeholder="학번" style="width:120px"><button class="btn sub" id="bResetBtn">학생 우체통 PIN 풀기</button></div>
-          <p class="small" id="bResetOut">학생이 우체통 PIN을 잊었거나 다른 사람이 먼저 정해 버렸을 때. 풀면 그 학생이 다음에 들어올 때 새로 정해요(받은 카드는 그대로).</p></div>
+          <p class="small mt">학생 PIN(축제 로그인·우체통이 같은 PIN)을 잊었으면 축제 관리 화면의 PIN 관리에서 관리자(미래교육부)만 초기화해요.</p></div>
       </div>
       <table class="mt2"><thead><tr><th>이름</th><th>과목·담임</th><th>PIN</th><th>받은 카드 (새)</th><th>마지막 접속</th><th></th></tr></thead><tbody id="tRows"></tbody></table>
     </section>
@@ -395,7 +394,7 @@ $('#tWhoBtn').onclick = async () => {
   const c = (await A('mailwho', null, '?id=' + id)).card;
   $('#tWhoOut').innerHTML = c ? `카드 ${c.id}: 학번 <b>${esc(c.sid)}</b> · From. ${esc(c.sender)} · ${t(c.created_at)}${c.tname ? ` · 받은 분 ${esc(c.tname)}` : ''}${c.to_sid ? ` · 받은 학생 ${esc(c.to_sid)}` : ''}${c.to_class ? ` · 받은 반 ${esc(c.to_class[0])}학년 ${+c.to_class.slice(1)}반` : ''} <button class="chip" id="tWhoCancel" data-sid="${esc(c.sid)}">이 학생 참여 취소</button>` : '그런 번호의 카드가 없어요.';
 };
-$('#bResetBtn').onclick = async () => {
+if ($('#bResetBtn')) $('#bResetBtn').onclick = async () => {
   const sid = $('#bReset').value.trim(); if (!/^\d{4}$/.test(sid)) return alert('학번 네 자리를 넣어 주세요.');
   if (!confirm(sid + ' 학생의 우체통 PIN을 풀까요? 학생 본인인지 확인한 뒤에 풀어 주세요.')) return;
   try { const r = await A('boxreset', { sid }); $('#bResetOut').textContent = r.changed ? `${sid}: PIN을 풀었어요. 학생이 다음에 들어올 때 새로 정해요. (받은 카드 ${r.mail}장)` : `${sid}: 아직 우체통을 연 적이 없는 학번이에요.`; } catch (er) { alert(er.message); }

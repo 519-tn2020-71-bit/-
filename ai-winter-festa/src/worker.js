@@ -193,7 +193,14 @@ async function festaApi(req, env, path) {
   if (path === '/api/pinadmin' && req.method === 'POST') {
     const pw = String(env.ADMIN_PASSWORD || '').trim();
     if (!pw || req.headers.get('x-admin') !== pw) return J({ error: '비밀번호' }, 401);
-    const b = await body(req), r = await festaPinAdmin(db, b);
+    /* 2026-12-09: PIN은 관리자만(관리 화면 비밀번호와 따로 된 관리자 비밀번호) */
+    const sk = await db.prepare("SELECT v FROM festa_kv WHERE k='superPassword'").first();
+    const sp = String((sk && sk.v) || '').trim();
+    if (!sp) return J({ error: '관리자 비밀번호가 아직 정해지지 않았어요.', superNeed: true }, 403);
+    if (String(req.headers.get('x-super') || '').trim() !== sp) return J({ error: '관리자 비밀번호가 맞지 않아요. PIN 관리는 관리자(미래교육부)만 할 수 있어요.', superNeed: true }, 403);
+    const b = await body(req);
+    if (b.op === 'check') return J({ ok: true });
+    const r = await festaPinAdmin(db, b);
     if (r.msg && (b.op === 'reset' || b.op === 'set')) await logEv(db, String(b.sid || ''), 'pin:' + b.op);
     return J(r);
   }

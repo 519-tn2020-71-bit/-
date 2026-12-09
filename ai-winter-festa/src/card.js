@@ -792,6 +792,7 @@ async function admin(req, env, db, s, p, url) {
   }
   // 문제가 생긴 카드의 보낸 학생 찾기(선생님이 알려 준 카드 번호로)
   if (p === '/api/a/boxreset') {
+    return J({ error: '학생 PIN은 축제 관리 화면(#teacher)의 PIN 관리에서 관리자만 초기화할 수 있어요.' }, 403);   // 2026-12-09
     const sid = String(b.sid || '');
     if (!/^\d{4}$/.test(sid)) return J({ error: '학번이 맞지 않아요.' }, 400);
     const r = await db.prepare(`UPDATE people SET box_pin=NULL, box_token=NULL, box_fail_n=0 WHERE sid=?`).bind(sid).run();

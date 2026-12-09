@@ -1413,6 +1413,10 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
       body = `<label class="adm-q">학번으로 찾기 <input id="admQ" inputmode="numeric" maxlength="4" value="${esc(q)}" placeholder="예) 1307"></label>
         <table class="adm-table"><tr><th>때</th><th>학번</th><th>학년·반·번호</th><th>한 일</th></tr>${log.slice(0, 400).map((l) => `<tr class="ev-${esc(l.ev.split(':')[0])}"><td>${kTime(l.at)}</td><td>${esc(l.sid)}</td><td>${esc(admWho(l.sid))}</td><td>${esc(EV_NAME(l.ev))}</td></tr>`).join('')}</table>
         <p class="hint">최근 ${Math.min(log.length, 400)}건(${q ? '찾은 것' : '모두'} ${log.length}건). 글 내용은 남기지 않고 무엇을 했는지만 남겨요.</p>`;
+    } else if (adm.tab === 'pin' && !adm.super) {
+      body = `<p class="hint"><b>PIN 관리는 관리자(미래교육부)만 할 수 있어요.</b> 관리자 비밀번호를 넣어 주세요. 학생이 PIN을 잊었으면 ${esc(F.ticketDesk)}로 보내 주세요.</p>
+        <div class="adm-act"><input id="supPw" type="password" autocomplete="off" placeholder="관리자 비밀번호" aria-label="관리자 비밀번호"><button type="button" class="btn" id="supGo">확인</button></div>
+        ${adm.supMsg ? `<p class="warn bad">${esc(adm.supMsg)}</p>` : ''}`;
     } else if (adm.tab === 'pin') {
       const P = adm.pin || {}, I = P.info;
       body = `<p class="hint">학생은 처음 들어올 때 PIN 4자리를 스스로 정하고, 다음부터 학번과 PIN으로 들어와요(감사 엽서 우체통도 같은 PIN). 잊었거나 다른 사람이 먼저 정했으면 여기서 <b>초기화</b>(학생이 다음에 새로 정함)하거나 <b>새 PIN으로 바꿔</b> 알려 주세요. 초기화하거나 바꾸면 그 학번으로 들어와 있던 휴대폰은 모두 로그아웃돼요. 선생님 참여는 공용 선생님 PIN이라 여기서 다루지 않아요.</p>
@@ -1458,9 +1462,17 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
     /* PIN 관리(2026-12-09) */
     const pinCall = async (op, extra) => {
       const sid = ($('#pinSid').value || '').replace(/\D/g, '');
-      const r = await fetch('api/pinadmin', { method: 'POST', headers: { 'content-type': 'application/json', 'x-admin': adm.pw }, body: JSON.stringify({ op, sid, ...(extra || {}) }) }).then((x) => x.json()).catch(() => ({ error: '인터넷 연결을 확인해 주세요.' }));
+      const r = await fetch('api/pinadmin', { method: 'POST', headers: { 'content-type': 'application/json', 'x-admin': adm.pw, 'x-super': adm.super || '' }, body: JSON.stringify({ op, sid, ...(extra || {}) }) }).then((x) => x.json()).catch(() => ({ error: '인터넷 연결을 확인해 주세요.' }));
+      if (r.superNeed) { adm.super = ''; adm.supMsg = r.error; admRender(); return; }
       adm.pin = { sid, info: r.info || null, msg: r.error || r.msg || '' }; admRender();
     };
+    const supGo = async () => {
+      const v = $('#supPw').value.trim(); if (!v) return;
+      const r = await fetch('api/pinadmin', { method: 'POST', headers: { 'content-type': 'application/json', 'x-admin': adm.pw, 'x-super': v }, body: JSON.stringify({ op: 'check' }) }).then((x) => x.json()).catch(() => ({ error: '인터넷 연결을 확인해 주세요.' }));
+      if (r.ok) { adm.super = v; adm.supMsg = ''; } else adm.supMsg = r.error || '확인하지 못했어요.';
+      admRender();
+    };
+    if ($('#supGo')) { $('#supGo').onclick = supGo; $('#supPw').onkeydown = (e) => { if (e.key === 'Enter') supGo(); }; }
     if ($('#pinLook')) { $('#pinLook').onclick = () => pinCall('info'); $('#pinSid').onkeydown = (e) => { if (e.key === 'Enter') pinCall('info'); }; }
     if ($('#pinReset')) $('#pinReset').onclick = () => { if (confirm(`${$('#pinSid').value}의 PIN을 초기화할까요?\n학생이 다음에 들어올 때 새 PIN을 정해요.`)) pinCall('reset'); };
     if ($('#pinSet')) $('#pinSet').onclick = () => { const p = $('#pinNew').value.trim(); if (!/^\d{4}$/.test(p)) { alert('새 PIN은 숫자 4자리로 넣어 주세요.'); return; } pinCall('set', { pin: p }); };
