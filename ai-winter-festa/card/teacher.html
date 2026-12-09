@@ -270,7 +270,9 @@ async function saveImg(id, btn, cf) {
 }
 
 // 2026-12-09 카드방 첫 화면의 [내 우체통 열기]: ?sid=&tok= 이면 로그인 없이 바로 연다(축제 로그인과 하나)
-if (STU) { const q = new URLSearchParams(location.search), qs = q.get('sid'), qt = q.get('tok'); if (qs && qt && qt.length >= 10) { T = { token: qt, name: qs }; localStorage.setItem(KEY, JSON.stringify(T)); } if (qs || qt) history.replaceState(null, '', location.pathname); }
+if (STU) { const q = new URLSearchParams(location.search), qs = q.get('sid'), qt = q.get('tok'); if (qs && qt && qt.length >= 10) { T = { token: qt, name: qs }; localStorage.setItem(KEY, JSON.stringify(T)); window.__urlTok = 1; } if (qs || qt) history.replaceState(null, '', location.pathname); }
+// 2026-12-09: 같은 사이트의 축제 로그인(festa.2026)이 있으면 그 학번·토큰으로 바로 연다(선생님 참여 포함)
+if (STU && !window.__urlTok) { try {   /* 예전에 따로 열어 둔 우체통 기록보다 지금 축제 로그인을 먼저 */ const F = JSON.parse(localStorage.getItem("festa.2026") || "null"); if (F && F.sid && F.tok) T = { token: F.tok, name: F.sid }; } catch (e) { /* 없음 */ } }
 T ? box() : login();
 // 문의처(관리 화면 설정)를 채운다
 let CT = ''; fetch('api/info').then(r => r.json()).then(j => { CT = j.contact || ''; }).catch(() => {});
