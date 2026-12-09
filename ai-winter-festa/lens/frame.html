@@ -162,6 +162,9 @@ mark{background:light-dark(#fff1b8,#4d4214);color:inherit;border-radius:3px;padd
 .tt{margin:0 0 4px}
 #anat .ph{margin-bottom:4px}
 .note.fair{border-left:4px solid #d4570f;background:#fff6ef;padding:8px 10px;border-radius:8px}
+.fnsvg{display:block;width:100%;max-width:520px;height:auto;margin:8px auto 0;background:var(--card);border-radius:16px;box-shadow:0 0 0 1px var(--line) inset;touch-action:none}
+.fnsvg .fnd{cursor:grab}.fnsvg .fnd text{font-size:12px;font-weight:700;pointer-events:none}
+.fnsel{margin:8px 0 0;font-size:.92rem;line-height:1.6}.fnsel small{color:var(--mute)}
 </style>
 </head>
 <body>
@@ -231,7 +234,9 @@ mark{background:light-dark(#fff1b8,#4d4214);color:inherit;border-radius:3px;padd
 
 <section class="step" data-s="2">
   <h2>3. 견줄 기사 묶음 두 개</h2>
-  <p>먼저 누른 묶음이 <b style="color:var(--a)">파랑</b>, 다음이 <b style="color:var(--b)">주황</b>이에요. 사건과의 <b>거리</b>가 다른 두 묶음(예: 사건을 가까이서 겪는 지역 신문 / 멀리서 전하는 전국 신문)을 고르면 차이가 잘 보여요.</p>
+  <p><b>무엇으로 나눌지</b> 먼저 골라요. 신문(사건과의 거리)만이 아니라 <b>시기</b>나 <b>기사 분야</b>로 나눠도 같은 사건이 다르게 보여요. 그다음 견줄 묶음 두 개를 눌러요. 먼저 누른 묶음이 <b style="color:var(--a)">파랑</b>, 다음이 <b style="color:var(--b)">주황</b>이에요.</p>
+  <div class="seg" id="axes" role="group" aria-label="무엇으로 나눌까"></div>
+  <p class="note" id="axNote"></p>
   <p class="note fair">이 활동은 어느 신문이 옳은지, 어떤 정치 성향인지 가리는 활동이 아니에요. <b>같은 사건도 어떤 낱말을 고르고 무엇을 제목에 올리느냐에 따라 다르게 보인다</b>는 것을 데이터로 확인하는 활동이에요. 한 사건의 기사 몇 백 건으로 신문 전체의 성격을 말할 수는 없어요.</p>
   <div class="chips" id="outlets"></div>
 </section>
@@ -252,6 +257,7 @@ mark{background:light-dark(#fff1b8,#4d4214);color:inherit;border-radius:3px;padd
   <p>막대는 <b>그 묶음 기사 중 몇 %에 그 단어가 나왔는지</b>예요. 기사 수가 달라도 공정하게 비교할 수 있어요. 단어를 누르면 그 말이 들어간 제목이 보여요.</p>
   <div class="tabs" role="tablist" id="tabs"></div>
   <div id="words"></div>
+  <div id="fnet"></div>
   <p class="note">차이가 우연일 가능성이 낮은 순서(비율 차이 검정 z값)로 골랐어요. 검색어 자체와 너무 흔한 말은 뺐어요.</p>
   <div id="fgrp"></div>
 </section>
@@ -307,7 +313,7 @@ mark{background:light-dark(#fff1b8,#4d4214);color:inherit;border-radius:3px;padd
 
 <nav class="nav"><div class="wrap"><button class="btn ghost" id="prev">이전</button><button class="btn" id="next">다음</button><small id="hint"></small></div></nav>
 
-<script src="frame-data.js?v=3"></script>
+<script src="frame-data.js?v=4"></script>
 <script>
 {
 const SID=(new URLSearchParams(location.search).get("sid")||"").replace(/D/g,"").slice(0,4);
@@ -333,6 +339,17 @@ const save=()=>store.set({...S,ds:S.ds&&S.ds.id});
 /* ---------- BigKinds 파일 → 요약 ---------- */
 function loadXLSX(){return window.XLSX?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";s.onload=ok;s.onerror=()=>no(new Error("엑셀 읽기 도구를 불러오지 못했어요. 인터넷 연결을 확인해 주세요."));document.head.appendChild(s)})}
 async function readRows(file){await loadXLSX();const wb=XLSX.read(await file.arrayBuffer(),{type:"array"});return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:"",raw:false})}
+/* 핵심어 관계: 많이 나온 핵심어 16개 중 같은 기사에 3번 이상 함께 나오고, 우연보다 자주(lift>1) 붙어 나온 짝 30개까지 */
+function kwNet(z){
+  const ST=typeof STOP!=="undefined"?STOP:new Set();
+  const w=Object.entries(z.kw).filter(([k])=>!ST.has(k)).sort((a,b)=>b[1]-a[1]).slice(0,16).map(x=>x[0]);
+  const ix=new Map(w.map((k,i)=>[k,i])),D=z._d||[],N=D.length,pair={};
+  for(const d of D){const v=[...new Set(d)].filter(k=>ix.has(k)).map(k=>ix.get(k)).sort((a,b)=>a-b);
+    for(let i=0;i<v.length;i++)for(let j=i+1;j<v.length;j++){const k=v[i]*100+v[j];pair[k]=(pair[k]||0)+1}}
+  const df=w.map(k=>z.kw[k]);
+  const e=Object.entries(pair).map(([k,n])=>[Math.floor(k/100),k%100,n]).filter(([a,b,n])=>n>=3&&n*N/(df[a]*df[b])>1).sort((x,y)=>y[2]-x[2]).slice(0,30);
+  return{w,df,e};
+}
 function summarize(rows,title,query){
   if(!rows.length)throw new Error("빈 파일이에요.");
   const H=Object.keys(rows[0]),find=(...ks)=>H.find(h=>ks.some(k=>h.replace(/\s/g,"").startsWith(k)));
@@ -348,16 +365,54 @@ function summarize(rows,title,query){
     const z=out[o]||(out[o]={n:0,months:{},kw:{},org:{},ppl:{},heads:[]});
     z.n++;if(m){z.months[m]=(z.months[m]||0)+1;mins.push(m)}
     const kws=split(r[cK]).slice(0,cK&&cK.startsWith("특성")?25:60);
-    for(const k of kws){if(k.length<2||q.has(k.replace(/\s/g,"")))continue;z.kw[k]=(z.kw[k]||0)+1}
+    const dk=[];for(const k of kws){if(k.length<2||q.has(k.replace(/\s/g,"")))continue;z.kw[k]=(z.kw[k]||0)+1;dk.push(k)}(z._d||(z._d=[])).push(dk);
     for(const k of split(r[cG]))z.org[k]=(z.org[k]||0)+1;
     for(const k of split(r[cP]))z.ppl[k]=(z.ppl[k]||0)+1;
     z.heads.push([d.length>=8?d.slice(0,4)+"-"+d.slice(4,6)+"-"+d.slice(6,8):m,String(r[cT]).trim()]);
   }
   const top=(o,n)=>Object.fromEntries(Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,n));
-  for(const z of Object.values(out)){z.kw=top(z.kw,400);z.org=top(z.org,60);z.ppl=top(z.ppl,60);z.heads.sort((a,b)=>a[0]<b[0]?1:-1);z.heads=z.heads.slice(0,1200)}
+  for(const z of Object.values(out)){z.net=kwNet(z);delete z._d;z.kw=top(z.kw,400);z.org=top(z.org,60);z.ppl=top(z.ppl,60);z.heads.sort((a,b)=>a[0]<b[0]?1:-1);z.heads=z.heads.slice(0,1200)}
   mins.sort();
   return{id:"u"+Date.now().toString(36),title,query,period:mins.length?mins[0].replace("-",".")+"–"+mins[mins.length-1].replace("-","."):"",outlets:out};
 }
+
+/* ---------- 나누는 기준(신문·시기·기사 분야) ---------- */
+function axesOf(rows,title,query,opt){
+  opt=opt||{};if(!rows.length)return[];
+  const H=Object.keys(rows[0]),find=(...ks)=>H.find(h=>ks.some(k=>h.replace(/\s/g,"").startsWith(k)));
+  const cO=find("언론사"),cD=find("일자","날짜"),cS=find("통합분류1"),cX=find("분석제외");
+  if(!cO)return[];
+  rows=rows.filter(r=>!(cX&&String(r[cX]).trim()));
+  const mk=(id,t,d,q,f,kinds,min)=>{
+    const rs=[];for(const r of rows){const k=f(r);if(k)rs.push(Object.assign({},r,{[cO]:k}))}
+    if(!rs.length)return null;
+    const o=summarize(rs,title,query).outlets;
+    for(const k of Object.keys(o))if(o[k].n<min)delete o[k];
+    return Object.keys(o).length>=2?{id,t,d,q,kinds:kinds||{},outlets:o}:null};
+  const ax=[];
+  ax.push(mk("src",opt.srcT||"신문",opt.srcD||"어느 신문에 실렸나",opt.srcQ||"",r=>{const o=String(r[cO]).trim();return(opt.group&&opt.group[o])||o},opt.kinds,1));
+  if(cD){
+    const mo=r=>{const d=String(r[cD]||"").replace(/\D/g,"");return d.length>=6?d.slice(0,4)+"."+d.slice(4,6):""};
+    const cnt={};for(const r of rows){const m=mo(r);if(m)cnt[m]=(cnt[m]||0)+1}
+    const ms=Object.keys(cnt).sort();
+    if(ms.length>=2){
+      const pk=ms.reduce((a,b)=>cnt[b]>cnt[a]?b:a),i=ms.indexOf(pk);
+      const rng=(a,b)=>a===b?a:a.slice(0,4)===b.slice(0,4)?a+"~"+b.slice(5):a+"~"+b;
+      const lab={};if(i>0)lab.pre=rng(ms[0],ms[i-1]);lab.pk=pk;if(i<ms.length-1)lab.post=rng(ms[i+1],ms[ms.length-1]);
+      const kinds={};if(lab.pre)kinds[lab.pre]="보도가 가장 많던 달 전";kinds[pk]="보도가 가장 많던 달";if(lab.post)kinds[lab.post]="그 뒤";
+      ax.push(mk("time","시기","언제 실렸나(보도가 가장 많던 달과 그 앞뒤)","보도가 가장 많던 때와 그 앞뒤에, 제목에 오른 낱말은 어떻게 달라졌을까?",
+        r=>{const m=mo(r);return!m?"":m<pk?lab.pre:m===pk?pk:lab.post},kinds,10));
+    }
+  }
+  if(cS){
+    const kinds={};
+    ax.push(mk("sec","기사 분야","빅카인즈가 붙인 분야(사회·정치·경제 …)","같은 사건을 사회 기사와 정치 기사는 어떤 낱말로 전했을까?",
+      r=>{const v=String(r[cS]||"").split(">")[0].trim();if(!v||v==="미분류")return"";kinds[v]="빅카인즈 분류";return v},kinds,20));
+  }
+  return ax.filter(Boolean);
+}
+const curAx=()=>(S.ds&&S.ds.axes||[]).find(a=>a.id===S.ax)||(S.ds&&S.ds.axes||[])[0]||null;
+function useAx(id){const d=S.ds;if(!d||!d.axes||!d.axes.length)return;const a=d.axes.find(x=>x.id===id)||d.axes[0];S.ax=a.id;d.outlets=a.outlets;d.kinds=a.kinds}
 
 /* ---------- 단어 비교 ---------- */
 function compare(field){
@@ -410,12 +465,17 @@ function gate(){
   return"";
 }
 function rTopics(){
-  $("topics").innerHTML=DATASETS.map(d=>{const n=Object.values(d.outlets).reduce((s,o)=>s+o.n,0);return`<button class="topic" data-id="${esc(d.id)}" aria-pressed="${S.ds&&S.ds.id===d.id}"><b>${esc(d.title)}</b>${d.sample?'<span class="tag">가상 예시</span>':""}<span>기사 ${n.toLocaleString()}건 · 언론사 ${Object.keys(d.outlets).length}곳 · ${esc(d.period||"")}</span></button>`}).join("")+(DATASETS.some(d=>d.sample)?'<p class="note">‘가상 예시’는 연습용으로 만든 가짜 데이터예요. 실제 언론사 기사가 아니에요.</p>':"");
+  $("topics").innerHTML=DATASETS.map(d=>{const n=Object.values(d.outlets).reduce((s,o)=>s+o.n,0);return`<button class="topic" data-id="${esc(d.id)}" aria-pressed="${S.ds&&S.ds.id===d.id}"><b>${esc(d.title)}</b>${d.sample?'<span class="tag">가상 예시</span>':""}<span>기사 ${n.toLocaleString()}건 · ${esc(d.period||"")}${d.axes&&d.axes.length>1?" · "+d.axes.map(a=>a.t).join("·")+"로 나눠 보기":""}</span></button>`}).join("")+(DATASETS.some(d=>d.sample)?'<p class="note">‘가상 예시’는 연습용으로 만든 가짜 데이터예요. 실제 언론사 기사가 아니에요.</p>':"");
 }
-function pickDs(id){const d=DATASETS.find(x=>x.id===id);if(d!==S.ds){S.ds=d;S.A=S.B=null;resetHyp();S.myHead="";S.ai=null}render()}
+function pickDs(id){const d=DATASETS.find(x=>x.id===id);if(d!==S.ds){S.ds=d;S.ax=null;useAx(null);S.A=S.B=null;resetHyp();S.myHead="";S.ai=null}render()}
 function resetHyp(){S.h={A:{f:null,ev:[],why:""},B:{f:null,ev:[],why:""}};S.rebut=S.final="";S.open=null;S.path=null;S.paths={}}
 function rOutlets(){
-  const os=Object.entries(S.ds.outlets).sort((a,b)=>b[1].n-a[1].n);
+  const AX=S.ds.axes||[],cx=curAx();
+  $("axes").hidden=AX.length<2;
+  $("axes").innerHTML=AX.map(a=>`<button data-ax="${esc(a.id)}" aria-pressed="${cx&&cx.id===a.id}">${esc(a.t)}</button>`).join("");
+  $("axNote").hidden=!cx;
+  $("axNote").innerHTML=cx?`<b>${esc(cx.t)}</b>: ${esc(cx.d)}.${cx.q?" 예) "+esc(cx.q):""}${cx.id==="sec"?" 분야는 빅카인즈가 기사마다 저절로 붙인 것이라 잘못 붙은 것도 있어요.":""}${cx.id==="time"?" 시기는 날짜로만 나눈 것이에요. 그때 무슨 일이 있었는지는 제목을 읽고 찾아봐요.":""}`:"";
+  const os=Object.entries(S.ds.outlets).sort((a,b)=>cx&&cx.id==="time"?(a[0]<b[0]?-1:1):b[1].n-a[1].n);
   $("outlets").innerHTML=os.map(([k,o])=>`<button class="chip ${k===S.A?"A":k===S.B?"B":""}" data-o="${esc(k)}" aria-pressed="${k===S.A||k===S.B}">${esc(k)}<small>${S.ds.kinds&&S.ds.kinds[k]?esc(S.ds.kinds[k])+" · ":""}${o.n}건</small></button>`).join("");
 }
 function rCount(){
@@ -423,7 +483,7 @@ function rCount(){
   $("bigN").innerHTML=`<div class="A"><span>${esc(S.A)}</span><b>${a.n.toLocaleString()}건</b></div><div class="B"><span>${esc(S.B)}</span><b>${b.n.toLocaleString()}건</b></div>`;
   $("lineLg").innerHTML=`<span><i style="background:var(--a)"></i>${esc(S.A)}</span><span><i style="background:var(--b)"></i>${esc(S.B)}</span>`;
   const r=a.n/b.n;
-  $("q2").textContent=r>1.5||r<0.67?`기사 수가 ${(Math.max(r,1/r)).toFixed(1)}배 차이 나요. 어느 쪽이 이 사건을 더 ‘중요한 뉴스’로 다뤘을까요?`:"기사 수는 비슷해요. 그렇다면 ‘얼마나’보다 ‘어떻게’ 썼는지가 궁금해지죠.";
+  $("q2").textContent=curAx()&&curAx().id==="time"?"시기마다 기사 수가 달라요. 보도가 가장 많던 때에는 무슨 일이 있었을지, 제목을 읽으며 짐작해 봐요.":r>1.5||r<0.67?`기사 수가 ${(Math.max(r,1/r)).toFixed(1)}배 차이 나요. 어느 쪽이 이 사건을 더 ‘중요한 뉴스’로 다뤘을까요?`:"기사 수는 비슷해요. 그렇다면 ‘얼마나’보다 ‘어떻게’ 썼는지가 궁금해지죠.";
   drawLine();
 }
 function drawLine(){
@@ -456,9 +516,58 @@ function rWords(){
   const c=compare(S.tab);
   const rows=list=>list.length?list.map(r=>{const op=S.open===r.w;
     const ha=op?headsWith(S.A,r.w,3):[],hb=op?headsWith(S.B,r.w,3):[];
-    return`<button class="row" data-w="${esc(r.w)}" aria-expanded="${op}"><b>${esc(r.w)}</b><span class="bars"><span class="bar a"><u style="width:${(r.pa*100).toFixed(1)}%"></u><span>${pct(r.pa)}</span></span><span class="bar b"><u style="width:${(r.pb*100).toFixed(1)}%"></u><span>${pct(r.pb)}</span></span></span>${op?`<span class="hl">${ha.map(h=>`<p class="ha">${esc(h[1])}</p>`).join("")}${hb.map(h=>`<p class="hb">${esc(h[1])}</p>`).join("")}${ha.length+hb.length?"":'<span class="note">제목에는 이 말이 없어요. 본문 앞부분에서 뽑힌 단어예요.</span>'}</span>`:""}</button>`}).join(""):'<p class="note">뚜렷하게 더 많이 쓴 말이 없어요.</p>';
-  $("words").innerHTML=`<p class="side"><i style="background:var(--a)"></i>${esc(jo(S.A,"이","가"))} 더 자주 쓴 말</p>${rows(c.A)}<p class="side"><i style="background:var(--b)"></i>${esc(jo(S.B,"이","가"))} 더 자주 쓴 말</p>${rows(c.B)}`;
+    return`<button class="row" data-w="${esc(r.w)}" aria-expanded="${op}"><b>${esc(r.w)}</b><span class="bars"><span class="bar a"><u style="width:${(r.pa*100).toFixed(1)}%"></u><span>${pct(r.pa)}</span></span><span class="bar b"><u style="width:${(r.pb*100).toFixed(1)}%"></u><span>${pct(r.pb)}</span></span></span>${op?`<span class="hl">${ha.map(h=>`<p class="ha">${esc(h[1])}</p>`).join("")}${hb.map(h=>`<p class="hb">${esc(h[1])}</p>`).join("")}${ha.length+hb.length?"":'<span class="note">제목에는 이 말이 없어요. 빅카인즈가 기사 본문 전체에서 뽑은 낱말이라 제목에는 안 나왔을 수 있어요.</span>'}</span>`:""}</button>`}).join(""):'<p class="note">뚜렷하게 더 많이 쓴 말이 없어요.</p>';
+  setTimeout(rFNet,0);$("words").innerHTML=`<p class="side"><i style="background:var(--a)"></i>${esc(jo(S.A,"이","가"))} 더 자주 쓴 말</p>${rows(c.A)}<p class="side"><i style="background:var(--b)"></i>${esc(jo(S.B,"이","가"))} 더 자주 쓴 말</p>${rows(c.B)}`;
 }
+
+/* ---------- 핵심어 관계도 ---------- */
+const FW=360,FH=320;let FN=null;
+function fnStep(G){const n=G.nodes,al=G.alpha;
+  for(let i=0;i<n.length;i++)for(let j=i+1;j<n.length;j++){const a=n[i],b=n[j];let dx=b.x-a.x,dy=b.y-a.y;const d2=Math.max(dx*dx+dy*dy,1),d=Math.sqrt(d2),f=3600/d2*al;dx/=d;dy/=d;a.vx-=dx*f;a.vy-=dy*f;b.vx+=dx*f;b.vy+=dy*f}
+  for(const e of G.edges){const a=n[e.s],b=n[e.t],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1,f=(d-e.len)*.03*al;a.vx+=dx/d*f;a.vy+=dy/d*f;b.vx-=dx/d*f;b.vy-=dy/d*f}
+  for(const d of n){d.vx+=(FW/2-d.x)*.008*al;d.vy+=(FH/2-d.y)*.008*al;if(d.pin){d.vx=d.vy=0;continue}d.x+=d.vx;d.y+=d.vy;d.vx*=.6;d.vy*=.6;d.x=Math.max(d.r,Math.min(FW-d.r,d.x));d.y=Math.max(d.r,Math.min(FH-d.r,d.y))}}
+function fnDraw(G){G.lines.forEach((l,k)=>{const e=G.edges[k],a=G.nodes[e.s],b=G.nodes[e.t];l.setAttribute("x1",a.x.toFixed(1));l.setAttribute("y1",a.y.toFixed(1));l.setAttribute("x2",b.x.toFixed(1));l.setAttribute("y2",b.y.toFixed(1))});
+  G.gs.forEach((g,i)=>g.setAttribute("transform",`translate(${G.nodes[i].x.toFixed(1)},${G.nodes[i].y.toFixed(1)})`))}
+function fnLoop(G){if(G.raf)return;const f=()=>{if(FN!==G||!G.svg.isConnected){G.raf=0;return}fnStep(G);fnDraw(G);G.alpha*=.975;if(G.drag)G.alpha=Math.max(G.alpha,.35);if(G.alpha>.015)G.raf=requestAnimationFrame(f);else G.raf=0};G.raf=requestAnimationFrame(f)}
+function fnMark(){const G=FN;if(!G)return;const sel=G.nodes.findIndex(d=>d.w===S.fnSel),col=G.side==="A"?"var(--a)":"var(--b)",soft=G.side==="A"?"var(--aS)":"var(--bS)";
+  G.gs.forEach((g,i)=>{const c=g.querySelector("circle"),on=i===sel,nb=sel>=0&&G.edges.some(e=>(e.s===sel&&e.t===i)||(e.t===sel&&e.s===i));
+    c.setAttribute("fill",on?col:soft);c.setAttribute("stroke",col);g.querySelector("text").setAttribute("fill",on?"#fff":"var(--ink)");g.style.opacity=sel<0||on||nb?1:.35});
+  G.lines.forEach((l,k)=>{const e=G.edges[k],on=e.s===sel||e.t===sel;l.setAttribute("stroke",on?col:"#b9c2cd");l.setAttribute("stroke-opacity",sel<0?.6:on?.9:.15)});
+  const box=$("fnSel");if(!box)return;
+  if(sel<0){box.innerHTML='<span class="mute">원을 누르면 그 낱말과 함께 자주 나온 말이 보여요.</span>';return}
+  const nb=G.edges.filter(e=>e.s===sel||e.t===sel).map(e=>({w:G.nodes[e.s===sel?e.t:e.s].w,n:e.n})).sort((a,b)=>b.n-a.n);
+  box.innerHTML=`<b>‘${esc(S.fnSel)}’</b>${jo(S.fnSel,"이","가").slice(-1)} 나온 기사 ${G.nodes[sel].df}건 · 함께 자주 나온 말: ${nb.length?nb.map(x=>`${esc(x.w)} <small>${x.n}건</small>`).join(", "):"없음"}`}
+function rFNet(){
+  const box=$("fnet");if(!box)return;
+  const side=S.fnSide==="B"?"B":"A",k=side==="A"?S.A:S.B,o=S.ds.outlets[k],net=o&&o.net;
+  const key=S.ds.id+"|"+(S.ax||"")+"|"+k;
+  if(!net||net.w.length<3){box.innerHTML="";FN=null;return}
+  if(FN&&FN.key===key&&FN.svg.isConnected){fnMark();return}
+  if(FN&&FN.raf)cancelAnimationFrame(FN.raf);
+  if(!net.w.includes(S.fnSel))S.fnSel=null;
+  const mx=Math.max(1,...net.df),emx=Math.max(1,...net.e.map(e=>e[2]));
+  const G={key,side,alpha:1,nodes:net.w.map((w,i)=>{const a=i/net.w.length*Math.PI*2+.3;return{w,df:net.df[i],r:14+13*Math.sqrt(net.df[i]/mx),x:FW/2+Math.cos(a)*115,y:FH/2+Math.sin(a)*115,vx:0,vy:0}}),
+    edges:net.e.map(([s0,t,n])=>({s:s0,t,n,w:n/emx,len:110-40*n/emx}))};
+  for(let i=0;i<160;i++){fnStep(G);G.alpha*=.99}
+  box.innerHTML=`<h3 style="margin:22px 0 4px">핵심어 관계도</h3>
+  <p class="mute" style="margin:0 0 8px">한 기사에 <b>함께 나온</b> 핵심어끼리 이었어요. 선이 굵을수록 함께 나온 기사가 많아요. 같은 사건이라도 묶음마다 어떤 말끼리 붙어 다니는지 견줘 봐요.</p>
+  <div class="seg" role="group" aria-label="관계도 묶음"><button data-fside="A" aria-pressed="${side==="A"}">${esc(S.A)}</button><button data-fside="B" aria-pressed="${side==="B"}">${esc(S.B)}</button></div>
+  <svg class="fnsvg" viewBox="0 0 ${FW} ${FH}" role="img" aria-label="${esc(k)} 핵심어 관계도">
+   <g>${G.edges.map(e=>`<line stroke-linecap="round" stroke-width="${(1+5*e.w).toFixed(1)}"/>`).join("")}</g>
+   <g>${G.nodes.map((d,i)=>`<g class="fnd" data-i="${i}" role="button" aria-label="${esc(d.w)}"><circle r="${d.r.toFixed(1)}" stroke-width="2"/><text y="4" text-anchor="middle">${esc(d.w)}</text></g>`).join("")}</g></svg>
+  <p class="fnsel" id="fnSel"></p>
+  <p class="note">많이 나온 핵심어 ${G.nodes.length}개 중, 같은 기사에 3번 이상 그리고 우연보다 자주 함께 나온 짝만 이었어요. 핵심어는 빅카인즈가 기사 본문 전체에서 저절로 뽑은 말이에요. 원을 끌어 옮길 수 있어요.</p>`;
+  const svg=box.querySelector("svg");G.svg=svg;G.lines=[...svg.querySelectorAll("line")];G.gs=[...svg.querySelectorAll(".fnd")];
+  FN=G;fnMark();fnDraw(G);fnLoop(G);
+  const pt=e=>{const m=svg.getScreenCTM();if(!m)return{x:0,y:0};const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse());return{x:p.x,y:p.y}};
+  svg.addEventListener("pointerdown",e=>{const g=e.target.closest(".fnd");if(!g)return;e.preventDefault();const i=+g.dataset.i,d=G.nodes[i],p=pt(e);
+    G.drag={i,dx:d.x-p.x,dy:d.y-p.y,sx:e.clientX,sy:e.clientY,moved:false};d.pin=1;try{svg.setPointerCapture(e.pointerId)}catch(err){}G.alpha=Math.max(G.alpha,.35);fnLoop(G)});
+  svg.addEventListener("pointermove",e=>{const D=G.drag;if(!D)return;const d=G.nodes[D.i],p=pt(e);if(Math.hypot(e.clientX-D.sx,e.clientY-D.sy)>6)D.moved=true;
+    if(D.moved){d.x=Math.max(d.r,Math.min(FW-d.r,p.x+D.dx));d.y=Math.max(d.r,Math.min(FH-d.r,p.y+D.dy));G.alpha=Math.max(G.alpha,.35);fnLoop(G)}});
+  const up=()=>{const D=G.drag;if(!D)return;G.drag=null;const d=G.nodes[D.i];d.pin=0;if(!D.moved){S.fnSel=S.fnSel===d.w?null:d.w;save();fnMark()}else{G.alpha=Math.max(G.alpha,.3);fnLoop(G)}};
+  svg.addEventListener("pointerup",up);svg.addEventListener("pointercancel",up);
+}
+const fnetLines=()=>{const L=[];for(const k of[S.A,S.B]){const o=S.ds.outlets[k],n=o&&o.net;if(!n||!n.e.length)continue;L.push(`${k}: ${n.e.slice(0,5).map(([a,b,c])=>`${n.w[a]}–${n.w[b]} ${c}건`).join(", ")}`)}return L.length?`- 핵심어 관계도에서 같은 기사에 가장 자주 함께 나온 짝: ${L.join(" / ")}\n`:""};
 
 /* ---------- 제목 분석 (사건 전체) ---------- */
 const TJOSA=/(으로부터|에게서|으로서|으로써|이라고|이라는|에서는|에서도|에게|한테|에서|으로|처럼|보다|까지|부터|마저|조차|라고|라는|이나|이며|이고|은|는|이|가|을|를|의|에|도|만|와|과|로|나)$/;
@@ -514,14 +623,14 @@ function outletDev(){
   }
   return res;
 }
-const devTxt=n=>n.len?`${n.l} (평균 ${n.p.toFixed(0)}자, 다른 언론사 ${n.q.toFixed(0)}자)`:`${n.l} ${pct(n.p)} (다른 언론사 ${pct(n.q)})`;
+const devTxt=n=>n.len?`${n.l} (평균 ${n.p.toFixed(0)}자, 다른 묶음 ${n.q.toFixed(0)}자)`:`${n.l} ${pct(n.p)} (다른 묶음 ${pct(n.q)})`;
 const mk=(t,re)=>{const m=t.match(re);return m?esc(t).replace(esc(m[0]),`<mark>${esc(m[0])}</mark>`):esc(t)};
 function anatHtml(t,o,d,pop){return`<p class="tt${pop?" pop":""}">${esc(t)}</p>${o?`<p class="note">${esc(o)}${d?" · "+esc(d):""}</p>`:""}<div class="tagrow">${tagsOf(t).map((g,i)=>`<span class="s${i%3}">${esc(g)}</span>`).join("")}</div>`}
 function rTitles(){
   enrichTitles();
   const T=titleAll(),W=titleWords(),dev=outletDev();
   if(S.ai==null||S.ai>=T.N)S.ai=0;
-  $("ttiles").innerHTML=`<div><b>${T.N.toLocaleString()}</b><span>제목</span></div><div><b>${T.outlets}</b><span>언론사</span></div><div><b>${T.mean.toFixed(0)}자</b><span>평균 길이</span></div>`;
+  $("ttiles").innerHTML=`<div><b>${T.N.toLocaleString()}</b><span>제목</span></div><div><b>${T.outlets}</b><span>묶음</span></div><div><b>${T.mean.toFixed(0)}자</b><span>평균 길이</span></div>`;
   const x=T.all[S.ai];
   $("anat").innerHTML=`<div class="ph"><h3>렌즈로 제목 하나 들여다보기</h3><button class="btn ghost sm" data-anat="1">다른 제목 보기</button></div>${x?`<div class="lensbox">${anatHtml(x.t,x.o,x.d,S._pop)}</div>`:""}`;S._pop=false;
   const rows=(l,pre)=>l.map(f=>{const op=S.open===pre+f.id;return`<button class="row" data-w="${pre}${f.id}" aria-expanded="${op}"><b>${esc(f.l)}<small>${esc(f.d)}</small></b><span class="bars"><span class="bar n"><u style="width:${(f.p*100).toFixed(1)}%"></u><span>${pct(f.p)}</span></span></span>${op?`<span class="hl">${f.ex.map(e=>`<p class="hn">${f.re?mk(e.t,f.re):esc(e.t)} <span class="note">${esc(e.o)}</span></p>`).join("")||'<span class="note">이런 제목은 없어요.</span>'}</span>`:""}</button>`}).join("");
@@ -562,8 +671,9 @@ function buildPrompt(){
 - ${B}에서 더 자주 쓴 말: ${wl(c.B)}
 - ${A}에서 더 자주 나온 기관: ${wl(co.A)}
 - ${B}에서 더 자주 나온 기관: ${wl(co.B)}
-- 이 사건 제목 전체 (언론사 ${T.outlets}곳, 제목 ${T.N}개, 평균 ${T.mean.toFixed(0)}자): 제목 장치 ${T.feats.map(f=>`${f.l} ${pct(f.p)}`).join(", ")} / 끝맺음 ${T.ends.map(f=>`${f.l} ${pct(f.p)}`).join(", ")}
-- 언론사별로 뚜렷한 제목 습관: ${[A,B].map(k=>`${k}: ${(dv[k]||[]).map(devTxt).join(", ")||"뚜렷한 차이 없음"}`).join(" / ")}${S.myHead.trim()?`\n- 내가 지어 본 이 사건 제목: ${S.myHead.trim()}`:""}
+- 견준 기준: ${curAx()?curAx().t+"("+curAx().d+")":"신문"}
+- 이 사건 제목 전체 (묶음 ${T.outlets}개, 제목 ${T.N}개, 평균 ${T.mean.toFixed(0)}자): 제목 장치 ${T.feats.map(f=>`${f.l} ${pct(f.p)}`).join(", ")} / 끝맺음 ${T.ends.map(f=>`${f.l} ${pct(f.p)}`).join(", ")}
+${fnetLines()}- 묶음별로 뚜렷한 제목 습관: ${[A,B].map(k=>`${k}: ${(dv[k]||[]).map(devTxt).join(", ")||"뚜렷한 차이 없음"}`).join(" / ")}${S.myHead.trim()?`\n- 내가 지어 본 이 사건 제목: ${S.myHead.trim()}`:""}
 ${fgLines()}- ${A} 제목 예시:
 ${heads(A)}
 - ${B} 제목 예시:
@@ -576,7 +686,7 @@ ${hy("B")}
 ■ 부탁
 1. 정답 프레임을 먼저 알려 주지 마. 내 가설을 평가만 해 줘.
 2. 위 데이터 안에서만, 내 가설을 지지하는 근거 2개와 약하게 만드는 반례 2개를 찾아 줘. 제목이나 단어를 그대로 인용해.
-3. 이 차이가 프레임이 아니라 다른 이유(언론사의 성격, 기사 수 차이, 시기, 빅카인즈 키워드가 본문 앞부분에서만 뽑힌다는 한계, 제목 수가 적으면 비율이 크게 흔들린다는 점 등) 때문일 가능성을 짚어 줘.
+3. 이 차이가 프레임이 아니라 다른 이유(언론사의 성격, 기사 수 차이, 시기, 빅카인즈가 저절로 뽑은 키워드라 사람이 고른 낱말과 다를 수 있고, 내려받은 본문은 앞 200자뿐이라 기사 전체를 직접 읽어 보지 못했다는 한계, 제목 수가 적으면 비율이 크게 흔들린다는 점 등) 때문일 가능성을 짚어 줘.
 4. 내 가설을 더 정확하게 만들려면 무엇을 더 확인해야 할지 질문 3개만 해 줘. 고친 문장은 내가 직접 쓸게.
 5. 데이터에 없는 내용은 추측하지 말고 "데이터에 없음"이라고 말해 줘.`;
 }
@@ -601,7 +711,7 @@ const PATHS=[
 {id:"science",t:"과학적으로",s:["과학적 탐구 설계","가설·검증 방법론"],d:"내 결론을 검증할 수 있는 연구 설계로 바꿔요.",
  ask:`1. 내 고친 결론을 검증 가능한 연구 질문과 가설로 바꾸는 과정을 단계별로 안내해 줘. 완성 문장은 내가 쓸 거니까 빈칸 있는 틀로만 줘.
 2. 프레임을 '측정'하는 방법(기사 하나하나를 기준표로 분류하는 내용 분석)과 분류 기준표 예시를 보여 줘.
-3. 표본(어느 언론사, 어느 기간, 몇 건)을 어떻게 정할지, 빅카인즈 데이터의 한계(본문 앞 200자, 자동 추출 키워드)를 어떻게 보완할지 알려 줘.
+3. 표본(어느 언론사, 어느 기간, 몇 건)을 어떻게 정할지, 빅카인즈 데이터의 한계(내려받은 본문은 앞 200자뿐, 키워드는 기사 전체에서 저절로 뽑은 것)를 어떻게 보완할지 알려 줘.
 4. 어떤 결과가 나오면 내 가설이 틀린 것인지(반증 조건) 스스로 생각해 보도록 질문해 줘.
 5. DBpia에서 선행연구를 찾을 검색어 3개를 추천해 줘.`,
  f:[["질문","나의 연구 질문",""],["가설","가설, 그리고 이런 결과가 나오면 틀린 것 (반증 조건)",""],["방법","데이터·표본·측정 방법",""]]},
@@ -678,7 +788,7 @@ function hlW(t,ws){let h=esc(t);for(const w of [...ws].sort((a,b)=>b.length-a.le
 function rFGrp(){const el=$("fgrp");if(!el)return;const st=fGroups();if(!st){el.innerHTML="";return}
   const mx=Math.max(.01,...st.flatMap(g=>[g.a.p,g.b.p]));
   el.innerHTML=`<div class="card"><h3 style="margin-top:0">탐구 질문으로 묶어 보기</h3>
-  <div class="q" style="margin:14px 0">${esc(S.ds.ask||"")}</div>
+  <div class="q" style="margin:14px 0">${esc((curAx()&&curAx().id!=="src"&&curAx().q)||S.ds.ask||"")}</div>
   <p class="mute">선생님이 정한 낱말 묶음마다, 그 말이 든 <b>제목</b>이 두 묶음 기사 중 몇 %인지 셌어요. 묶음을 누르면 실제 제목이 보여요.</p>
   <div class="legend"><span><i style="background:var(--a)"></i>${esc(S.A)}</span><span><i style="background:var(--b)"></i>${esc(S.B)}</span></div>
   ${st.map((g,i)=>{const op=S.open==="fg"+i;const ex=(x,k,c)=>[...x.l].slice(0,3).map(h=>`<p class="h${c}">${hlW(h[1],g.w.filter(w=>h[1].includes(w)))} <span class="note">${esc(k)} · ${esc(h[0])}</span></p>`).join("");
@@ -686,7 +796,7 @@ function rFGrp(){const el=$("fgrp");if(!el)return;const st=fGroups();if(!st){el.
   <p class="note">제목에 그 글자가 들어 있는지로 세어서 뜻이 다른 말이 섞일 수 있어요(예: ‘지원’은 정부 지원도, 성금 지원도 돼요). 제목을 열어 확인하고, 빠진 말은 없는지 찾아보세요. 두 기사 묶음의 기사 수가 달라서 건수가 아니라 비율로 견줘요.</p></div>`;
 }
 function fgLines(){const st=fGroups();if(!st)return"";
-  return`- 탐구 질문: ${S.ds.ask}\n- 낱말 묶음별로 그 말이 든 제목 비율 (${S.A} vs ${S.B}): ${st.map(g=>`${g.t} ${pct(g.a.p)} vs ${pct(g.b.p)}`).join(", ")}\n`}
+  return`- 탐구 질문: ${(curAx()&&curAx().id!=="src"&&curAx().q)||S.ds.ask}\n- 낱말 묶음별로 그 말이 든 제목 비율 (${S.A} vs ${S.B}): ${st.map(g=>`${g.t} ${pct(g.a.p)} vs ${pct(g.b.p)}`).join(", ")}\n`}
 function phFrame(){const x=S.ds&&S.ds.ex;$("rebut").placeholder=x&&x.rebut||FPH.rebut;$("final").placeholder=x&&x.final||FPH.final}
 
 /* 가상 예시(지방소멸)는 뺌: 실제 주제(강릉 가뭄)가 있으므로(2026-12-08 교사 요청) */
@@ -695,6 +805,8 @@ for(let i=DATASETS.length-1;i>=0;i--)if(DATASETS[i].sample)DATASETS.splice(i,1);
 document.addEventListener("click",e=>{
   const t=e.target.closest("button");if(!t)return;
   if(t.classList.contains("topic"))return pickDs(t.dataset.id);
+  if(t.dataset.fside){S.fnSide=t.dataset.fside;S.fnSel=null;save();return rFNet()}
+  if(t.dataset.ax){if(S.ax!==t.dataset.ax){useAx(t.dataset.ax);S.A=S.B=null;resetHyp()}return render()}
   if(t.dataset.o){const k=t.dataset.o;if(S.A===k)S.A=null;else if(S.B===k)S.B=null;else if(!S.A)S.A=k;else if(!S.B)S.B=k;else{S.B=k}resetHyp();return render()}
   if(t.dataset.t){S.tab=t.dataset.t;S.open=null;return render()}
   if(t.dataset.fg!==undefined){const k="fg"+t.dataset.fg;S.open=S.open===k?null:k;return render()}
@@ -720,17 +832,17 @@ $("again").addEventListener("click",()=>{S.step=0;S.ds=null;S.A=S.B=null;resetHy
 $("copyP").addEventListener("click",()=>copy(buildPrompt(),$("copied")));
 $("copyR").addEventListener("click",()=>copy(resultText(),$("copied2")));
 $("myFile").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;$("myMsg").textContent="읽는 중…";
-  try{const d=summarize(await readRows(f),f.name.replace(/\.[^.]+$/,""),[]);DATASETS.push(d);$("myMsg").textContent=`기사 ${Object.values(d.outlets).reduce((s,o)=>s+o.n,0)}건을 읽었어요.`;pickDs(d.id)}catch(err){$("myMsg").textContent=err.message}});
+  try{const rows=await readRows(f),nm=f.name.replace(/\.[^.]+$/,""),d=summarize(rows,nm,[]);d.axes=axesOf(rows,nm,[]);DATASETS.push(d);$("myMsg").textContent=`기사 ${Object.values(d.outlets).reduce((s,o)=>s+o.n,0)}건을 읽었어요.`;pickDs(d.id)}catch(err){$("myMsg").textContent=err.message}});
 $("tFile").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;$("tMsg").textContent="읽는 중…";
   try{const name=$("tName").value.trim()||f.name.replace(/\.[^.]+$/,"");const q=$("tQuery").value.split(",").map(s=>s.trim()).filter(Boolean);
-    const d=summarize(await readRows(f),name,q);d.id="t"+Date.now().toString(36);DATASETS.push(d);rTopics();
+    const rows=await readRows(f),d=summarize(rows,name,q);d.axes=axesOf(rows,name,q);d.id="t"+Date.now().toString(36);DATASETS.push(d);rTopics();
     const json=JSON.stringify(d);$("tCode").textContent=json+",";$("tOut").hidden=false;
     $("tMsg").textContent=`언론사 ${Object.keys(d.outlets).length}곳, 기사 ${Object.values(d.outlets).reduce((s,o)=>s+o.n,0)}건 · 코드 ${(json.length/1024).toFixed(0)}KB. 위 목록에 미리 추가했어요.`}catch(err){$("tMsg").textContent=err.message}});
 $("tCopy").addEventListener("click",()=>copy($("tCode").textContent,$("tCopied")));
 
 /* 이어하기 */
 const old=store.get();
-if(old&&old.ds){const d=DATASETS.find(x=>x.id===old.ds);if(d&&(!old.A||d.outlets[old.A])&&(!old.B||d.outlets[old.B])){Object.assign(S,old,{ds:d})}}
+if(old&&old.ds){const d=DATASETS.find(x=>x.id===old.ds);if(d&&d.axes&&d.axes.length){const a=d.axes.find(x=>x.id===old.ax)||d.axes[0];d.outlets=a.outlets;d.kinds=a.kinds;old.ax=a.id}if(d&&(!old.A||d.outlets[old.A])&&(!old.B||d.outlets[old.B])){Object.assign(S,old,{ds:d})}}
 render();
 }
 </script>

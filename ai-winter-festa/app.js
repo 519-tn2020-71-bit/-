@@ -1304,7 +1304,9 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
       adm.pendList = list;
     } else if (adm.tab === 'log') {
       const q = adm.q.trim();
-      const log = (D.log || []).filter((l) => !q || l.sid.includes(q));
+      if (/^d{4}$/.test(q) && !(adm.logBy = adm.logBy || {})[q]) { adm.logBy[q] = 'wait'; fetch('api/done?log=' + q, { headers: { 'x-admin': adm.pw } }).then((x) => x.json()).then((r) => { adm.logBy[q] = r.log || []; if (adm.tab === 'log' && adm.q.trim() === q) { admRender(); const e = $('#admQ'); if (e) { e.focus(); e.setSelectionRange(4, 4); } } }).catch(() => { delete adm.logBy[q]; }); }
+      const full = /^d{4}$/.test(q) && Array.isArray((adm.logBy || {})[q]) ? adm.logBy[q] : null;   // 그 학번 기록 모두(최근 1500건 밖도)
+      const log = full || (D.log || []).filter((l) => !q || l.sid.includes(q));
       body = `<label class="adm-q">학번으로 찾기 <input id="admQ" inputmode="numeric" maxlength="4" value="${esc(q)}" placeholder="예) 1307"></label>
         <table class="adm-table"><tr><th>때</th><th>학번</th><th>학년·반·번호</th><th>한 일</th></tr>${log.slice(0, 400).map((l) => `<tr class="ev-${esc(l.ev.split(':')[0])}"><td>${kTime(l.at)}</td><td>${esc(l.sid)}</td><td>${esc(sidText(l.sid))}</td><td>${esc(EV_NAME(l.ev))}</td></tr>`).join('')}</table>
         <p class="hint">최근 ${Math.min(log.length, 400)}건(${q ? '찾은 것' : '모두'} ${log.length}건). 글 내용은 남기지 않고 무엇을 했는지만 남겨요.</p>`;
@@ -1321,7 +1323,7 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
     }
     $('#doneList').innerHTML = head + body;
     $$('#doneList [data-tab]').forEach((b) => { b.onclick = () => { adm.tab = b.dataset.tab; adm.pick.clear(); admRender(); }; });
-    $('#admRe').onclick = () => { adm.wishes = null; admLoad(); };
+    $('#admRe').onclick = () => { adm.wishes = null; adm.logBy = {}; admLoad(); };
     $$('#doneList [data-wh]').forEach((b) => { b.onclick = async () => { await fetch('api/wishes', { method: 'POST', headers: { 'content-type': 'application/json', 'x-admin': adm.pw }, body: JSON.stringify({ op: 'hide', id: +b.dataset.wh, hidden: b.dataset.on === '1' }) }); toast(b.dataset.on === '1' ? '트리에서 내렸어요' : '다시 걸었어요'); admWishes(); }; });
     $$('.admPick').forEach((c) => { c.onchange = () => { if (c.checked) adm.pick.add(c.value); else adm.pick.delete(c.value); admRender(); }; });
     if ($('#admAll')) $('#admAll').onchange = (e) => { $$('.admPick').forEach((c) => (e.target.checked ? adm.pick.add(c.value) : adm.pick.delete(c.value))); admRender(); };
@@ -1427,7 +1429,7 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
   function lensRender(id) {
     const L = LENS[id], box = $('#' + id + 'Box');
     if ($('#lnFrame-' + id)) { paintLens(id); return; }   // 창을 다시 만들면 처음부터 열리므로 그대로 둔다
-    const src = `lens/${L.file}.html?v=8&sid=${encodeURIComponent(S.sid || '')}`;
+    const src = `lens/${L.file}.html?v=9&sid=${encodeURIComponent(S.sid || '')}`;
     box.innerHTML = `<ol class="rules-ol">${L.rules.map((r) => `<li>${r}</li>`).join('')}</ol>
       <div class="frame-wrap" id="lnWrap-${id}"><div class="frame-bar"><span>${L.name}</span><button type="button" class="btn" id="lnBig-${id}">크게 보기</button></div>
         <iframe class="lnFrame" id="lnFrame-${id}" src="${src}" title="${L.name}"></iframe></div>
