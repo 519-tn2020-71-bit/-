@@ -1263,6 +1263,49 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
   };
   const kTime = (t) => { const d = new Date(t + 9 * 3600e3); return `${d.getUTCMonth() + 1}. ${d.getUTCDate()}. ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`; };
   const adm = { pw: sessionStorage.getItem('festaAdm') || '', data: null, tab: 'wait', pick: new Set(), q: '' };
+  /* 선도학교 설문 결과(2026-12-09): 고르기·5단계는 막대, 쓰는 칸은 최근 답부터. 더 자세한 표·결과 보고는 /card/admin '설문·통계' */
+  async function admSvy() {
+    try {
+      const SVm = await import('./card/survey.js?v=10');
+      const j = await fetch('card/api/a/survey', { headers: { 'x-pass': adm.pw } }).then((x) => x.json());
+      adm.svy = { items: SVm.ITEMS, scale: SVm.SCALE, rows: (j.rows || []).slice().reverse() };
+    } catch (e) { adm.svy = { err: 1 }; }
+    if (adm.tab === 'svy') admRender();
+  }
+  function admSvyBody() {
+    const V = adm.svy;
+    if (!V) { admSvy(); return '<p class="hint">불러오는 중…</p>'; }
+    if (V.err) return '<p class="warn bad">설문 결과를 불러오지 못했어요. [새로 고침]을 눌러 보세요.</p>';
+    const R = V.rows, n = R.length;
+    if (!n) return '<p class="hint">아직 설문에 답한 사람이 없어요.</p>';
+    const bars = (pairs, mx, c) => `<div class="adm-bars">${pairs.map(([o, v]) => `<div><span>${esc(o)}</span><i style="--w:${(v / mx) * 100}%;--c:${c}"></i><b>${v}</b></div>`).join('')}</div>`;
+    const parts = V.items.map((it) => {
+      const ans = R.map((r) => r.data[it.k]).filter((v) => v !== undefined && v !== null && v !== '' && !(Array.isArray(v) && !v.length));
+      if (!ans.length) return '';
+      let inner = '';
+      if (it.type === 'scale') {
+        const c = [0, 0, 0, 0, 0]; ans.forEach((v) => { if (v >= 1 && v <= 5) c[v - 1]++; });
+        const m = (c.reduce((a, b, i) => a + b * (i + 1), 0) / (c.reduce((a, b) => a + b, 0) || 1)).toFixed(2);
+        inner = bars(V.scale.map((o, i) => [o, c[i]]), Math.max(1, ...c), '#2f5fa8') + `<p class="hint">평균 <b>${m}</b> (5점 만점)</p>`;
+      } else if (it.type === 'text') {
+        inner = `<ul class="adm-txt">${ans.slice(0, 40).map((v) => `<li>${esc(String(v))}</li>`).join('')}</ul>${ans.length > 40 ? `<p class="hint">최근 40개만 보여요(모두 ${ans.length}개). CSV에 다 들어 있어요.</p>` : ''}`;
+      } else {
+        const c = {}; ans.forEach((v) => (Array.isArray(v) ? v : [v]).forEach((o) => { c[o] = (c[o] || 0) + 1; }));
+        const opts = (it.opts || Object.keys(c)).filter((o) => c[o]).sort((a, b) => c[b] - c[a]);
+        inner = bars(opts.map((o) => [o, c[o]]), Math.max(1, ...Object.values(c)), '#c0242a');
+      }
+      return `<details class="adm-q"${it.type === 'text' ? '' : ' open'}><summary>${esc(it.t)} <span class="hint">(답 ${ans.length}명)</span></summary>${inner}</details>`;
+    }).join('');
+    return `<p class="hint">설문에 답한 사람 <b>${n}</b>명. 고르기 문항은 많이 고른 순서예요. 학번은 이 화면에도 안 보여요. 자세한 표·결과 보고는 <a href="card/admin" target="_blank" rel="noopener">감사 엽서 관리</a>의 '설문·통계' 탭에 있어요.</p>
+      <p><button type="button" class="linkbtn" id="svyCsv">설문 CSV 내려받기</button></p>${parts}`;
+  }
+  function svyCsv() {
+    const V = adm.svy; if (!V || !V.rows) return;
+    const q = (x) => '"' + String(x == null ? '' : x).replace(/"/g, '""') + '"';
+    const lines = [['학번', ...V.items.map((i) => i.k + '_' + i.t.slice(0, 20)), '응답시각'].map(q).join(',')]
+      .concat(V.rows.map((r) => [r.sid, ...V.items.map((i) => (Array.isArray(r.data[i.k]) ? r.data[i.k].join('; ') : r.data[i.k])), new Date(r.at).toLocaleString('ko-KR')].map(q).join(',')));
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv' })); a.download = '선도학교설문.csv'; a.click();
+  }
   async function admLoad() {
     const out = $('#doneList');
     const res = await fetch('api/done', { headers: { 'x-admin': adm.pw } });
@@ -1280,7 +1323,7 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
   function admRender() {
     const D = adm.data, rows = D.rows || [];
     const wait = rows.filter((r) => !r.exchanged_at), got = rows.filter((r) => r.exchanged_at);
-    const tabs = [['wait', `교환 대기 ${wait.length}`], ['got', `받음 ${got.length}`], ['pend', `쿠폰 미완성 ${(D.pending || []).length}`], ['log', '활동 기록'], ['booth', '부스별'], ['wish', '소원트리']];
+    const tabs = [['wait', `교환 대기 ${wait.length}`], ['got', `받음 ${got.length}`], ['pend', `쿠폰 미완성 ${(D.pending || []).length}`], ['log', '활동 기록'], ['booth', '부스별'], ['svy', '설문 결과'], ['wish', '소원트리']];
     const head = `<div class="adm-sum"><span>입장 <b>${D.people}</b>명</span><span>설문 <b>${D.surveys}</b>명</span><span>쿠폰 완성 <b>${rows.length}</b>명</span><span>교환 <b>${got.length}</b>명</span><button type="button" class="linkbtn" id="admRe">새로 고침</button></div>
       <div class="adm-tabs" role="tablist">${tabs.map(([k, t]) => `<button type="button" role="tab" aria-selected="${adm.tab === k}" class="pk${adm.tab === k ? ' on' : ''}" data-tab="${k}">${t}</button>`).join('')}</div>`;
     let body = '';
@@ -1305,12 +1348,14 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
       adm.pendList = list;
     } else if (adm.tab === 'log') {
       const q = adm.q.trim();
-      if (/^d{4}$/.test(q) && !(adm.logBy = adm.logBy || {})[q]) { adm.logBy[q] = 'wait'; fetch('api/done?log=' + q, { headers: { 'x-admin': adm.pw } }).then((x) => x.json()).then((r) => { adm.logBy[q] = r.log || []; if (adm.tab === 'log' && adm.q.trim() === q) { admRender(); const e = $('#admQ'); if (e) { e.focus(); e.setSelectionRange(4, 4); } } }).catch(() => { delete adm.logBy[q]; }); }
-      const full = /^d{4}$/.test(q) && Array.isArray((adm.logBy || {})[q]) ? adm.logBy[q] : null;   // 그 학번 기록 모두(최근 1500건 밖도)
+      if (/^\d{4}$/.test(q) && !(adm.logBy = adm.logBy || {})[q]) { adm.logBy[q] = 'wait'; fetch('api/done?log=' + q, { headers: { 'x-admin': adm.pw } }).then((x) => x.json()).then((r) => { adm.logBy[q] = r.log || []; if (adm.tab === 'log' && adm.q.trim() === q) { admRender(); const e = $('#admQ'); if (e) { e.focus(); e.setSelectionRange(4, 4); } } }).catch(() => { delete adm.logBy[q]; }); }
+      const full = /^\d{4}$/.test(q) && Array.isArray((adm.logBy || {})[q]) ? adm.logBy[q] : null;   // 그 학번 기록 모두(최근 1500건 밖도)
       const log = full || (D.log || []).filter((l) => !q || l.sid.includes(q));
       body = `<label class="adm-q">학번으로 찾기 <input id="admQ" inputmode="numeric" maxlength="4" value="${esc(q)}" placeholder="예) 1307"></label>
         <table class="adm-table"><tr><th>때</th><th>학번</th><th>학년·반·번호</th><th>한 일</th></tr>${log.slice(0, 400).map((l) => `<tr class="ev-${esc(l.ev.split(':')[0])}"><td>${kTime(l.at)}</td><td>${esc(l.sid)}</td><td>${esc(sidText(l.sid))}</td><td>${esc(EV_NAME(l.ev))}</td></tr>`).join('')}</table>
         <p class="hint">최근 ${Math.min(log.length, 400)}건(${q ? '찾은 것' : '모두'} ${log.length}건). 글 내용은 남기지 않고 무엇을 했는지만 남겨요.</p>`;
+    } else if (adm.tab === 'svy') {
+      body = admSvyBody();
     } else if (adm.tab === 'wish') {
       const W = adm.wishes;
       if (!W) { body = '<p class="hint">불러오는 중…</p>'; admWishes(); }
@@ -1324,7 +1369,8 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
     }
     $('#doneList').innerHTML = head + body;
     $$('#doneList [data-tab]').forEach((b) => { b.onclick = () => { adm.tab = b.dataset.tab; adm.pick.clear(); admRender(); }; });
-    $('#admRe').onclick = () => { adm.wishes = null; adm.logBy = {}; admLoad(); };
+    $('#admRe').onclick = () => { adm.wishes = null; adm.logBy = {}; adm.svy = null; admLoad(); };
+    if ($('#svyCsv')) $('#svyCsv').onclick = svyCsv;
     $$('#doneList [data-wh]').forEach((b) => { b.onclick = async () => { await fetch('api/wishes', { method: 'POST', headers: { 'content-type': 'application/json', 'x-admin': adm.pw }, body: JSON.stringify({ op: 'hide', id: +b.dataset.wh, hidden: b.dataset.on === '1' }) }); toast(b.dataset.on === '1' ? '트리에서 내렸어요' : '다시 걸었어요'); admWishes(); }; });
     $$('.admPick').forEach((c) => { c.onchange = () => { if (c.checked) adm.pick.add(c.value); else adm.pick.delete(c.value); admRender(); }; });
     if ($('#admAll')) $('#admAll').onchange = (e) => { $$('.admPick').forEach((c) => (e.target.checked ? adm.pick.add(c.value) : adm.pick.delete(c.value))); admRender(); };

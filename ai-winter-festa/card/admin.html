@@ -127,7 +127,7 @@ th{background:var(--paper);font-weight:700}
     <nav class="tabs" id="tabs">
       <button data-t="queue" class="on">출력 대기</button>
       <button data-t="review">학생 카드 <span id="rvBadge"></span></button>
-      <button data-t="tickets">교환권</button>
+      <button data-t="tickets">참여 학생</button>
       <button data-t="wall">마음 게시판 <span id="wallBadge"></span></button>
       <button data-t="teach">선생님 우편함</button>
       <button data-t="survey">설문·통계</button>
@@ -164,12 +164,10 @@ th{background:var(--paper);font-weight:700}
     </section>
     <section id="t-tickets" class="hide">
       <div class="bar">
-        <input id="find" placeholder="학번 또는 교환권 번호" style="width:200px">
-        <button class="btn sub" id="ticketSheet">교환권 용지 인쇄</button>
-        <input id="tFrom" type="number" value="1" style="width:80px"> ~ <input id="tTo" type="number" value="400" style="width:80px">
-        <span class="small">학생 휴대폰의 번호와 같은 번호의 종이 교환권을 주고 '지급'을 누르세요.</span>
+        <input id="find" placeholder="학번" style="width:200px">
+        <span class="small">감사 엽서를 쓴 학생이에요. 간식 쿠폰은 축제 관리 화면(/#teacher)에서 봐요.</span>
       </div>
-      <table><thead><tr><th>교환권</th><th>학번</th><th>카드</th><th>AI 질문/그림</th><th>지급</th><th>참여</th></tr></thead><tbody id="people"></tbody></table>
+      <table><thead><tr><th>학번</th><th>카드</th><th>AI 질문/그림</th><th>참여</th></tr></thead><tbody id="people"></tbody></table>
     </section>
     <section id="t-wall" class="hide">
       <div class="bar"><a class="btn sub" href="wall" target="_blank" style="text-decoration:none">게시판 열기</a><button class="btn" id="wallAll">확인 대기 모두 올리기</button><span class="small">학생이 게시판에 올리기로 한 카드예요. '올리기'를 눌러야 모두에게 보여요. 보내기 전에 욕설·비방은 걸러지지만, 올리기 전에 한 번 훑어봐 주세요.</span></div>
@@ -224,7 +222,7 @@ th{background:var(--paper);font-weight:700}
         <tr><th>카드방 날짜</th><td><input id="sDates" style="width:100%"></td></tr>
         <tr><th>카드방 장소</th><td><input id="sPlace" style="width:100%"></td></tr>
         <tr><th>간식차</th><td><input id="sTruck" style="width:100%"></td></tr>
-        <tr><th>문의·교환권·인쇄 카드 받는 곳</th><td><input id="sContact" style="width:100%" placeholder="예: 제1교무실 ○○부 ○○○ 선생님"></td></tr>
+        <tr><th>문의·인쇄 카드 받는 곳</th><td><input id="sContact" style="width:100%" placeholder="예: 제1교무실 ○○부 ○○○ 선생님"></td></tr>
         <tr><th>포스터 QR 주소</th><td><input id="sUrl" style="width:100%" placeholder="비우면 지금 주소"></td></tr>
       </table>
       <button class="btn mt" id="saveSet" style="max-width:200px">저장</button>
@@ -267,7 +265,7 @@ async function summary() {
   $('#wallBadge').textContent = SUM.wallWait ? '(' + SUM.wallWait + ')' : '';
   $('#rvBadge').textContent = SUM.reviewWait ? '(' + SUM.reviewWait + ')' : '';
   const today = SUM.usage[0] || {};
-  $('#stats').innerHTML = [['출력 대기', SUM.wait], ['게시판 확인 대기', SUM.wallWait], ['교환권 발급 / 지급', `${SUM.issued} / ${SUM.given}${SUM.canceled ? ` · 취소 ${SUM.canceled}` : ''}`], ['오늘 그림 / 한도', `${today.images || 0} / ${SUM.settings.dayImages}`]]
+  $('#stats').innerHTML = [['출력 대기', SUM.wait], ['게시판 확인 대기', SUM.wallWait], ['참여 학생', `${SUM.issued}${SUM.canceled ? ` · 취소 ${SUM.canceled}` : ''}`], ['오늘 그림 / 한도', `${today.images || 0} / ${SUM.settings.dayImages}`]]
     .map(([a, b]) => `<div class="stat"><span class="small">${a}</span><b>${b}</b></div>`).join('');
 }
 
@@ -335,22 +333,21 @@ $('#markDone').onclick = async () => {
   await A('printed', { ids: [...SEL] }); SEL.clear(); queue();
 };
 
-// 교환권
+// 참여 학생(교환권 번호는 2026-12-09 뺌)
 async function tickets() {
   PEOPLE = (await A('people')).people; drawPeople(); summary();
 }
 function drawPeople() {
   const f = $('#find').value.trim();
-  const list = PEOPLE.filter(p => !f || p.sid.includes(f) || (p.ticket && pad(p.ticket).includes(f.padStart(Math.min(3, f.length), '0'))));
-  $('#people').innerHTML = list.map(p => `<tr style="${p.canceled_at ? 'background:#fde4e1' : ''}"><td><b style="${p.canceled_at ? 'text-decoration:line-through' : ''}">${p.ticket ? 'No. ' + pad(p.ticket) : '<span class="small">아직 없음</span>'}</b></td><td>${esc(p.sid)}</td><td>${p.cards}</td><td>${p.ask_n} / ${p.draw_n}</td>
-    <td>${p.canceled_at ? '<span class="small">무효</span>' : p.ticket ? (p.given_at ? `${t(p.given_at)} <button class="chip" data-undo="${p.sid}">지급 취소</button>` : `<button class="chip on" data-give="${p.sid}">지급</button>`) : ''}</td>
+  const list = PEOPLE.filter(p => !f || p.sid.includes(f));
+  $('#people').innerHTML = list.map(p => `<tr style="${p.canceled_at ? 'background:#fde4e1' : ''}"><td><b style="${p.canceled_at ? 'text-decoration:line-through' : ''}">${esc(p.sid)}</b></td><td>${p.cards}</td><td>${p.ask_n} / ${p.draw_n}</td>
     <td>${p.canceled_at ? `<b style="color:var(--red-d)">참여 취소</b> <span class="small">${t(p.canceled_at)}${p.cancel_note ? ' · ' + esc(p.cancel_note) : ''}</span> <button class="chip" data-uncancel="${p.sid}">되돌리기</button>`
       : `<button class="chip" data-cancel="${p.sid}">참여 취소</button>`}</td></tr>`).join('');
 }
 $('#find').oninput = drawPeople;
 // 참여 취소: 교환권 무효 + 게시판 글 숨김 + 인쇄 전 카드 빼기 + 선생님 우편함 카드 지우기
 async function cancelSid(sid) {
-  const note = prompt(`${sid} 학생의 참여를 취소할까요?\n\n· 교환권이 무효가 되고 새 카드를 만들 수 없어요\n· 마음 게시판 글은 숨겨져요\n· 인쇄 전 카드는 대기에서 빠지고 그림·글이 지워져요\n· 선생님 우편함에 보낸 카드는 지워져요(되살릴 수 없음)\n\n사유를 적어 주세요(관리 화면에만 보여요).`, '적절하지 않은 표현');
+  const note = prompt(`${sid} 학생의 참여를 취소할까요?\n\n· 새 카드를 만들 수 없어요\n· 마음 게시판 글은 숨겨져요\n· 인쇄 전 카드는 대기에서 빠지고 그림·글이 지워져요\n· 선생님 우편함에 보낸 카드는 지워져요(되살릴 수 없음)\n\n사유를 적어 주세요(관리 화면에만 보여요).`, '적절하지 않은 표현');
   if (note === null) return false;
   const r = await A('cancel', { sid, note });
   alert(`참여를 취소했어요. 숨긴 게시판 글 ${r.wall}개, 대기에서 뺀 카드 ${r.cards}장, 지운 우편함 카드 ${r.mail}장.`);
@@ -361,7 +358,7 @@ $('#people').onclick = async e => {
   if (g) await A('give', { sid: g });
   else if (u) { if (!confirm('교환권 지급을 취소할까요?')) return; await A('give', { sid: u, undo: 1 }); }
   else if (d.cancel) { if (!await cancelSid(d.cancel)) return; }
-  else if (d.uncancel) { if (!confirm(`${d.uncancel} 학생의 참여 취소를 되돌릴까요? 교환권이 다시 살아나요. 이미 지운 카드는 돌아오지 않아요.`)) return; await A('cancel', { sid: d.uncancel, undo: 1 }); }
+  else if (d.uncancel) { if (!confirm(`${d.uncancel} 학생의 참여 취소를 되돌릴까요? 이미 지운 카드는 돌아오지 않아요.`)) return; await A('cancel', { sid: d.uncancel, undo: 1 }); }
   else return;
   tickets();
 };
@@ -424,12 +421,6 @@ $('#tSlips').onclick = async () => {
     <div class="ev">${esc(s.event)} · 선생님 카드 우편함</div><div class="nm">${esc(x.name)} 선생님</div><div class="pn">${esc(x.pin)}</div>
     <div class="hw">QR을 찍고 이름과 이 PIN을 넣으면 학생들이 보낸 카드를 볼 수 있어요. PIN은 남에게 보여 주지 마세요.</div></div>
     <div>${qr}<div class="ad">${esc(addr.replace(/^https?:\/\//, ''))}</div></div></div>`).join('')}</div>`;
-  $('#print').innerHTML = html; printAs('landscape');
-};
-$('#ticketSheet').onclick = () => {
-  const a = Math.max(1, +$('#tFrom').value), b = Math.min(a + 999, +$('#tTo').value); const s = SUM.settings;
-  const nums = []; for (let i = a; i <= b; i++) nums.push(i);
-  let html = ''; for (let i = 0; i < nums.length; i += 16) html += `<div class="tsheet">${nums.slice(i, i + 16).map(n => `<div class="tk"><span>${esc(s.event)}</span><span>마음 간식 교환권</span><b>No. ${pad(n)}</b><span>${esc(s.school)} · 1인 1매</span></div>`).join('')}</div>`;
   $('#print').innerHTML = html; printAs('landscape');
 };
 
@@ -564,8 +555,7 @@ async function makeReport() {
   <div class="kpi">
     <div><b>${R.people}명</b><span>카드를 쓴 학생 (${Object.entries(byG).map(([g, x]) => `${g}학년 ${x}`).join(' · ') || '-'})</span></div>
     <div><b>${total}장</b><span>완성한 카드</span></div>
-    <div><b>${R.tickets.issued} / ${R.tickets.given}</b><span>교환권 발급 / 지급</span></div>
-    <div><b>${R.wall}장</b><span>마음 게시판(전체 선생님께)</span></div>
+        <div><b>${R.wall}장</b><span>마음 게시판(전체 선생님께)</span></div>
   </div>
   <div class="two">
   <div><h2><em>Ⅱ</em>받는 사람</h2><table>${Object.entries(kinds).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([a, b]) => `<tr><td>${esc(a)}</td><td><span class="bar2" style="width:${b / kmax * 30}mm"></span>${b}장</td></tr>`).join('') || '<tr><td>아직 없음</td></tr>'}
@@ -605,8 +595,8 @@ function drawTexts() {
   $('#texts').innerHTML = list.map(r => `<p>${esc(r.data[TXT])} <span class="small">(${esc(r.sid)})</span></p>`).join('') || '<p class="small">아직 없음</p>';
 }
 $('#csv').onclick = () => {
-  const head = ['학번', '교환권', ...ITEMS.map(i => i.k + '_' + i.t.slice(0, 18)), '되묻기횟수', '덧붙인글자', '그림수', '응답시각'];
-  const lines = [head, ...SV.map(r => [r.sid, r.ticket || '', ...ITEMS.map(i => Array.isArray(r.data[i.k]) ? r.data[i.k].join('; ') : (r.data[i.k] ?? '')), r.rounds, r.added, r.draws, new Date(r.at).toLocaleString('ko-KR')])]
+  const head = ['학번', ...ITEMS.map(i => i.k + '_' + i.t.slice(0, 18)), '되묻기횟수', '덧붙인글자', '그림수', '응답시각'];
+  const lines = [head, ...SV.map(r => [r.sid, ...ITEMS.map(i => Array.isArray(r.data[i.k]) ? r.data[i.k].join('; ') : (r.data[i.k] ?? '')), r.rounds, r.added, r.draws, new Date(r.at).toLocaleString('ko-KR')])]
     .map(a => a.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(','));
   const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = '마음카드방_설문.csv'; a.click();
