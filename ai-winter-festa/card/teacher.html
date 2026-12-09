@@ -89,9 +89,9 @@ function login() {
   $('#app').innerHTML = `<section class="sheet login">
     <span class="tag" style="font-size:.78rem;font-weight:800;color:var(--red);letter-spacing:.14em">마음 우체국 · 선생님 우편함</span>
     <h1>학생들이 보낸 카드</h1>
-    <p class="small">받은 PIN 쪽지를 보고 들어와 주세요. 쪽지가 없으면 <span class="ct">담당 선생님</span>께 여쭤 주세요.</p>
+    <p class="small">축제 사이트에서 [선생님 참여]로 들어오셨다면 감사 엽서 → <b>[내 우체통 열기]</b>가 더 편해요. 여기서는 이름과 <b>선생님 공용 PIN</b>(선생님 참여와 같은 PIN)을 넣어요. 모르시면 <span class="ct">담당 선생님</span>께 여쭤 주세요.</p>
     <label class="field"><span>이름</span><input id="nm" autocomplete="name" placeholder="예: 홍길동"></label>
-    <label class="field"><span>PIN 6자리</span><input id="pin" class="pinin" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></label>
+    <label class="field"><span>선생님 PIN</span><input id="pin" class="pinin" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></label>
     <div id="err" class="err"></div>
     <button class="btn mt" id="go">우편함 열기</button>
   </section>`;

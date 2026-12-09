@@ -1316,6 +1316,10 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
     if (ev === 'reject') return '감사 엽서 반려됨';
     if (ev === 'exchange') return '교환권 받음';
     if (ev === 'unexchange') return '교환 되돌림';
+    if (ev === 'stamp:thanks:manual') return '도장 · 감사 엽서 (관리자 직접 승인)';
+    if (ev === 'stamp:thanks:off') return '감사 엽서 도장 거둠 (관리자)';
+    if (ev === 'pin:reset') return 'PIN 초기화 (관리자)';
+    if (ev === 'pin:set') return 'PIN 바꿈 (관리자)';
     if (ev.startsWith('stamp:')) return '도장 · ' + stampName(ev.slice(6));
     return ev;
   };
@@ -1497,7 +1501,8 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
       if (!q) return;
       if (op === 'off' && !confirm('감사 엽서 도장을 거둘까요?')) return;
       const r = await fetch('api/grant', { method: 'POST', headers: { 'content-type': 'application/json', 'x-admin': adm.pw }, body: JSON.stringify({ op, sid: q }) }).then((x) => x.json()).catch(() => ({ error: '인터넷 연결을 확인해 주세요.' }));
-      adm.grant = { q, r: r.sid ? r : null, msg: r.error || r.msg || '' }; admRender();
+      adm.grant = { q, r: r.sid ? r : null, msg: r.error || r.msg || '' };
+      if (op !== 'info' && r.sid) await admLoad(); else admRender();   // 활동 기록·명단도 새로
     };
     if ($('#grLook')) { $('#grLook').onclick = () => grCall('info'); $('#grSid').onkeydown = (e) => { if (e.key === 'Enter') grCall('info'); }; }
     if ($('#grOn')) $('#grOn').onclick = () => grCall('on');

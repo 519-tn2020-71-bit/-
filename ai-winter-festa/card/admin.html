@@ -177,19 +177,19 @@ th{background:var(--paper);font-weight:700}
       <table class="mt"><thead><tr><th>학번</th><th>시각</th><th>까닭</th><th>걸린 말</th></tr></thead><tbody id="scrRows"></tbody></table>
     </section>
     <section id="t-teach" class="hide">
-      <p class="small" style="margin:0 0 10px">학생이 '선생님께 바로 보내기'를 고르면 명단의 선생님 우편함(<a href="t" target="_blank">/card/t</a>)으로 카드가 가요. 선생님은 이름과 PIN 6자리로 들어오세요. 이 화면에서는 받은 카드 수만 보이고 글은 보이지 않아요. 명단에 한 분이라도 있어야 학생 화면에 이 방법이 나타나요.</p>
+      <p class="small" style="margin:0 0 10px">학생이 '선생님께 바로 보내기'를 고르면 명단의 선생님 우편함(<a href="t" target="_blank">/card/t</a>)으로 카드가 가요. 선생님은 축제 사이트에서 [선생님 참여](이름 + 선생님 공용 PIN)로 들어와 감사 엽서 → [내 우체통 열기]로 봐요. 선생님마다 따로 된 PIN은 쓰지 않아요. 이 화면에서는 받은 카드 수만 보이고 글은 보이지 않아요. 명단에 한 분이라도 있어야 학생 화면에 이 방법이 나타나요.</p>
       <div class="two">
         <div><h3>명단 더하기</h3>
           <textarea id="tPaste" style="width:100%;min-height:130px;margin-top:6px" placeholder="한 줄에 한 분: 이름, 과목·담임&#10;홍길동, 국어 · 1학년 3반 담임&#10;김영희, 수학"></textarea>
           <div class="bar mt"><button class="btn" id="tAdd">명단에 더하기</button><span class="small">엑셀에서 두 칸(이름·설명)을 그대로 붙여 넣어도 돼요. 이미 있는 분은 건너뛰고, 새 분은 PIN이 바로 만들어져요.</span></div></div>
         <div><h3>쪽지와 문제 카드</h3>
-          <div class="bar mt"><button class="btn sub" id="tSlips">PIN 쪽지 인쇄 (보이는 분 모두)</button></div>
+          
           <p class="small">A4 가로 한 장에 9장. 우편함 주소 QR이 함께 찍혀요(주소는 설정의 'QR 주소'를 따름).</p>
           <div class="bar mt"><input id="tWho" type="number" placeholder="카드 번호" style="width:120px"><button class="btn sub" id="tWhoBtn">보낸 학생 찾기</button></div>
           <p class="small" id="tWhoOut">선생님이나 학생이 걱정되는 카드의 번호를 알려 주시면 여기서 보낸 학번을 찾을 수 있어요.</p>
           <p class="small mt">학생 PIN(축제 로그인·우체통이 같은 PIN)을 잊었으면 축제 관리 화면의 PIN 관리에서 관리자(미래교육부)만 초기화해요.</p></div>
       </div>
-      <table class="mt2"><thead><tr><th>이름</th><th>과목·담임</th><th>PIN</th><th>받은 카드 (새)</th><th>마지막 접속</th><th></th></tr></thead><tbody id="tRows"></tbody></table>
+      <table class="mt2"><thead><tr><th>이름</th><th>과목·담임</th><th>받은 카드 (새)</th><th>마지막 접속</th><th></th></tr></thead><tbody id="tRows"></tbody></table>
     </section>
     <section id="t-survey" class="hide">
       <div class="bar"><button class="btn sub" id="csv">CSV 내려받기</button><span class="small">학번·설문·과정 숫자만 들어 있어요(카드 글은 저장하지 않음).</span></div>
@@ -369,9 +369,9 @@ $('#people').onclick = async e => {
 let TEACH = [];
 async function teach() {
   TEACH = (await A('teachers')).teachers;
-  $('#tRows').innerHTML = TEACH.length ? TEACH.map(x => `<tr style="${x.hidden ? 'opacity:.45' : ''}"><td><b>${esc(x.name)}</b></td><td>${esc(x.info)}</td><td style="letter-spacing:.1em">${esc(x.pin)}</td>
+  $('#tRows').innerHTML = TEACH.length ? TEACH.map(x => `<tr style="${x.hidden ? 'opacity:.45' : ''}"><td><b>${esc(x.name)}</b></td><td>${esc(x.info)}</td>
     <td>${x.n}${x.unread ? ` (${x.unread})` : ''}</td><td class="small">${x.seen_at ? t(x.seen_at) : '아직'}</td>
-    <td style="white-space:nowrap"><button class="chip" data-ta="edit" data-id="${x.id}">고치기</button> <button class="chip" data-ta="pin" data-id="${x.id}">PIN 새로</button>
+    <td style="white-space:nowrap"><button class="chip" data-ta="edit" data-id="${x.id}">고치기</button>
       <button class="chip" data-ta="${x.hidden ? 'show' : 'hide'}" data-id="${x.id}">${x.hidden ? '다시 보이기' : '숨기기'}</button>${x.n ? '' : ` <button class="chip" data-ta="del" data-id="${x.id}">지우기</button>`}</td></tr>`).join('')
     : '<tr><td colspan="6" class="small">아직 명단이 없어요. 위에 붙여 넣어 주세요.</td></tr>';
 }
@@ -414,7 +414,7 @@ function qrSVG(text) {
   for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) p += `M${c} ${r}h1v1h-1z`;
   return `<svg viewBox="-2 -2 ${n + 4} ${n + 4}" shape-rendering="crispEdges"><rect x="-2" y="-2" width="${n + 4}" height="${n + 4}" fill="#fff"/><path d="${p}" fill="#1d1d1f"/></svg>`;
 }
-$('#tSlips').onclick = async () => {
+if ($('#tSlips')) $('#tSlips').onclick = async () => {
   if (!TEACH.length) await teach();
   const list = TEACH.filter(x => !x.hidden && x.pin); if (!list.length) return alert('인쇄할 선생님이 없어요.');
   try { await loadQR(); } catch (e) { return alert('QR 도구를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'); }
