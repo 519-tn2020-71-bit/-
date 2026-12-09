@@ -441,6 +441,7 @@ document.addEventListener('DOMContentLoaded', function () {
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
+    if (url.pathname === '/api/ver') return new Response(JSON.stringify({ v: (env.CF_VERSION_METADATA && env.CF_VERSION_METADATA.id) || 'dev' }), { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });   // 2026-12-09 새 판 알림
     if (url.pathname === '/demo.js') return new Response(env.DEMO === '1' ? DEMO_JS : '/* 실제 행사 사이트 */', { headers: { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-store' } });
     if (url.pathname === '/api/wishes') return wishApi(req, env);
     if (url.pathname === '/api/suggest') return suggest(req, env);

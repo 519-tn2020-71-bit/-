@@ -1694,3 +1694,31 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
   new ResizeObserver(() => { size(); if (still) frame(); }).observe(document.body);
   size(); frame();
 }
+
+/* 2026-12-09: 새로 배포하면 열린 화면도 새 판으로(/api/ver) */
+(() => {
+  let V0 = null, shown = false;
+  const ver = () => fetch('/api/ver', { cache: 'no-store' }).then((r) => r.json()).then((j) => j.v).catch(() => null);
+  const safe = () => ['', '#', '#home', '#passport'].includes(location.hash) && !document.querySelector('#teacher:not([hidden]) #doneList table');
+  function bar() {
+    if (shown) return; shown = true;
+    const d = document.createElement('div');
+    d.setAttribute('role', 'status');
+    d.style.cssText = 'position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:99999;background:#1d2b53;color:#fff;border:2px solid #fff;border-radius:12px;padding:10px 14px;font:600 15px/1.4 Pretendard,system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.3);display:flex;gap:10px;align-items:center;max-width:92vw';
+    d.innerHTML = '<span>사이트가 새로 고쳐졌어요. 쓰던 것을 마친 뒤 눌러 주세요.</span>';
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = '새로 고침';
+    b.style.cssText = 'background:#ffd23f;color:#1d2b53;border:0;border-radius:8px;padding:6px 12px;font:inherit;font-weight:800;cursor:pointer;white-space:nowrap';
+    b.onclick = () => location.reload();
+    d.appendChild(b); document.body.appendChild(d);
+  }
+  async function check() {
+    const v = await ver(); if (!v || v === 'dev') return;
+    if (V0 === null) { V0 = v; return; }
+    if (v === V0) return;
+    if (safe()) location.reload(); else bar();
+  }
+  check();
+  setInterval(check, 180000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+  window.addEventListener('hashchange', () => { if (shown && safe()) location.reload(); });
+})();
