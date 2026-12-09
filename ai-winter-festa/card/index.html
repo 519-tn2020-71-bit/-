@@ -88,7 +88,7 @@ function cover() {
     <div class="ziplabel">학 번</div>
     <div id="err" class="err"></div>
     <button class="btn" id="go">카드 펼치기</button>
-    <a class="btn sub mt boxlink" href="box">내 우체통 열기 · 나에게 온 카드</a>
+    <a class="btn sub mt boxlink" id="boxLink" href="box" target="_blank" rel="noopener">내 우체통 열기 · 나에게 온 카드</a>
     <div class="promise small">
       <b>약속</b>
       <ol>
@@ -111,7 +111,8 @@ function cover() {
   const rawSid = new URLSearchParams(location.search).get('sid') || '';
   const urlTok = new URLSearchParams(location.search).get('tok') || '';   // 2026-12-09 축제 학번+PIN 로그인 토큰
   if (urlTok) try { localStorage.setItem('maeum_tok', urlTok); } catch (e) { /* 저장 불가 */ }
-  const tSid = /^T\d{3}$/.test(rawSid) ? rawSid : '';   // 2026-12-09 축제 선생님 참여: 학번 칸 없이 바로 들어감
+  const tSid = /^T\d{3}$/.test(rawSid) ? rawSid : '';
+  { const tk = urlTok || (() => { try { return localStorage.getItem('maeum_tok') || ''; } catch (e) { return ''; } })(); if (rawSid && tk) $('#boxLink').href = `box?sid=${encodeURIComponent(rawSid)}&tok=${encodeURIComponent(tk)}`; }   // 2026-12-09 축제 선생님 참여: 학번 칸 없이 바로 들어감
   const urlSid = rawSid.replace(/\D/g, '').slice(0, 4);
   const last = urlSid.length === 4 ? urlSid : localStorage.getItem('maeum_last');
   if (last) boxes.forEach((x, k) => x.value = last[k] || '');
@@ -131,7 +132,7 @@ function cover() {
       if (!r.canceled && r.rejected) rejectNote(r.rejected.note);
     } catch (e) { err(e.message); } finally { busy = false; }
   };
-  if (tSid) setTimeout(() => $('#go').click(), 300);
+  if (tSid) { $('#zip').style.display = 'none'; const zl = document.querySelector('.ziplabel'); if (zl) zl.textContent = '선생님 참여로 들어왔어요'; $('#go').textContent = '카드 쓰기'; }
 }
 // 선생님이 카드를 반려했으면(성의 없음·욕설·비방) 처음 화면 위에 알린다(2026-12-08)
 function rejectNote(note) {
@@ -402,6 +403,9 @@ function check() {
     <button data-m="anon" class="${S.wallMode === 'anon' ? 'on' : ''}">${S.sid[0] === 'T' ? '선생님으로' : esc(S.sid[0]) + '학년 학생으로'}</button>
     <button data-m="off" class="${S.wallMode === 'off' ? 'on' : ''}">올리지 않기</button></div>
     <p class="small" style="margin:6px 0 0">${wall ? '' : '받는 사람 이름과 글이 함께 올라가요. 둘만 보고 싶은 글이면 [올리지 않기]를 눌러요. '}게시판은 학교 누구나 볼 수 있어요. 선생님이 확인한 뒤에 올라가요.</p></div>
+  <div class="field savefirst"><span>보내기 전에 카드 그림을 꼭 저장해 두세요</span>
+    <p class="small" style="margin:4px 0 8px">인터넷이 끊기는 등의 오류로 카드가 가지 않을 수 있어요. 먼저 저장해 두고, 카드가 가지 않았거나 도장이 안 찍혔으면 <b>저장한 그림을 미래교육부 한예지 선생님께 보여 주세요.</b> 확인하고 승인해 드려요.</p>
+    <button type="button" class="btn sub" id="saveCard">카드 그림 먼저 저장하기</button><div id="saveOut"></div></div>
   ${WARN}
   <div id="err" class="err"></div>
   <div class="row mt2"><button class="btn sub" id="back">앞면 다시 고르기</button><button class="btn" id="next">${S.surveyed ? '우체통에 넣기' : '다음: 설문'}</button></div>
@@ -427,6 +431,7 @@ function check() {
   }
   $('#wm').onclick = e => { const m = e.target.dataset.m; if (!m) return; S.wallMode = m; save(); $$('#wm button').forEach(b => b.classList.toggle('on', b.dataset.m === m)); };
   $('#back').onclick = () => go(3);
+  $('#saveCard').onclick = saveCard;
   $('#next').onclick = () => {
     if (!S.sender.trim()) return err('보내는 사람을 써 주세요.');
     if (fmail && S.toSid && !/^\d{4}$/.test(S.toSid)) return err('받는 친구 학번은 네 자리로 써 주세요. 넣지 않으려면 칸을 비워요.');

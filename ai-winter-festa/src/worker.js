@@ -190,6 +190,35 @@ async function festaApi(req, env, path) {
     if (r.token) { const sid = r.sid; if (!(await db.prepare('SELECT sid FROM festa_log WHERE sid=? LIMIT 1').bind(sid).first())) await logEv(db, sid, 'enter'); }
     const st = r.status || 200; delete r.status; return J(r, st);
   }
+  /* 2026-12-09: 감사 엽서 직접 승인. 오류로 카드가 안 갔을 때 학생이 저장한 그림을 보여 주면 관리 화면에서 도장을 줌(또는 거둠) */
+  if (path === '/api/grant' && req.method === 'POST') {
+    const pw = String(env.ADMIN_PASSWORD || '').trim();
+    if (!pw || req.headers.get('x-admin') !== pw) return J({ error: '비밀번호' }, 401);
+    const b = await body(req);
+    let sid = String(b.sid || '').trim().toUpperCase(), name = '';
+    if (!SID_RE.test(sid)) {
+      const nm = String(b.sid || '').replace(/\s|선생님|쌤|샘/g, '');
+      let list = []; try { list = (await db.prepare('SELECT id, name, info FROM teachers WHERE hidden=0 OR hidden IS NULL').all()).results; } catch (e) { list = []; }
+      const hit = nm.length >= 2 ? list.filter((t) => String(t.name).replace(/\s/g, '') === nm) : [];
+      if (hit.length > 1) return J({ error: '같은 이름의 선생님이 여러 분이에요: ' + hit.map((t) => `${t.name}(${t.info || ''}) T${String(t.id).padStart(3, '0')}`).join(', ') + ' — T 번호로 넣어 주세요.' }, 400);
+      if (hit.length) { sid = 'T' + String(hit[0].id).padStart(3, '0'); name = hit[0].name; }
+    }
+    if (!SID_RE.test(sid)) return J({ error: '학번 4자리나 선생님 이름(또는 T 번호)을 확인해 주세요.' }, 400);
+    if (!name && isTid(sid)) { try { const t = await db.prepare('SELECT name FROM teachers WHERE id=?').bind(+sid.slice(1)).first(); name = t ? t.name : ''; } catch (e) { /* 없음 */ } }
+    let msg = '';
+    if (b.op === 'on') {
+      await db.prepare("INSERT OR IGNORE INTO festa_stamps (sid, id, at) VALUES (?, 'thanks', ?)").bind(sid, Date.now()).run();
+      await logEv(db, sid, 'stamp:thanks:manual');
+      msg = '감사 엽서 도장을 주었어요. 학생 화면은 새로 고치면 보여요.';
+    } else if (b.op === 'off') {
+      await db.prepare("DELETE FROM festa_stamps WHERE sid=? AND id='thanks'").bind(sid).run();
+      await db.prepare('DELETE FROM festa_done WHERE sid=? AND exchanged_at IS NULL').bind(sid).run();
+      await logEv(db, sid, 'stamp:thanks:off');
+      msg = '감사 엽서 도장을 거두었어요.';
+    }
+    const st = await checkDone(db, sid);
+    return J({ sid, name, stamp: !!st.stamps.thanks, card: await hasCard(db, sid), done: !!st.done, exchanged: !!st.exchanged, msg });
+  }
   if (path === '/api/pinadmin' && req.method === 'POST') {
     const pw = String(env.ADMIN_PASSWORD || '').trim();
     if (!pw || req.headers.get('x-admin') !== pw) return J({ error: '비밀번호' }, 401);
@@ -417,7 +446,7 @@ export default {
     if (url.pathname === '/api/suggest') return suggest(req, env);
     if (url.pathname === '/api/yt') return ytApi(req, env);
     if (url.pathname === '/api/bareun') return bareunApi(req, env);
-    if (['/api/done', '/api/me', '/api/stamp', '/api/survey', '/api/exchange', '/api/tlogin', '/api/login', '/api/pinadmin'].includes(url.pathname)) return festaApi(req, env, url.pathname);
+    if (['/api/done', '/api/me', '/api/stamp', '/api/survey', '/api/exchange', '/api/tlogin', '/api/login', '/api/pinadmin', '/api/grant'].includes(url.pathname)) return festaApi(req, env, url.pathname);
     if (url.pathname === '/card') return Response.redirect(url.origin + '/card/' + url.search, 301);
     if (url.pathname.startsWith('/card/')) {
       const u = new URL(url);

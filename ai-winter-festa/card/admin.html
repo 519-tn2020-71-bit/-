@@ -126,8 +126,8 @@ th{background:var(--paper);font-weight:700}
     <div class="stats mt" id="stats"></div>
     <nav class="tabs" id="tabs">
       <button data-t="queue" class="on">출력 대기</button>
-      <button data-t="review">학생 카드 <span id="rvBadge"></span></button>
-      <button data-t="tickets">참여 학생</button>
+      <button data-t="review">보낸 카드 <span id="rvBadge"></span></button>
+      <button data-t="tickets">참여자</button>
       <button data-t="wall">마음 게시판 <span id="wallBadge"></span></button>
       <button data-t="teach">선생님 우편함</button>
       <button data-t="survey">설문·통계</button>
@@ -159,7 +159,7 @@ th{background:var(--paper);font-weight:700}
         <button class="btn" id="rvAllOk">보이는 '확인 전' 모두 통과</button>
         <button class="btn sub" id="rvReload">새로고침</button>
       </div>
-      <p class="small" style="margin:-4px 0 12px">학생이 우체통에 넣은 카드를 모두 읽을 수 있어요(새것부터). <b>성의 없거나 욕설·비방이 있으면 [반려]</b>: 인쇄 대기·우체통·선생님 우편함·게시판에서 빠지고, 그 학생에게 남은 카드가 없으면 페스타 쿠폰함의 <b>감사 엽서 도장도 사라져요</b>. 학생은 카드방과 쿠폰함에서 반려 까닭을 보고 다시 써서 넣을 수 있어요. <span class="badge short">짧음</span>은 글이 40자보다 짧은 카드예요.</p>
+      <p class="small" style="margin:-4px 0 12px">학생·선생님이 우체통에 넣은 카드를 모두 읽을 수 있어요(새것부터). <b>성의 없거나 욕설·비방이 있으면 [반려]</b>: 인쇄 대기·우체통·선생님 우편함·게시판에서 빠지고, 그 학생에게 남은 카드가 없으면 페스타 쿠폰함의 <b>감사 엽서 도장도 사라져요</b>. 학생은 카드방과 쿠폰함에서 반려 까닭을 보고 다시 써서 넣을 수 있어요. <span class="badge short">짧음</span>은 글이 40자보다 짧은 카드예요.</p>
       <div class="rvl" id="rvList"></div>
     </section>
     <section id="t-tickets" class="hide">
@@ -250,9 +250,13 @@ async function A(path, data, q = '') {
   return j;
 }
 
+/* 2026-12-09: 선생님 참여(T###)는 학번 대신 '이름 선생님' */
+let TN = {};
+async function loadTN() { try { TN = {}; (await A('teachers')).teachers.forEach(x => { TN['T' + String(x.id).padStart(3, '0')] = x.name; }); } catch (e) { /* 그대로 */ } }
+const WHO = sid => /^T\d{3}$/.test(sid || '') ? (TN[sid] || sid) + ' 선생님' : (sid || '');
 async function enter() {
   PW = $('#pw').value || PW;
-  try { await summary(); sessionStorage.setItem('maeum_pw', PW); $('#login').classList.add('hide'); $('#main').classList.remove('hide'); queue(); }
+  try { await loadTN(); await summary(); sessionStorage.setItem('maeum_pw', PW); $('#login').classList.add('hide'); $('#main').classList.remove('hide'); queue(); }
   catch (e) { $('#err').textContent = e.message; }
 }
 $('#enter').onclick = enter; $('#pw').onkeydown = e => { if (e.key === 'Enter') enter(); };
@@ -264,7 +268,7 @@ async function summary() {
   $('#wallBadge').textContent = SUM.wallWait ? '(' + SUM.wallWait + ')' : '';
   $('#rvBadge').textContent = SUM.reviewWait ? '(' + SUM.reviewWait + ')' : '';
   const today = SUM.usage[0] || {};
-  $('#stats').innerHTML = [['출력 대기', SUM.wait], ['게시판 확인 대기', SUM.wallWait], ['참여 학생', `${SUM.issued}${SUM.canceled ? ` · 취소 ${SUM.canceled}` : ''}`], ['오늘 그림 / 한도', `${today.images || 0} / ${SUM.settings.dayImages}`]]
+  $('#stats').innerHTML = [['출력 대기', SUM.wait], ['게시판 확인 대기', SUM.wallWait], ['참여자', `${SUM.issued}${SUM.canceled ? ` · 취소 ${SUM.canceled}` : ''}`], ['오늘 그림 / 한도', `${today.images || 0} / ${SUM.settings.dayImages}`]]
     .map(([a, b]) => `<div class="stat"><span class="small">${a}</span><b>${b}</b></div>`).join('');
 }
 
@@ -285,7 +289,7 @@ async function queue() {
   const r = await A('queue', null, '?img=1'); CARDS = r.cards; SEL = new Set([...SEL].filter(id => CARDS.some(c => c.id === id)));
   $('#queue').innerHTML = CARDS.length ? CARDS.map(c => `<div class="qcard ${SEL.has(c.id) ? 'on' : ''}" data-id="${c.id}"><span class="chk">✓</span><img src="${c.image}" alt=""><div>
     <span class="badge ${mode(c)}">${mode(c) === 'both' ? '앞뒤' : '앞면만'}</span>${c.src === 'upload' ? '<span class="badge up">직접 올린 그림</span>' : ''}<br>
-    <b>#${c.id}</b> ${esc(c.sid)} · ${esc(c.sender)}<br><span class="small">${esc(c.to_kind)} · ${t(c.created_at)}</span></div></div>`).join('')
+    <b>#${c.id}</b> ${esc(WHO(c.sid))} · ${esc(c.sender)}<br><span class="small">${esc(c.to_kind)} · ${t(c.created_at)}</span></div></div>`).join('')
     : '<p class="small">출력을 기다리는 카드가 없어요.</p>';
   summary(); ready();
 }
@@ -293,7 +297,7 @@ async function queue() {
 async function ready() {
   const r = (await A('ready')).cards;
   $('#readyN').textContent = r.length + '장';
-  $('#readyList').innerHTML = r.length ? `<table><thead><tr><th>접수 번호</th><th>학번</th><th>보내는 사람</th><th>방식</th><th>인쇄</th><th></th></tr></thead><tbody>${r.map(c => `<tr><td><b>${c.id}</b></td><td>${esc(c.sid)}</td><td>${esc(c.sender)}</td><td>${c.mode === 'both' ? '앞뒤' : '앞면만'}</td><td>${t(c.printed_at)}</td><td><button class="chip on" data-take="${c.id}">받아 감</button></td></tr>`).join('')}</tbody></table>`
+  $('#readyList').innerHTML = r.length ? `<table><thead><tr><th>접수 번호</th><th>학번·선생님</th><th>보내는 사람</th><th>방식</th><th>인쇄</th><th></th></tr></thead><tbody>${r.map(c => `<tr><td><b>${c.id}</b></td><td>${esc(WHO(c.sid))}</td><td>${esc(c.sender)}</td><td>${c.mode === 'both' ? '앞뒤' : '앞면만'}</td><td>${t(c.printed_at)}</td><td><button class="chip on" data-take="${c.id}">받아 감</button></td></tr>`).join('')}</tbody></table>`
     : '<p class="small">받아 갈 카드가 없어요.</p>';
 }
 $('#readyList').onclick = async e => { const id = e.target.dataset.take; if (!id) return; await A('taken', { ids: [+id] }); ready(); };
@@ -339,7 +343,7 @@ async function tickets() {
 function drawPeople() {
   const f = $('#find').value.trim();
   const list = PEOPLE.filter(p => !f || p.sid.includes(f));
-  $('#people').innerHTML = list.map(p => `<tr style="${p.canceled_at ? 'background:#fde4e1' : ''}"><td><b style="${p.canceled_at ? 'text-decoration:line-through' : ''}">${esc(p.sid)}</b></td><td>${p.cards}</td><td>${p.ask_n} / ${p.draw_n}</td>
+  $('#people').innerHTML = list.map(p => `<tr style="${p.canceled_at ? 'background:#fde4e1' : ''}"><td><b style="${p.canceled_at ? 'text-decoration:line-through' : ''}">${esc(WHO(p.sid))}</b></td><td>${p.cards}</td><td>${p.ask_n} / ${p.draw_n}</td>
     <td>${p.canceled_at ? `<b style="color:var(--red-d)">참여 취소</b> <span class="small">${t(p.canceled_at)}${p.cancel_note ? ' · ' + esc(p.cancel_note) : ''}</span> <button class="chip" data-uncancel="${p.sid}">되돌리기</button>`
       : `<button class="chip" data-cancel="${p.sid}">참여 취소</button>`}</td></tr>`).join('');
 }
@@ -392,7 +396,7 @@ $('#tRows').onclick = async e => {
 $('#tWhoBtn').onclick = async () => {
   const id = +$('#tWho').value; if (!id) return;
   const c = (await A('mailwho', null, '?id=' + id)).card;
-  $('#tWhoOut').innerHTML = c ? `카드 ${c.id}: 학번 <b>${esc(c.sid)}</b> · From. ${esc(c.sender)} · ${t(c.created_at)}${c.tname ? ` · 받은 분 ${esc(c.tname)}` : ''}${c.to_sid ? ` · 받은 학생 ${esc(c.to_sid)}` : ''}${c.to_class ? ` · 받은 반 ${esc(c.to_class[0])}학년 ${+c.to_class.slice(1)}반` : ''} <button class="chip" id="tWhoCancel" data-sid="${esc(c.sid)}">이 학생 참여 취소</button>` : '그런 번호의 카드가 없어요.';
+  $('#tWhoOut').innerHTML = c ? `카드 ${c.id}: ${/^T/.test(c.sid) ? '' : '학번 '}<b>${esc(WHO(c.sid))}</b> · From. ${esc(c.sender)} · ${t(c.created_at)}${c.tname ? ` · 받은 분 ${esc(c.tname)}` : ''}${c.to_sid ? ` · 받은 학생 ${esc(c.to_sid)}` : ''}${c.to_class ? ` · 받은 반 ${esc(c.to_class[0])}학년 ${+c.to_class.slice(1)}반` : ''} <button class="chip" id="tWhoCancel" data-sid="${esc(c.sid)}">이 학생 참여 취소</button>` : '그런 번호의 카드가 없어요.';
 };
 if ($('#bResetBtn')) $('#bResetBtn').onclick = async () => {
   const sid = $('#bReset').value.trim(); if (!/^\d{4}$/.test(sid)) return alert('학번 네 자리를 넣어 주세요.');
@@ -440,7 +444,7 @@ function rvDraw() {
   const lab = { ok: '<span class="badge okb">통과</span>', reject: '<span class="badge rej">반려</span>' };
   $('#rvList').innerHTML = list.map(x => `<div class="rv ${x.status || ''}" data-card="${x.card}">
     ${x.thumb ? `<img src="${x.thumb}" alt="">` : '<div class="noimg">그림 없음</div>'}
-    <div><div class="meta"><b>${esc(x.sid)}</b> · 접수 ${x.card} · ${t(x.at)} · 받는 사람 ${esc(x.to_kind || '')}${x.dest ? ' → ' + esc(x.dest) : ''}</div>
+    <div><div class="meta"><b>${esc(WHO(x.sid))}</b> · 접수 ${x.card} · ${t(x.at)} · 받는 사람 ${esc(x.to_kind || '')}${x.dest ? ' → ' + esc(x.dest) : ''}</div>
       <div>${lab[x.status] || ''}${rvLen(x.text) < 40 ? '<span class="badge short">짧음</span>' : ''}${x.canceled_at ? '<span class="badge rej">참여 취소</span>' : ''}</div>
       <pre>${esc(x.text)}</pre>
       ${x.status === 'reject' && x.note ? `<div class="meta" style="color:var(--red-d)">반려 까닭: ${esc(x.note)}</div>` : ''}
@@ -482,10 +486,10 @@ $('#rvAllOk').onclick = async () => {
 // 마음 게시판
 async function wall() {
   const r = await A('wall');
-  A('screened').then(x => { $('#scrRows').innerHTML = x.list.map(s => `<tr><td>${esc(s.sid)}</td><td>${new Date(s.at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</td><td>${esc(s.reason)}</td><td>${esc(s.hit)}</td></tr>`).join('') || '<tr><td colspan="4" class="small">아직 없어요.</td></tr>'; }).catch(() => {});
+  A('screened').then(x => { $('#scrRows').innerHTML = x.list.map(s => `<tr><td>${esc(WHO(s.sid))}</td><td>${new Date(s.at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</td><td>${esc(s.reason)}</td><td>${esc(s.hit)}</td></tr>`).join('') || '<tr><td colspan="4" class="small">아직 없어요.</td></tr>'; }).catch(() => {});
   const lab = { wait: '확인 대기', show: '올라감', hide: '숨김' };
   $('#wallList').innerHTML = r.cards.map(c => `<div class="wc ${c.status}"><img src="${c.thumb}" alt=""><p>${esc(c.text)}</p>
-    <div class="small">From. ${esc(c.who)} · ${esc(c.sid)} · <b>${lab[c.status]}</b></div>
+    <div class="small">From. ${esc(c.who)} · ${esc(WHO(c.sid))} · <b>${lab[c.status]}</b></div>
     <div class="bar" style="margin:6px 0 0">${c.status !== 'show' ? `<button class="btn" data-w="${c.id}" data-s="show">올리기</button>` : ''}${c.status !== 'hide' ? `<button class="btn sub" data-w="${c.id}" data-s="hide">숨기기</button>` : ''}</div></div>`).join('') || '<p class="small">아직 없어요.</p>';
   summary();
 }
@@ -591,7 +595,7 @@ $('#repPrint').onclick = () => {
 };
 function drawTexts() {
   const list = SV.filter(r => (r.data[TXT] || '').trim()).reverse();
-  $('#texts').innerHTML = list.map(r => `<p>${esc(r.data[TXT])} <span class="small">(${esc(r.sid)})</span></p>`).join('') || '<p class="small">아직 없음</p>';
+  $('#texts').innerHTML = list.map(r => `<p>${esc(r.data[TXT])} <span class="small">(${esc(WHO(r.sid))})</span></p>`).join('') || '<p class="small">아직 없음</p>';
 }
 $('#csv').onclick = () => {
   const head = ['학번', ...ITEMS.map(i => i.k + '_' + i.t.slice(0, 18)), '되묻기횟수', '덧붙인글자', '그림수', '응답시각'];

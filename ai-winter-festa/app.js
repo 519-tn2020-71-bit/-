@@ -1406,7 +1406,7 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
   function admRender() {
     const D = adm.data, rows = D.rows || [];
     const wait = rows.filter((r) => !r.exchanged_at), got = rows.filter((r) => r.exchanged_at);
-    const tabs = [['wait', `교환 대기 ${wait.length}`], ['got', `받음 ${got.length}`], ['pend', `쿠폰 미완성 ${(D.pending || []).length}`], ['log', '활동 기록'], ['booth', '부스별'], ['svy', '설문 결과'], ['wish', '소원트리'], ['pin', 'PIN 관리']];
+    const tabs = [['wait', `교환 대기 ${wait.length}`], ['got', `받음 ${got.length}`], ['pend', `쿠폰 미완성 ${(D.pending || []).length}`], ['log', '활동 기록'], ['booth', '부스별'], ['svy', '설문 결과'], ['wish', '소원트리'], ['grant', '엽서 직접 승인'], ['pin', 'PIN 관리']];
     const head = `<div class="adm-sum"><span>입장 <b>${D.people}</b>명</span><span>설문 <b>${D.surveys}</b>명</span><span>쿠폰 완성 <b>${rows.length}</b>명</span><span>교환 <b>${got.length}</b>명</span><button type="button" class="linkbtn" id="admRe">새로 고침</button></div>
       <div class="adm-tabs" role="tablist">${tabs.map(([k, t]) => `<button type="button" role="tab" aria-selected="${adm.tab === k}" class="pk${adm.tab === k ? ' on' : ''}" data-tab="${k}">${t}</button>`).join('')}</div>`;
     let body = '';
@@ -1448,6 +1448,13 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
         ${I ? `<table class="adm-table"><tr><th>학번</th><th>학년·반·번호</th><th>PIN</th><th>틀린 횟수</th><th>마지막 로그인</th></tr><tr><td>${esc(I.sid)}</td><td>${esc(sidText(I.sid))}</td><td>${I.has ? '정함' : '<b class="bad">아직 안 정함</b>'}${I.locked ? ' · <b class="bad">잠김(15분)</b>' : ''}</td><td>${I.fails}</td><td>${I.seen ? kTime(I.seen) : ''}</td></tr></table>
           <div class="adm-act"><button type="button" class="btn" id="pinReset">PIN 초기화(학생이 새로 정함)</button><input id="pinNew" inputmode="numeric" maxlength="4" placeholder="새 PIN 4자리" aria-label="새 PIN 4자리"><button type="button" class="btn" id="pinSet">이 PIN으로 바꾸기</button></div>` : ''}
         ${P.msg ? `<p class="hint"><b>${esc(P.msg)}</b></p>` : ''}`;
+    } else if (adm.tab === 'grant') {
+      const G = adm.grant || {};
+      body = `<p class="hint">오류로 감사 엽서가 가지 않았거나 도장이 안 찍힌 학생·선생님이 <b>저장해 둔 카드 그림</b>을 보여 주면, 확인하고 여기서 도장을 줘요. 학번 4자리나 선생님 이름(같은 이름이면 T 번호)을 넣어요.</p>
+        <div class="adm-act"><input id="grSid" autocomplete="off" maxlength="20" placeholder="학번 또는 선생님 이름" value="${esc(G.q || '')}" aria-label="학번 또는 선생님 이름"><button type="button" class="btn" id="grLook">찾기</button></div>
+        ${G.r && G.r.sid ? `<table class="adm-table"><tr><th>누구</th><th>감사 엽서 도장</th><th>카드방 기록</th><th>쿠폰</th></tr><tr><td>${esc(G.r.name ? G.r.name + ' 선생님 (' + G.r.sid + ')' : G.r.sid + ' ' + sidText(G.r.sid))}</td><td>${G.r.stamp ? '받음' : '<b class="bad">없음</b>'}</td><td>${G.r.card ? '보낸 카드 있음' : '보낸 카드 없음'}</td><td>${G.r.exchanged ? '교환함' : G.r.done ? '완성' : '미완성'}</td></tr></table>
+          <div class="adm-act">${G.r.stamp ? '<button type="button" class="btn" id="grOff">도장 거두기</button>' : '<button type="button" class="btn pri" id="grOn">저장한 카드 확인함 · 도장 주기</button>'}</div>` : ''}
+        ${G.msg ? `<p class="hint"><b>${esc(G.msg)}</b></p>` : ''}`;
     } else if (adm.tab === 'svy') {
       body = admSvyBody();
     } else if (adm.tab === 'wish') {
@@ -1484,6 +1491,17 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
       const csv = '\ufeff학번,학년·반·번호,감사 엽서,설문,선택 체험,남은 것,마지막 활동\n' + adm.pendList.map((r) => [r.sid, admWho(r.sid), r.thanks ? '○' : '✕', r.survey ? '○' : '✕', r.ch + '개', pendLeft(r, need), r.last ? kTime(r.last) : ''].join(',')).join('\n');
       const el = document.createElement('a'); el.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); el.download = '쿠폰_미완성_명단.csv'; el.click();
     };
+    /* 엽서 직접 승인(2026-12-09) */
+    const grCall = async (op) => {
+      const q = ($('#grSid') && $('#grSid').value.trim()) || (adm.grant && adm.grant.q) || '';
+      if (!q) return;
+      if (op === 'off' && !confirm('감사 엽서 도장을 거둘까요?')) return;
+      const r = await fetch('api/grant', { method: 'POST', headers: { 'content-type': 'application/json', 'x-admin': adm.pw }, body: JSON.stringify({ op, sid: q }) }).then((x) => x.json()).catch(() => ({ error: '인터넷 연결을 확인해 주세요.' }));
+      adm.grant = { q, r: r.sid ? r : null, msg: r.error || r.msg || '' }; admRender();
+    };
+    if ($('#grLook')) { $('#grLook').onclick = () => grCall('info'); $('#grSid').onkeydown = (e) => { if (e.key === 'Enter') grCall('info'); }; }
+    if ($('#grOn')) $('#grOn').onclick = () => grCall('on');
+    if ($('#grOff')) $('#grOff').onclick = () => grCall('off');
     /* PIN 관리(2026-12-09) */
     const pinCall = async (op, extra) => {
       const sid = ($('#pinSid').value || '').replace(/\D/g, '');

@@ -151,10 +151,10 @@ async function box() {
   try { r = await call('mail', null, 'GET'); } catch (e) { if (T) $('#app').innerHTML = `<p class="empty err">${esc(e.message)}</p>`; return; }
   MAIL = r.mail;
   const unread = MAIL.filter(m => !m.read_at).length;
-  $('#app').innerHTML = `<div class="top"><div><span class="tag">${esc(r.event)}</span><h1>${STU ? `${esc(r.name)} 학생의<br>우체통` : `${esc(r.name)} 선생님의<br>카드 우편함`}</h1>
+  $('#app').innerHTML = `<div class="top"><div><span class="tag">${esc(r.event)}</span><h1>${STU ? `${esc(r.name)} ${r.teacher ? '선생님' : '학생'}의<br>우체통` : `${esc(r.name)} 선생님의<br>카드 우편함`}</h1>
     <p class="small" style="margin:4px 0 0">받은 카드 ${MAIL.length}장${unread ? ` · 새 카드 ${unread}장` : ''}</p></div>
     <button id="out">나가기</button></div>
-    <div id="list">${MAIL.length ? MAIL.map(item).join('') : `<p class="empty">아직 받은 카드가 없어요.<br>${STU ? '친구가 내 학번을 넣어 보내면 여기에 들어와요.<br><br><a href="/">나도 카드 쓰러 가기</a>' : '학생이 보내면 여기에 들어와요.'}</p>`}</div>
+    <div id="list">${MAIL.length ? MAIL.map(item).join('') : `<p class="empty">아직 받은 카드가 없어요.<br>${STU ? (r.teacher ? '학생이나 선생님이 카드를 보내면 여기에 들어와요.' : '친구가 내 학번을 넣어 보내면 여기에 들어와요.') + '<br><br><a href="./">나도 카드 쓰러 가기</a>' : '학생이 보내면 여기에 들어와요.'}</p>`}</div>
     <p class="foot">${STU ? '카드는 내가 지우기 전까지 남아 있어요. 오래 간직하려면 [그림으로 저장]을 눌러요.<br>카드에 걱정되는 내용이 있으면 카드 번호를 <span class="ct">담당 선생님</span>께 알려 주세요. · <a href="/">카드 쓰러 가기</a>' : '카드는 선생님이 지우기 전까지 남아 있어요. 오래 간직하시려면 [그림으로 저장]을 눌러 주세요.<br>카드에 걱정되는 내용이 있으면 카드 번호를 <span class="ct">담당 선생님</span>께 알려 주세요.'}</p>`;
   $('#out').onclick = () => { if (confirm(STU ? '이 휴대폰에서 나갈까요? 다시 열려면 PIN이 필요해요. 친구 휴대폰으로 열었다면 꼭 나가 주세요.' : '이 기기에서 나갈까요? 다시 들어오려면 PIN이 필요해요.')) logout(); };
   $('#list').onclick = onList;
@@ -264,6 +264,8 @@ async function saveImg(id, btn, cf) {
   catch (e) { alert('그림을 만들지 못했어요. 다시 눌러 주세요.'); } finally { btn.disabled = false; }
 }
 
+// 2026-12-09 카드방 첫 화면의 [내 우체통 열기]: ?sid=&tok= 이면 로그인 없이 바로 연다(축제 로그인과 하나)
+if (STU) { const q = new URLSearchParams(location.search), qs = q.get('sid'), qt = q.get('tok'); if (qs && qt && qt.length >= 10) { T = { token: qt, name: qs }; localStorage.setItem(KEY, JSON.stringify(T)); } if (qs || qt) history.replaceState(null, '', location.pathname); }
 T ? box() : login();
 // 문의처(관리 화면 설정)를 채운다
 let CT = ''; fetch('api/info').then(r => r.json()).then(j => { CT = j.contact || ''; }).catch(() => {});
