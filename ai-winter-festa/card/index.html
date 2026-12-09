@@ -43,7 +43,8 @@ const chars = t => (t || '').replace(/\s/g, '').length;
 const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
 
 async function api(path, data) {
-  const r = await fetch('api/' + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data || {}) });
+  let tok = ''; try { tok = localStorage.getItem('maeum_tok') || ''; } catch (e) { /* 저장 불가 */ }
+  const r = await fetch('api/' + path, { method: 'POST', headers: { 'content-type': 'application/json', 'x-t': tok }, body: JSON.stringify(data || {}) });
   const j = await r.json().catch(() => ({ error: '연결이 불안정해요. 다시 눌러 주세요.' }));
   // 쓰는 도중에 참여가 취소되면 바로 안내 화면으로
   if (j.canceled && S) { S.canceled = true; S.ticket = null; save(); setTimeout(canceledView, 0); }
@@ -108,6 +109,8 @@ function cover() {
     b.addEventListener('paste', e => { const t = (e.clipboardData.getData('text') || '').replace(/\D/g, '').slice(0, 4); if (t.length === 4) { e.preventDefault(); boxes.forEach((x, k) => x.value = t[k]); } });
   });
   const rawSid = new URLSearchParams(location.search).get('sid') || '';
+  const urlTok = new URLSearchParams(location.search).get('tok') || '';   // 2026-12-09 축제 학번+PIN 로그인 토큰
+  if (urlTok) try { localStorage.setItem('maeum_tok', urlTok); } catch (e) { /* 저장 불가 */ }
   const tSid = /^T\d{3}$/.test(rawSid) ? rawSid : '';   // 2026-12-09 축제 선생님 참여: 학번 칸 없이 바로 들어감
   const urlSid = rawSid.replace(/\D/g, '').slice(0, 4);
   const last = urlSid.length === 4 ? urlSid : localStorage.getItem('maeum_last');

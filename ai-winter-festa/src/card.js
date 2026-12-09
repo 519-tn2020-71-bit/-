@@ -238,6 +238,71 @@ export async function screenText(env, text) {
 }
 
 // ---------- 라우터 ----------
+/* ───── 2026-12-09 AI 윈터 페스타 로그인: 학생 우체통의 학번+PIN을 축제 전체 로그인으로 함께 쓴다 ───── */
+const STU_RE = /^[1-3][1-9](0[1-9]|[1-4][0-9])$/;
+export async function festaLogin(db, b) {
+  await init(db);
+  const s = await settings(db);
+  const sid = String(b.sid || ''), pin = String(b.pin || '').trim();
+  if (!STU_RE.test(sid)) return { status: 400, error: '학번 4자리를 확인해 주세요.' };
+  const me = await db.prepare(`SELECT * FROM people WHERE sid=?`).bind(sid).first();
+  if (me && me.box_fail_n >= 10 && now() - (me.box_fail_at || 0) < 15 * 60e3) return { status: 429, error: `PIN을 여러 번 틀려 15분 동안 잠겼어요. 잠시 뒤에 다시 하거나 ${s.contact}께 말해 주세요.` };
+  const has = !!(me && me.box_pin);
+  if (b.check) return { need: has ? 'pin' : 'set' };
+  if (!has) {
+    if (!b.set) return { need: 'set' };
+    if (!/^\d{4}$/.test(pin)) return { status: 400, error: 'PIN은 숫자 네 자리로 정해 주세요.' };
+    await person(db, sid);
+    const tk = newToken();
+    const r = await db.prepare(`UPDATE people SET box_pin=?, box_token=?, box_fail_n=0, box_seen=? WHERE sid=? AND box_pin IS NULL`).bind(await pinHash(sid, pin), tk, now(), sid).run();
+    if (!r.meta.changes) return { need: 'pin' };
+    return { ok: true, token: tk, sid };
+  }
+  if (b.set) return { need: 'pin' };
+  if (me.box_pin !== await pinHash(sid, pin)) {
+    await db.prepare(`UPDATE people SET box_fail_n=CASE WHEN ? - COALESCE(box_fail_at,0) > 900000 THEN 1 ELSE COALESCE(box_fail_n,0)+1 END, box_fail_at=? WHERE sid=?`).bind(now(), now(), sid).run();
+    return { status: 401, error: `PIN이 맞지 않아요. 잊었으면 ${s.contact}께 말해 초기화받아요.` };
+  }
+  const tk = me.box_token || newToken();
+  await db.prepare(`UPDATE people SET box_fail_n=0, box_token=?, box_seen=? WHERE sid=?`).bind(tk, now(), sid).run();
+  return { ok: true, token: tk, sid };
+}
+/* 토큰이 그 학번(또는 선생님 T…)의 것인가 */
+export async function festaAuth(db, sid, tok) {
+  if (!sid || !tok || String(tok).length < 10) return false;
+  await init(db);
+  return !!(await db.prepare(`SELECT sid FROM people WHERE sid=? AND box_token=?`).bind(sid, String(tok)).first());
+}
+/* 선생님 참여(T…): 이름+선생님 PIN을 확인한 뒤 토큰을 준다 */
+export async function festaTeacherToken(db, sid) {
+  await init(db);
+  const me = await person(db, sid);
+  const tk = me.box_token || newToken();
+  await db.prepare(`UPDATE people SET box_token=?, box_seen=? WHERE sid=?`).bind(tk, now(), sid).run();
+  return tk;
+}
+/* 관리: PIN 찾기·초기화·바꾸기. 바꾸면 토큰도 새로 → 그 학번으로 들어와 있던 휴대폰은 모두 로그아웃 */
+export async function festaPinAdmin(db, b) {
+  await init(db);
+  const sid = String(b.sid || '').replace(/\D/g, '');
+  if (!STU_RE.test(sid)) return { error: '학번 4자리를 넣어 주세요.' };
+  const get = () => db.prepare(`SELECT * FROM people WHERE sid=?`).bind(sid).first();
+  const info = (m) => ({ sid, has: !!(m && m.box_pin), locked: !!(m && m.box_fail_n >= 10 && now() - (m.box_fail_at || 0) < 15 * 60e3), fails: (m && m.box_fail_n) || 0, seen: (m && m.box_seen) || 0 });
+  if (b.op === 'reset') {
+    await db.prepare(`UPDATE people SET box_pin=NULL, box_token=NULL, box_fail_n=0, box_fail_at=NULL WHERE sid=?`).bind(sid).run();
+    return { info: info(await get()), msg: `${sid}의 PIN을 초기화했어요. 학생이 다음에 들어올 때 새 PIN을 정해요.` };
+  }
+  if (b.op === 'set') {
+    const pin = String(b.pin || '').trim();
+    if (!/^\d{4}$/.test(pin)) return { info: info(await get()), error: '새 PIN은 숫자 4자리로 넣어 주세요.' };
+    await person(db, sid);
+    await db.prepare(`UPDATE people SET box_pin=?, box_token=?, box_fail_n=0, box_fail_at=NULL WHERE sid=?`).bind(await pinHash(sid, pin), newToken(), sid).run();
+    return { info: info(await get()), msg: `${sid}의 PIN을 새로 바꿨어요. 학생에게 새 PIN을 알려 주세요.` };
+  }
+  const m = await get();
+  return { info: info(m), msg: m && m.box_pin ? '' : '아직 PIN을 정하지 않은 학번이에요. 처음 들어올 때 학생이 정해요.' };
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
@@ -285,6 +350,8 @@ export default {
       const sid = String(b.sid || '');
       const bad = sidOk(sid, s);
       if (bad) return J({ error: bad }, 400);
+      // 2026-12-09 학번+PIN 로그인: AI 윈터 페스타에서 받은 토큰이 그 학번의 것이어야 한다
+      if (!(await festaAuth(db, sid, req.headers.get('x-t') || b.tok || ''))) return J({ error: '로그인이 풀렸어요. AI 윈터 페스타 첫 화면에서 학번과 PIN으로 다시 들어와 주세요.', relogin: true }, 401);
       if (!s.open) return J({ error: '지금은 카드방이 닫혀 있어요.' }, 403);
       const me = await person(db, sid);
 
@@ -562,7 +629,7 @@ async function admin(req, env, db, s, p, url) {
   if (p === '/api/a/summary') {
     const c = await db.prepare(`SELECT COUNT(*) n, SUM(printed_at IS NULL) wait FROM cards`).first();
     const w = await db.prepare(`SELECT SUM(status='wait') wait, SUM(status='show') shown FROM wall`).first();
-    const t = await db.prepare(`SELECT COALESCE(SUM(ticket IS NOT NULL AND canceled_at IS NULL),0) issued, COUNT(given_at) given, COUNT(*) people, COUNT(canceled_at) canceled FROM people`).first();
+    const t = await db.prepare(`SELECT COALESCE(SUM(ticket IS NOT NULL AND canceled_at IS NULL),0) issued, COUNT(given_at) given, COALESCE(SUM(ask_n>0 OR draw_n>0 OR ticket IS NOT NULL OR EXISTS(SELECT 1 FROM cards c WHERE c.sid=people.sid)),0) people, COUNT(canceled_at) canceled FROM people`).first();
     const u = await db.prepare(`SELECT * FROM usage ORDER BY day DESC LIMIT 14`).all();
     const rv = await db.prepare(`SELECT SUM(status IS NULL) wait FROM review`).first();
     return J({ settings: s, reviewWait: rv.wait || 0, cards: c.n || 0, wait: c.wait || 0, wallWait: w.wait || 0, wallShown: w.shown || 0, ...t, usage: u.results, mock: !env.OPENROUTER_KEY });
@@ -601,7 +668,7 @@ async function admin(req, env, db, s, p, url) {
     return J({ ok: true, n: ids.length });
   }
   if (p === '/api/a/people') {
-    const r = await db.prepare(`SELECT p.sid, p.ticket, p.ticket_at, p.given_at, p.ask_n, p.draw_n, p.canceled_at, p.cancel_note, (SELECT COUNT(*) FROM cards c WHERE c.sid=p.sid) cards FROM people p ORDER BY p.ticket IS NULL, p.ticket, p.sid`).all();
+    const r = await db.prepare(`SELECT p.sid, p.ticket, p.ticket_at, p.given_at, p.ask_n, p.draw_n, p.canceled_at, p.cancel_note, (SELECT COUNT(*) FROM cards c WHERE c.sid=p.sid) cards FROM people p WHERE p.ask_n>0 OR p.draw_n>0 OR p.ticket IS NOT NULL OR EXISTS(SELECT 1 FROM cards c WHERE c.sid=p.sid) ORDER BY p.ticket IS NULL, p.ticket, p.sid`).all();
     return J({ people: r.results });
   }
   // 참여 취소: 교환권 무효, 게시판 글 숨김, 인쇄 전 카드는 대기에서 빼고 그림·글 지움, 선생님 우편함에 간 카드는 지움.

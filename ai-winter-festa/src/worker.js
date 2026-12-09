@@ -1,6 +1,9 @@
 // AI 윈터 페스타 Worker: 축제 화면은 정적 파일, /card/ 아래는 감사 엽서 공방(카드방 코드, 데이터는 이 Worker의 D1),
 // /api/suggest 는 웹앱 설계 부스의 'AI 기능 추천'(키는 카드방과 같은 OPENROUTER_KEY, 없으면 화면이 정해 둔 추천을 씀).
-import card, { screenText } from './card.js';
+import card, { screenText, festaLogin, festaAuth, festaTeacherToken, festaPinAdmin } from './card.js';
+/* 2026-12-09 학번+PIN: 요청의 토큰(x-t)이 그 학번의 것인가 */
+const authOk = (db, sid, req, b) => festaAuth(db, sid, req.headers.get('x-t') || (b && b.tok) || '');
+const RELOGIN = () => J({ error: '로그인이 풀렸어요. 학번과 PIN으로 다시 들어와 주세요.', relogin: true }, 401);
 import { ITEMS, missing, shown } from '../card/survey.js';
 
 // 카드방 코드는 자기가 사이트 맨 위(/)에 있다고 알고 있다. /card를 떼어 넘기고, 화면 파일은 /card/ 아래에서 찾게 한다.
@@ -37,6 +40,7 @@ async function suggest(req, env) {
   try { b = await req.json(); } catch (e) {}
   const sid = String(b.sid || '');
   if (!/^([1-3][0-9]{3}|T\d{3})$/.test(sid)) return J({ error: '학번을 먼저 넣어 주세요.' }, 400);
+  if (!(await authOk(env.DB, sid, req, b))) return RELOGIN();
   if (!env.OPENROUTER_KEY) return J({ items: null, ai: false });   // 화면이 정해 둔 추천을 쓴다
   const day = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
   const db = env.DB;
@@ -178,11 +182,25 @@ async function festaApi(req, env, path) {
     if (hit.length > 1) return J({ choose: hit.map((t) => ({ sid: sidOf(t), name: t.name, info: t.info || '' })) });
     const sid = sidOf(hit[0]);
     if (!(await db.prepare('SELECT sid FROM festa_log WHERE sid=? LIMIT 1').bind(sid).first())) await logEv(db, sid, 'enter');
-    return J({ sid, name: hit[0].name });
+    return J({ sid, name: hit[0].name, token: await festaTeacherToken(db, sid) });
+  }
+  /* 학생 로그인(2026-12-09): 처음엔 PIN을 정하고(set), 다음부터는 PIN을 넣는다 */
+  if (path === '/api/login' && req.method === 'POST') {
+    const r = await festaLogin(db, await body(req));
+    if (r.token) { const sid = r.sid; if (!(await db.prepare('SELECT sid FROM festa_log WHERE sid=? LIMIT 1').bind(sid).first())) await logEv(db, sid, 'enter'); }
+    const st = r.status || 200; delete r.status; return J(r, st);
+  }
+  if (path === '/api/pinadmin' && req.method === 'POST') {
+    const pw = String(env.ADMIN_PASSWORD || '').trim();
+    if (!pw || req.headers.get('x-admin') !== pw) return J({ error: '비밀번호' }, 401);
+    const b = await body(req), r = await festaPinAdmin(db, b);
+    if (r.msg && (b.op === 'reset' || b.op === 'set')) await logEv(db, String(b.sid || ''), 'pin:' + b.op);
+    return J(r);
   }
   if (path === '/api/me' && req.method === 'GET') {
     const sid = new URL(req.url).searchParams.get('sid') || '';
     if (!SID_RE.test(sid)) return J({ error: '학번' }, 400);
+    if (!(await authOk(db, sid, req))) return RELOGIN();
     if (!(await db.prepare('SELECT sid FROM festa_log WHERE sid=? LIMIT 1').bind(sid).first())) await logEv(db, sid, 'enter');
     return J(await checkDone(db, sid));
   }
@@ -190,6 +208,7 @@ async function festaApi(req, env, path) {
   const b = await body(req);
   const sid = String(b.sid || '');
   if (!SID_RE.test(sid)) return J({ error: '학번' }, 400);
+  if (!(await authOk(db, sid, req, b))) return RELOGIN();
   if (path === '/api/stamp') {
     const ids = [...new Set((Array.isArray(b.ids) ? b.ids : [b.id]).map(String).filter((x) => STAMP_OK.includes(x)))];
     for (const id of ids) {
@@ -339,6 +358,7 @@ async function wishApi(req, env) {
   }
   const sid = String(b.sid || '');
   if (!SID_RE.test(sid)) return J({ error: '학번을 먼저 넣어 주세요.' }, 400);
+  if (!(await authOk(env.DB, sid, req, b))) return RELOGIN();
   if (b.op === 'move') {
     await db.prepare('UPDATE wishes SET x=?, y=? WHERE id=? AND sid=?').bind(clampN(b.x, 30, 370), clampN(b.y, 60, 440), Number(b.id) || 0, sid).run();
     return J({ ok: true });
@@ -377,7 +397,7 @@ document.addEventListener('DOMContentLoaded', function () {
   if (f) { var b = document.createElement('button'); b.type = 'button'; b.className = 'btn sub wide'; b.textContent = '아무 학번으로 체험하기';
     b.onclick = function () { var g = 1 + Math.floor(Math.random() * 2), c = 1 + Math.floor(Math.random() * 7), n = 1 + Math.floor(Math.random() * 30); document.getElementById('gateSid').value = '' + g + c + (n < 10 ? '0' + n : n); f.requestSubmit(); };
     f.insertBefore(b, document.getElementById('gateTeach'));
-    var h = document.createElement('p'); h.className = 'hint'; h.textContent = '체험판: 다른 사람과 학번이 겹치면 진행이 이어져 보일 수 있어요. 아무 학번 단추가 편해요. 선생님 참여는 이름 체험교사, PIN 0000.'; f.appendChild(h); }
+    var h = document.createElement('p'); h.className = 'hint'; h.textContent = '체험판: 처음 넣는 학번이면 PIN 4자리를 정해요(이미 누가 정한 학번이면 다른 학번으로). 아무 학번 단추가 편해요. 선생님 참여는 이름 체험교사, PIN 0000.'; f.appendChild(h); }
   var tn = document.getElementById('tGateName'); if (tn) tn.placeholder = '체험교사';
 });
 `;
@@ -390,7 +410,7 @@ export default {
     if (url.pathname === '/api/suggest') return suggest(req, env);
     if (url.pathname === '/api/yt') return ytApi(req, env);
     if (url.pathname === '/api/bareun') return bareunApi(req, env);
-    if (['/api/done', '/api/me', '/api/stamp', '/api/survey', '/api/exchange', '/api/tlogin'].includes(url.pathname)) return festaApi(req, env, url.pathname);
+    if (['/api/done', '/api/me', '/api/stamp', '/api/survey', '/api/exchange', '/api/tlogin', '/api/login', '/api/pinadmin'].includes(url.pathname)) return festaApi(req, env, url.pathname);
     if (url.pathname === '/card') return Response.redirect(url.origin + '/card/' + url.search, 301);
     if (url.pathname.startsWith('/card/')) {
       const u = new URL(url);

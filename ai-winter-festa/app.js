@@ -36,7 +36,9 @@
   const MUSTTXT = () => (isT() ? '필수 감사 엽서' : '필수 2가지(감사 엽서·설문)');
   /* 학번마다 이 휴대폰의 진행을 따로 둔다(2026-12-08: 친구 휴대폰을 빌려 쓰고 로그아웃하면 각자 진행으로) */
   const UKEY = (sid) => KEY + '.u.' + sid;
-  function stash() { if (SID_RE.test(S.sid || '')) try { localStorage.setItem(UKEY(S.sid), JSON.stringify(S)); } catch (e) { /* 저장 불가 */ } }
+  function stash() { if (SID_RE.test(S.sid || '')) try { localStorage.setItem(UKEY(S.sid), JSON.stringify({ ...S, tok: '' })); } catch (e) { /* 저장 불가 */ } }
+  /* 서버가 토큰이 안 맞는다고 하면(관리 화면에서 PIN을 바꿈 등) 다시 로그인 */
+  function relogin() { if (!S.tok) return; S.tok = ''; save(); gateReset(); $('#gateSid').value = isT() ? '' : (S.sid || ''); toast('로그인이 풀렸어요. 학번과 PIN을 다시 넣어 주세요'); showGate(true); }
   function useSid(v) {
     stash();
     let n = null;
@@ -50,7 +52,7 @@
     S = { nick: '', stamps: {}, wishes: [] };
     save();
     refreshChrome();
-    $('#gateSid').value = '';
+    $('#gateSid').value = ''; gateReset();
     location.hash = '#home';
     showGate(true);
     toast('로그아웃했어요. 다음 사람이 학번을 넣으면 돼요');
@@ -77,24 +79,48 @@
     if (!r.sid) { $('#tGateErr').textContent = r.error || '확인하지 못했어요.'; return; }
     delete $('#tGateForm').dataset.pick;
     if (S.sid !== r.sid || S.owner !== r.sid) useSid(r.sid);
-    S.tname = r.name; save(); sync();
+    S.tname = r.name; S.tok = r.token || ''; save(); sync();
     $('#tGatePin').value = ''; $('#tGateErr').textContent = ''; $('#tGateForm').hidden = true; $('#gateForm').hidden = false;
     showGate(false); refreshChrome();
     toast(`${r.name} 선생님, 어서 오세요! 감사 엽서 1개와 체험 3개를 모아 보세요`);
     route();
   });
   document.addEventListener('click', (e) => { const b = e.target.closest('[data-tpick]'); if (!b) return; $('#tGateForm').dataset.pick = b.dataset.tpick; $('#tGateForm').requestSubmit(); });
-  document.addEventListener('submit', (e) => {
+  /* 2026-12-09 학번 + PIN(교사 요청): 처음에는 학생이 PIN 4자리를 정하고, 다음부터는 PIN을 넣어야 들어온다(감사 엽서 우체통 PIN과 같음) */
+  const gateStage = () => $('#gateForm').dataset.stage || '';
+  function gateReset() { $('#gateForm').dataset.stage = ''; $('#gatePinBox').hidden = true; $('#gatePin2Wrap').hidden = true; $('#gatePin').value = ''; $('#gatePin2').value = ''; $('#gateGo').textContent = '다음'; }
+  document.addEventListener('input', (e) => { if (e.target.id === 'gateSid' && gateStage()) { gateReset(); $('#gateErr').textContent = ''; } });
+  const postJ = (u, b) => fetch(u, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }).then((x) => x.json()).catch(() => ({ error: '인터넷 연결을 확인해 주세요.' }));
+  document.addEventListener('submit', async (e) => {
     if (e.target.id !== 'gateForm') return;
     e.preventDefault();
-    const v = $('#gateSid').value.replace(/\D/g, '');
-    if (!SID_RE.test(v)) { $('#gateErr').textContent = '학번 4자리를 확인해 주세요. 예) 1학년 3반 7번 → 1307'; return; }
+    const v = $('#gateSid').value.replace(/\D/g, ''), err = (t) => { $('#gateErr').textContent = t; };
+    if (!/^[1-3][1-9](0[1-9]|[1-4][0-9])$/.test(v)) return err('학번 4자리를 확인해 주세요. 예) 1학년 3반 7번 → 1307');
+    if (!gateStage()) {
+      err('확인하는 중…');
+      const r = await postJ('api/login', { sid: v, check: 1 });
+      if (!r.need) return err(r.error || '확인하지 못했어요.');
+      const first = r.need === 'set';
+      $('#gateForm').dataset.stage = r.need; $('#gatePinBox').hidden = false; $('#gatePin2Wrap').hidden = !first;
+      $('#gatePinLab').textContent = first ? '처음이에요! 앞으로 쓸 PIN 숫자 4자리를 정해요' : 'PIN 4자리';
+      $('#gatePinHint').textContent = first ? `다음부터 이 PIN을 넣어야 들어올 수 있어요. 친구에게 알려 주지 말고, 잊으면 ${F.ticketDesk}에서 초기화해 줘요. 감사 엽서 우체통도 같은 PIN이에요.` : `처음에 정한 PIN을 넣어요. 잊었으면 ${F.ticketDesk}에 말해 초기화받아요.`;
+      $('#gateGo').textContent = first ? 'PIN 정하고 입장하기' : '입장하기';
+      err(''); setTimeout(() => $('#gatePin').focus(), 30); return;
+    }
+    const pin = $('#gatePin').value.trim(), set = gateStage() === 'set';
+    if (!/^\d{4}$/.test(pin)) return err('PIN은 숫자 4자리예요.');
+    if (set && pin !== $('#gatePin2').value.trim()) return err('두 번 넣은 PIN이 서로 달라요. 다시 확인해 주세요.');
+    err('확인하는 중…');
+    const r = await postJ('api/login', { sid: v, pin, set: set ? 1 : 0 });
+    if (r.need) { gateReset(); return err('그사이 이 학번의 PIN이 정해졌어요. [다음]을 눌러 PIN을 넣어 주세요.'); }
+    if (!r.token) { $('#gatePin').value = ''; return err(r.error || '확인하지 못했어요.'); }
     if (S.sid !== v || S.owner !== v) useSid(v);
-    save();
+    S.tok = r.token;
+    save(); gateReset();
     sync();
-    $('#gateErr').textContent = '';
+    err('');
     showGate(false);
-    toast(`${sidText(v)} 입장 완료! 지도에서 부스를 골라요`);
+    toast(set ? `PIN을 정했어요. ${sidText(v)} 입장 완료!` : `${sidText(v)} 입장 완료! 지도에서 부스를 골라요`);
     route();
   });
 
@@ -162,7 +188,8 @@
   }
 
   /* 서버와 맞추기: 서버의 도장을 받아 오고, 이 휴대폰에만 있는 도장은 올린다 */
-  const api = (path, body) => fetch(path, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {}).then((x) => x.json());
+  const api = (path, body) => fetch(path, { ...(body ? { method: 'POST', body: JSON.stringify(body) } : {}), headers: { 'content-type': 'application/json', 'x-t': S.tok || '' } })
+    .then(async (x) => { const j = await x.json().catch(() => ({})); if (x.status === 401 && j.relogin) relogin(); return j; });
   function take(r) {
     if (!r || !r.stamps) return;
     let changed = false;
@@ -507,7 +534,7 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
     const design = { name: P.name, goal: valOf('goal'), users: txtOf('users'), scene: txtOf('scene'), core: valOf('core'), first: txtOf('first'), look: txtOf('look'), data: txtOf('data') };
     let items = null, ai = false, qs = null;
     try {
-      const r = await fetch('api/suggest', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sid: S.sid, design }) }).then((x) => x.json());
+      const r = await fetch('api/suggest', { method: 'POST', headers: { 'content-type': 'application/json', 'x-t': S.tok || '' }, body: JSON.stringify({ sid: S.sid, design }) }).then((x) => x.json());
       if (r && Array.isArray(r.items) && r.items.length) { items = r.items; ai = true; if (Array.isArray(r.qs) && r.qs.length) qs = r.qs; }
     } catch (e) {}
     if (!qs) qs = defaultQs();
@@ -1065,8 +1092,8 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
         <li>카드방이 <b>내 학번</b>으로 우체통에 넣은 카드를 확인하면 쿠폰에 도장이 찍혀요. 창 안에서 넣으면 저절로, 따로 넣었으면 아래 단추를 눌러요.</li>
       </ol>
       ${F.thanksUrl ? `<div class="frame-wrap" id="thWrap"><div class="frame-bar"><span>마음으로 전하는 카드방</span><button type="button" class="btn" id="thBig">크게 보기</button></div>
-        <iframe id="thFrame" src="${esc(F.thanksUrl + (F.thanksUrl.includes('?') ? '&' : '?') + 'sid=' + encodeURIComponent(S.sid || ''))}" title="마음으로 전하는 카드방" allow="web-share; clipboard-write"></iframe></div>
-        <p class="hint"><a href="${esc(F.thanksUrl)}" target="_blank" rel="noopener">창이 안 보이면 새 탭에서 열기</a></p>` : '<p class="warn bad">카드방 주소가 아직 설정되지 않았어요. 선생님께 알려 주세요.</p>'}
+        <iframe id="thFrame" src="${esc(F.thanksUrl + (F.thanksUrl.includes('?') ? '&' : '?') + 'sid=' + encodeURIComponent(S.sid || '') + '&tok=' + encodeURIComponent(S.tok || ''))}" title="마음으로 전하는 카드방" allow="web-share; clipboard-write"></iframe></div>
+        <p class="hint"><a href="${esc(F.thanksUrl + (F.thanksUrl.includes('?') ? '&' : '?') + 'sid=' + encodeURIComponent(S.sid || '') + '&tok=' + encodeURIComponent(S.tok || ''))}" target="_blank" rel="noopener">창이 안 보이면 새 탭에서 열기</a></p>` : '<p class="warn bad">카드방 주소가 아직 설정되지 않았어요. 선생님께 알려 주세요.</p>'}
       <div id="thHow" style="margin-top:14px"></div>
       <p class="hint" id="thMsg"></p>
       <div id="thAha"></div>`;
@@ -1355,7 +1382,7 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
   function admRender() {
     const D = adm.data, rows = D.rows || [];
     const wait = rows.filter((r) => !r.exchanged_at), got = rows.filter((r) => r.exchanged_at);
-    const tabs = [['wait', `교환 대기 ${wait.length}`], ['got', `받음 ${got.length}`], ['pend', `쿠폰 미완성 ${(D.pending || []).length}`], ['log', '활동 기록'], ['booth', '부스별'], ['svy', '설문 결과'], ['wish', '소원트리']];
+    const tabs = [['wait', `교환 대기 ${wait.length}`], ['got', `받음 ${got.length}`], ['pend', `쿠폰 미완성 ${(D.pending || []).length}`], ['log', '활동 기록'], ['booth', '부스별'], ['svy', '설문 결과'], ['wish', '소원트리'], ['pin', 'PIN 관리']];
     const head = `<div class="adm-sum"><span>입장 <b>${D.people}</b>명</span><span>설문 <b>${D.surveys}</b>명</span><span>쿠폰 완성 <b>${rows.length}</b>명</span><span>교환 <b>${got.length}</b>명</span><button type="button" class="linkbtn" id="admRe">새로 고침</button></div>
       <div class="adm-tabs" role="tablist">${tabs.map(([k, t]) => `<button type="button" role="tab" aria-selected="${adm.tab === k}" class="pk${adm.tab === k ? ' on' : ''}" data-tab="${k}">${t}</button>`).join('')}</div>`;
     let body = '';
@@ -1386,6 +1413,13 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
       body = `<label class="adm-q">학번으로 찾기 <input id="admQ" inputmode="numeric" maxlength="4" value="${esc(q)}" placeholder="예) 1307"></label>
         <table class="adm-table"><tr><th>때</th><th>학번</th><th>학년·반·번호</th><th>한 일</th></tr>${log.slice(0, 400).map((l) => `<tr class="ev-${esc(l.ev.split(':')[0])}"><td>${kTime(l.at)}</td><td>${esc(l.sid)}</td><td>${esc(admWho(l.sid))}</td><td>${esc(EV_NAME(l.ev))}</td></tr>`).join('')}</table>
         <p class="hint">최근 ${Math.min(log.length, 400)}건(${q ? '찾은 것' : '모두'} ${log.length}건). 글 내용은 남기지 않고 무엇을 했는지만 남겨요.</p>`;
+    } else if (adm.tab === 'pin') {
+      const P = adm.pin || {}, I = P.info;
+      body = `<p class="hint">학생은 처음 들어올 때 PIN 4자리를 스스로 정하고, 다음부터 학번과 PIN으로 들어와요(감사 엽서 우체통도 같은 PIN). 잊었거나 다른 사람이 먼저 정했으면 여기서 <b>초기화</b>(학생이 다음에 새로 정함)하거나 <b>새 PIN으로 바꿔</b> 알려 주세요. 초기화하거나 바꾸면 그 학번으로 들어와 있던 휴대폰은 모두 로그아웃돼요. 선생님 참여는 공용 선생님 PIN이라 여기서 다루지 않아요.</p>
+        <div class="adm-act"><input id="pinSid" inputmode="numeric" maxlength="4" placeholder="학번 4자리" value="${esc(P.sid || '')}" aria-label="학번 4자리"><button type="button" class="btn" id="pinLook">찾기</button></div>
+        ${I ? `<table class="adm-table"><tr><th>학번</th><th>학년·반·번호</th><th>PIN</th><th>틀린 횟수</th><th>마지막 로그인</th></tr><tr><td>${esc(I.sid)}</td><td>${esc(sidText(I.sid))}</td><td>${I.has ? '정함' : '<b class="bad">아직 안 정함</b>'}${I.locked ? ' · <b class="bad">잠김(15분)</b>' : ''}</td><td>${I.fails}</td><td>${I.seen ? kTime(I.seen) : ''}</td></tr></table>
+          <div class="adm-act"><button type="button" class="btn" id="pinReset">PIN 초기화(학생이 새로 정함)</button><input id="pinNew" inputmode="numeric" maxlength="4" placeholder="새 PIN 4자리" aria-label="새 PIN 4자리"><button type="button" class="btn" id="pinSet">이 PIN으로 바꾸기</button></div>` : ''}
+        ${P.msg ? `<p class="hint"><b>${esc(P.msg)}</b></p>` : ''}`;
     } else if (adm.tab === 'svy') {
       body = admSvyBody();
     } else if (adm.tab === 'wish') {
@@ -1421,6 +1455,15 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
       const csv = '\ufeff학번,학년·반·번호,감사 엽서,설문,선택 체험,남은 것,마지막 활동\n' + adm.pendList.map((r) => [r.sid, admWho(r.sid), r.thanks ? '○' : '✕', r.survey ? '○' : '✕', r.ch + '개', pendLeft(r, need), r.last ? kTime(r.last) : ''].join(',')).join('\n');
       const el = document.createElement('a'); el.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); el.download = '쿠폰_미완성_명단.csv'; el.click();
     };
+    /* PIN 관리(2026-12-09) */
+    const pinCall = async (op, extra) => {
+      const sid = ($('#pinSid').value || '').replace(/\D/g, '');
+      const r = await fetch('api/pinadmin', { method: 'POST', headers: { 'content-type': 'application/json', 'x-admin': adm.pw }, body: JSON.stringify({ op, sid, ...(extra || {}) }) }).then((x) => x.json()).catch(() => ({ error: '인터넷 연결을 확인해 주세요.' }));
+      adm.pin = { sid, info: r.info || null, msg: r.error || r.msg || '' }; admRender();
+    };
+    if ($('#pinLook')) { $('#pinLook').onclick = () => pinCall('info'); $('#pinSid').onkeydown = (e) => { if (e.key === 'Enter') pinCall('info'); }; }
+    if ($('#pinReset')) $('#pinReset').onclick = () => { if (confirm(`${$('#pinSid').value}의 PIN을 초기화할까요?\n학생이 다음에 들어올 때 새 PIN을 정해요.`)) pinCall('reset'); };
+    if ($('#pinSet')) $('#pinSet').onclick = () => { const p = $('#pinNew').value.trim(); if (!/^\d{4}$/.test(p)) { alert('새 PIN은 숫자 4자리로 넣어 주세요.'); return; } pinCall('set', { pin: p }); };
     if ($('#admGive')) $('#admGive').onclick = () => mark(true);
     if ($('#admUndo')) $('#admUndo').onclick = () => mark(false);
     if ($('#admPrint')) $('#admPrint').onclick = () => printCoupons([...adm.pick].sort());
@@ -1554,7 +1597,8 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
     if (view === 'thanks') thanksRender();
     if (view === 'tree') { renderOrnPickers(); openTree(); }
     if (view === 'teacher') renderTeacher();
-    showGate(view !== 'teacher' && !SID_RE.test(S.sid || ''));
+    showGate(view !== 'teacher' && (!SID_RE.test(S.sid || '') || !S.tok));
+    if (view !== 'teacher' && !S.tok && !isT() && S.sid && !$('#gateSid').value) $('#gateSid').value = S.sid;
     refreshChrome();
     window.scrollTo(0, 0);
   }

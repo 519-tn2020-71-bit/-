@@ -169,9 +169,14 @@
     <h2>AI 윈터 페스타에<br>입장하기</h2>
     <label>학번 4자리 <input id="gateSid" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="예) 1307" required></label>
     <p class="hint">1학년 3반 7번이면 1307. 쿠폰을 받을 때 학번을 확인해요.</p>
+    <div id="gatePinBox" hidden>
+      <label><span id="gatePinLab">PIN 4자리</span> <input id="gatePin" type="password" inputmode="numeric" autocomplete="off" maxlength="4"></label>
+      <label id="gatePin2Wrap" hidden>PIN 한 번 더 <input id="gatePin2" type="password" inputmode="numeric" autocomplete="off" maxlength="4"></label>
+      <p class="hint" id="gatePinHint"></p>
+    </div>
     <p class="gate-err" id="gateErr" role="alert"></p>
-    <button class="btn gold wide">입장하기</button>
-    <p class="hint">도장은 학번으로 저장돼요. 친구 휴대전화로 해도 내 학번을 넣으면 이어져요.</p>
+    <button class="btn gold wide" id="gateGo">다음</button>
+    <p class="hint">처음 들어올 때 PIN 4자리를 정하고, 다음부터는 학번과 PIN으로 들어와요. 도장은 학번으로 저장돼서 친구 휴대전화로 해도 이어져요.</p>
     <button type="button" class="btn sub wide" id="gateTeach">선생님 참여</button>
   </form>
   <form class="gate-card" id="tGateForm" hidden>
@@ -194,7 +199,7 @@
 <script src="demo.js"></script>
 <script src="data.js?v=18"></script>
 <script src="intro.js?v=1"></script>
-<script src="app.js?v=57"></script>
+<script src="app.js?v=58"></script>
 <script src="reindeer.js?v=8"></script>
 </body>
 </html>
