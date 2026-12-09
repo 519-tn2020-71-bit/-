@@ -782,7 +782,8 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
     const f = $('#wtFrame');
     f.src = `webtoon/${n}.html`;
     $$('#wtEps .pk').forEach((b) => b.classList.toggle('on', Number(b.dataset.n) === n));
-    $('#wtTitle').textContent = `${n}화 · ${(F.webtoon.find((e) => e.n === n) || {}).t || ''}`;
+    const ep = F.webtoon.find((e) => e.n === n) || {};
+    $('#wtTitle').textContent = `${ep.lab || n + '화'} · ${ep.t || ''}`;
     f.onload = () => {
       let d; try { d = f.contentDocument; } catch (e) { return; }
       if (!d) return;
@@ -801,7 +802,7 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
     box.innerHTML = `<div class="wt-tabs" role="tablist"><button type="button" role="tab" class="wt-tab on" data-tab="wt" aria-selected="true">고전 웹툰</button><button type="button" role="tab" class="wt-tab" data-tab="rpg" aria-selected="false">고전 RPG 게임</button></div>
       <div id="wtPane"><h3 class="sub-h">고전 웹툰 · 「이춘풍전」</h3>
       <p class="hint">집안 재산을 다 날린 한량 이춘풍과, 남편을 구하려 비장이 되어 평양으로 가는 아내 이야기예요. 화를 골라 위에서 아래로 내려 읽고, <b>밑줄 친 옛말</b>을 누르면 뜻이 떠요.</p>
-      <div class="pk-row" id="wtEps">${F.webtoon.map((e) => `<button type="button" class="pk" data-n="${e.n}">${e.n}화 · ${esc(e.t)}</button>`).join('')}</div>
+      <div class="pk-row" id="wtEps">${F.webtoon.map((e) => `<button type="button" class="pk" data-n="${e.n}">${e.lab ? esc(e.lab) : e.n + "화"} · ${esc(e.t)}</button>`).join('')}</div>
       <div class="frame-wrap" id="wtWrap"><div class="frame-bar"><span id="wtTitle"></span><button type="button" class="btn" id="wtBig">크게 보기</button></div>
         <iframe id="wtFrame" title="고전 웹툰 이춘풍전"></iframe></div>
       <div id="wtEnd"></div></div>
@@ -892,7 +893,7 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
     if (S.surveyed) { box.innerHTML = '<div class="panel"><p class="hint"><b>설문을 냈어요. 고마워요!</b> 쿠폰함에서 남은 것을 확인해요.</p><p><a class="btn pri" href="#passport">쿠폰함 보기</a></p></div>'; return; }
     if (!SV) {
       box.innerHTML = '<p class="hint">설문을 불러오는 중…</p>';
-      try { SV = await import('./card/survey.js?v=9'); } catch (e) { box.innerHTML = '<p class="warn bad">설문을 불러오지 못했어요. 인터넷을 확인하고 다시 들어와 주세요.</p>'; return; }
+      try { SV = await import('./card/survey.js?v=10'); } catch (e) { box.innerHTML = '<p class="warn bad">설문을 불러오지 못했어요. 인터넷을 확인하고 다시 들어와 주세요.</p>'; return; }
     }
     S.survey = S.survey || {};
     const { SURVEY, SCALE, missing, shown } = SV;
