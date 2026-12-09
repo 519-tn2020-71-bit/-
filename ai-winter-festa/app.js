@@ -1355,14 +1355,38 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
       return `<details class="adm-q"${it.type === 'text' ? '' : ' open'}><summary>${esc(it.t)} <span class="hint">(답 ${ans.length}명)</span></summary>${inner}</details>`;
     }).join('');
     return `<p class="hint">설문에 답한 사람 <b>${n}</b>명. 고르기 문항은 많이 고른 순서예요. 학번은 이 화면에도 안 보여요. 자세한 표·결과 보고는 <a href="card/admin" target="_blank" rel="noopener">감사 엽서 관리</a>의 '설문·통계' 탭에 있어요.</p>
-      <p><button type="button" class="linkbtn" id="svyCsv">설문 CSV 내려받기</button></p>${parts}`;
+      <div class="adm-act"><button type="button" class="btn" id="svyCsv">학생별 전체 답 내려받기(CSV)</button><button type="button" class="btn" id="svySum">문항별 집계표 내려받기(CSV)</button></div><p class="hint">엑셀에서 바로 열려요. 설문 기간이 끝난 뒤에도 이 화면에서 언제든 다시 받을 수 있어요.</p>${parts}`;
   }
+  const csvQ = (x) => '"' + String(x == null ? '' : x).replace(/"/g, '""') + '"';
+  const csvGet = (lines, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv' })); a.download = name + '_' + new Date().toISOString().slice(0, 10) + '.csv'; a.click(); };
+  /* 학생별 전체 답: 한 줄에 한 학생, 문항마다 한 칸(여러 개 고른 것은 ; 로) */
   function svyCsv() {
     const V = adm.svy; if (!V || !V.rows) return;
-    const q = (x) => '"' + String(x == null ? '' : x).replace(/"/g, '""') + '"';
-    const lines = [['학번', ...V.items.map((i) => i.k + '_' + i.t.slice(0, 20)), '응답시각'].map(q).join(',')]
-      .concat(V.rows.map((r) => [r.sid, ...V.items.map((i) => (Array.isArray(r.data[i.k]) ? r.data[i.k].join('; ') : r.data[i.k])), new Date(r.at).toLocaleString('ko-KR')].map(q).join(',')));
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv' })); a.download = '선도학교설문.csv'; a.click();
+    const val = (it, v) => (Array.isArray(v) ? v.join('; ') : it.type === 'scale' && v ? `${v} (${V.scale[v - 1] || ''})` : v);
+    const lines = [['학번', '학년', '반', ...V.items.map((i) => i.t), '응답 시각'].map(csvQ).join(',')]
+      .concat(V.rows.map((r) => [r.sid, r.sid[0], r.sid[1], ...V.items.map((i) => val(i, r.data[i.k])), new Date(r.at).toLocaleString('ko-KR')].map(csvQ).join(',')));
+    csvGet(lines, '선도학교설문_학생별');
+  }
+  /* 문항별 집계표: 보기마다 응답 수·비율, 5단계는 평균도 */
+  function svySum() {
+    const V = adm.svy; if (!V || !V.rows) return;
+    const R = V.rows, out = [['문항', '종류', '답한 사람', '보기·답', '수', '비율(%)'].map(csvQ).join(',')];
+    for (const it of V.items) {
+      const ans = R.map((r) => r.data[it.k]).filter((v) => v !== undefined && v !== null && v !== '' && v !== 0 && !(Array.isArray(v) && !v.length));
+      if (!ans.length) continue;
+      const n = ans.length, row = (o, c) => out.push([it.t, { scale: '5단계', multi: '여러 개 고르기', one: '하나 고르기', text: '쓰기' }[it.type] || it.type, n, o, c, ((c / n) * 100).toFixed(1)].map(csvQ).join(','));
+      if (it.type === 'scale') {
+        const c = [0, 0, 0, 0, 0]; ans.forEach((v) => { if (v >= 1 && v <= 5) c[v - 1]++; });
+        V.scale.forEach((o, i) => row(`${i + 1} ${o}`, c[i]));
+        out.push([it.t, '5단계', n, '평균(5점 만점)', (c.reduce((a, b, i) => a + b * (i + 1), 0) / (n || 1)).toFixed(2), ''].map(csvQ).join(','));
+      } else if (it.type === 'text') {
+        ans.forEach((v) => out.push([it.t, '쓰기', n, String(v), '', ''].map(csvQ).join(',')));
+      } else {
+        const c = {}; ans.forEach((v) => (Array.isArray(v) ? v : [v]).forEach((o) => { c[o] = (c[o] || 0) + 1; }));
+        (it.opts || Object.keys(c)).filter((o) => c[o]).sort((a, b) => c[b] - c[a]).forEach((o) => row(o, c[o]));
+      }
+    }
+    csvGet(out, '선도학교설문_집계');
   }
   const admWho = (sid) => (isTid(sid) ? ((adm.data && adm.data.tnames && adm.data.tnames[sid]) || '') + ' 선생님' : sidText(sid));
   async function admLoad() {
@@ -1441,6 +1465,7 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
     $$('#doneList [data-tab]').forEach((b) => { b.onclick = () => { adm.tab = b.dataset.tab; adm.pick.clear(); admRender(); }; });
     $('#admRe').onclick = () => { adm.wishes = null; adm.logBy = {}; adm.svy = null; admLoad(); };
     if ($('#svyCsv')) $('#svyCsv').onclick = svyCsv;
+    if ($('#svySum')) $('#svySum').onclick = svySum;
     $$('#doneList [data-wh]').forEach((b) => { b.onclick = async () => { await fetch('api/wishes', { method: 'POST', headers: { 'content-type': 'application/json', 'x-admin': adm.pw }, body: JSON.stringify({ op: 'hide', id: +b.dataset.wh, hidden: b.dataset.on === '1' }) }); toast(b.dataset.on === '1' ? '트리에서 내렸어요' : '다시 걸었어요'); admWishes(); }; });
     $$('.admPick').forEach((c) => { c.onchange = () => { if (c.checked) adm.pick.add(c.value); else adm.pick.delete(c.value); admRender(); }; });
     if ($('#admAll')) $('#admAll').onchange = (e) => { $$('.admPick').forEach((c) => (e.target.checked ? adm.pick.add(c.value) : adm.pick.delete(c.value))); admRender(); };
