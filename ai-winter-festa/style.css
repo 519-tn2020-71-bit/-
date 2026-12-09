@@ -883,3 +883,8 @@ body { word-break: keep-all; overflow-wrap: break-word; }
 .adm-q summary { cursor: pointer; font-weight: 800; font-size: 14.5px; }
 .adm-txt { margin: 6px 0 0; padding-left: 1.2em; font-size: 14px; line-height: 1.55; }
 .adm-txt li { margin: 3px 0; }
+
+/* 체험판(ai-winter-festa-demo) 위쪽 띠 */
+.demo-bar { position: sticky; top: 0; z-index: 60; display: flex; gap: .6em; align-items: center; flex-wrap: wrap; padding: .45em .9em; background: #16233f; color: #fff; font-size: .82rem; line-height: 1.4; }
+.demo-bar b { background: #ffd54a; color: #16233f; border-radius: 4px; padding: 0 .45em; }
+.demo-bar a { color: #ffd54a; }

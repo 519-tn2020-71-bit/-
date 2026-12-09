@@ -1,0 +1,18 @@
+# AI 윈터 페스타 체험판(다른 학교 선생님용, 2026-12-09). 같은 코드를 따로 된 Worker·D1로 올린다. 기록은 실제 행사와 섞이지 않는다.
+# 이 폴더에서: npx wrangler deploy -c wrangler.demo.toml   (API 키 비밀값은 넣지 않음 → AI는 연습 모드, 댓글 렌즈는 담아 둔 예시만)
+name = "ai-winter-festa-demo"
+main = "src/worker.js"
+compatibility_date = "2025-10-01"
+
+[assets]
+directory = "."
+binding = "ASSETS"
+
+[vars]
+DEMO = "1"
+ADMIN_PASSWORD = "demo"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "ai-winter-festa-demo"
+database_id = "167b4c30-8c70-4ada-bf0f-61f9f89ffe62"

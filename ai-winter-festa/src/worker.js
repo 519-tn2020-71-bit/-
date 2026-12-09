@@ -36,7 +36,7 @@ async function suggest(req, env) {
   let b = {};
   try { b = await req.json(); } catch (e) {}
   const sid = String(b.sid || '');
-  if (!/^[1-3][0-9]{3}$/.test(sid)) return J({ error: '학번을 먼저 넣어 주세요.' }, 400);
+  if (!/^([1-3][0-9]{3}|T\d{3})$/.test(sid)) return J({ error: '학번을 먼저 넣어 주세요.' }, 400);
   if (!env.OPENROUTER_KEY) return J({ items: null, ai: false });   // 화면이 정해 둔 추천을 쓴다
   const day = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
   const db = env.DB;
@@ -284,15 +284,16 @@ async function ytApi(req, env) {
 async function bareunApi(req, env) {
   if (req.method !== 'POST') return J({ error: 'POST만 돼요.' }, 405);
   const key = String(env.BAREUN_KEY || '').trim();
-  if (!key) return J({ error: '형태소 분석 키가 없어요(간이 분석으로 이어 가요).' }, 503);
+  if (!key && env.DEMO !== '1') return J({ error: '형태소 분석 키가 없어요(간이 분석으로 이어 가요).' }, 503);
   const b = await body(req);
   const phrase = String(b.phrase || '').slice(0, 5000).trim();
   if (!phrase) return J({ error: '글이 비었어요.' }, 400);
   const db = env.DB; await lensPrep(db);
   const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(phrase)))].map((x) => x.toString(16).padStart(2, '0')).join('');
   const ck = 'br:' + h;
-  const hit = await cacheGet(db, ck, 30 * 86400e3);
+  const hit = await cacheGet(db, ck, env.DEMO === '1' ? 3650 * 86400e3 : 30 * 86400e3);
   if (hit) return JS(hit);
+  if (!key) return J({ error: '형태소 분석 키가 없어요(간이 분석으로 이어 가요).' }, 503);
   const url = String(env.BAREUN_URL || 'https://api.bareun.ai/bareun.LanguageService/AnalyzeSyntax').trim();
   const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', 'api-key': key },
     body: JSON.stringify({ document: { content: phrase, language: 'ko-KR' }, encoding_type: 'UTF8', auto_spacing: false, auto_jointing: false }) }).catch(() => null);
@@ -365,9 +366,26 @@ async function wishApi(req, env) {
   return J({ ok: true, id: r.meta.last_row_id, t });
 }
 
+/* 체험판(DEMO=1)에서만 내보내는 화면 스크립트: 위쪽 띠, 체험 계정 안내, 무작위 학번 */
+const DEMO_JS = `window.FESTA_DEMO = true;
+Object.assign(window.FESTA, { period: '체험판 · 날짜와 상관없이 언제든 해 볼 수 있어요', paperUrl: 'https://paper-pop-game.jihan10.workers.dev/?demo=1' });
+document.addEventListener('DOMContentLoaded', function () {
+  var bar = document.createElement('div'); bar.className = 'demo-bar';
+  bar.innerHTML = '<b>체험판</b><span>실제 행사 기록과 섞이지 않아요 · 학번은 아무거나 · 선생님: 체험교사 / PIN 0000 · <a href="#teacher">관리 화면</a>·<a href="card/admin" target="_blank" rel="noopener">엽서 관리</a> 비밀번호 demo</span>';
+  document.body.prepend(bar); document.body.classList.add('is-demo');
+  var f = document.getElementById('gateForm');
+  if (f) { var b = document.createElement('button'); b.type = 'button'; b.className = 'btn sub wide'; b.textContent = '아무 학번으로 체험하기';
+    b.onclick = function () { var g = 1 + Math.floor(Math.random() * 2), c = 1 + Math.floor(Math.random() * 7), n = 1 + Math.floor(Math.random() * 30); document.getElementById('gateSid').value = '' + g + c + (n < 10 ? '0' + n : n); f.requestSubmit(); };
+    f.insertBefore(b, document.getElementById('gateTeach'));
+    var h = document.createElement('p'); h.className = 'hint'; h.textContent = '체험판: 다른 사람과 학번이 겹치면 진행이 이어져 보일 수 있어요. 아무 학번 단추가 편해요. 선생님 참여는 이름 체험교사, PIN 0000.'; f.appendChild(h); }
+  var tn = document.getElementById('tGateName'); if (tn) tn.placeholder = '체험교사';
+});
+`;
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
+    if (url.pathname === '/demo.js') return new Response(env.DEMO === '1' ? DEMO_JS : '/* 실제 행사 사이트 */', { headers: { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-store' } });
     if (url.pathname === '/api/wishes') return wishApi(req, env);
     if (url.pathname === '/api/suggest') return suggest(req, env);
     if (url.pathname === '/api/yt') return ytApi(req, env);
