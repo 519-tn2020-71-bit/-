@@ -276,6 +276,7 @@ export async function festaAuth(db, sid, tok) {
 /* 선생님 참여(T…): 이름+선생님 PIN을 확인한 뒤 토큰을 준다 */
 export async function festaTeacherToken(db, sid) {
   await init(db);
+  if (/^T\d{3}$/.test(sid)) await db.prepare(`UPDATE teachers SET seen_at=? WHERE id=?`).bind(now(), +sid.slice(1)).run();
   const me = await person(db, sid);
   const tk = me.box_token || newToken();
   await db.prepare(`UPDATE people SET box_token=?, box_seen=? WHERE sid=?`).bind(tk, now(), sid).run();
@@ -574,6 +575,7 @@ async function stuBox(req, db, s, p, url) {
   const b = req.method === 'POST' ? await body(req) : {};
   if (p === '/api/b/login') {
     const sid = String(b.sid || ''), pin = String(b.pin || '').trim();
+    if (/^T\d{3}$/.test(sid)) return J({ error: '선생님은 축제 사이트에서 [선생님 참여](이름 + 선생님 PIN)로 들어와 감사 엽서 → [내 우체통 열기]를 눌러 주세요.' }, 400);
     const bad = sidOk(sid, s); if (bad) return J({ error: bad }, 400);
     const me = await person(db, sid);
     if (me.box_fail_n >= 10 && now() - (me.box_fail_at || 0) < 15 * 60e3) return J({ error: 'PIN을 여러 번 틀려 15분 동안 잠겼어요. 잠시 뒤에 다시 해 주세요.' }, 429);
@@ -602,6 +604,7 @@ async function stuBox(req, db, s, p, url) {
     await db.prepare(`UPDATE people SET box_seen=? WHERE sid=?`).bind(now(), me.sid).run();
     const r = await db.prepare(`SELECT m.id, m.card, m.sender, m.body, m.src, m.at, COALESCE(m.read_at, ms.read_at) read_at, m.to_class cls FROM mail m LEFT JOIN mail_seen ms ON ms.mail=m.id AND ms.sid=?
       WHERE m.to_sid=? OR m.tid=? OR (m.to_class=? AND m.sid<>? AND COALESCE(ms.del,0)=0) ORDER BY m.id DESC`).bind(me.sid, me.sid, tid, me.sid.slice(0, 2), me.sid).all();
+    if (tid > 0) await db.prepare(`UPDATE teachers SET seen_at=? WHERE id=?`).bind(now(), tid).run();   // 관리 화면 '마지막 접속'
     const tr = tid > 0 ? await db.prepare(`SELECT name FROM teachers WHERE id=?`).bind(tid).first() : null;
     return J({ name: tr ? tr.name : me.sid, teacher: tid > 0, event: s.event, school: s.school, mail: r.results });
   }

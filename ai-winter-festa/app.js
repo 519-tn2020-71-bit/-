@@ -45,6 +45,8 @@
     try { n = JSON.parse(localStorage.getItem(UKEY(v)) || 'null'); } catch (e) { n = null; }
     S = { nick: '', stamps: {}, wishes: [], ...(n || {}) };
     S.sid = v; S.owner = v;
+    /* 2026-12-09: 사람이 바뀌면 앞사람 학번으로 열린 창(감사 엽서·렌즈)을 닫아 새 학번으로 다시 열게 */
+    document.querySelectorAll("#thFrame, .lnFrame").forEach((f) => { const w = f.closest(".frame-wrap"); (w || f).remove(); });
   }
   function logout() {
     if (!confirm(`${S.sid ? sidText(S.sid) + '에서 ' : ''}로그아웃할까요?\n도장과 설문은 ${isT() ? '선생님 이름' : '학번'}으로 저장돼 있어서, 다시 들어오면 그대로 이어져요.`)) return;
@@ -1075,7 +1077,7 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
     const box = $('#thanksBox');
     const paint = () => {
       const done = S.stamps.thanks;
-      $('#thHow').innerHTML = done ? '' : '<button type="button" class="btn gold wide" id="thCheck">우체통에 넣었어요 · 도장 받기</button>';
+      $('#thHow').innerHTML = '';   // 2026-12-09: 도장 받기 단추 대신 '저장한 카드를 관리자에게' 안내
       const rej = !done && S.thanksRej != null;
       if ($('#thRej')) $('#thRej').innerHTML = rej ? `<p class="warn bad"><b>선생님이 카드를 돌려보냈어요.</b>${S.thanksRej ? ' 까닭: ' + esc(S.thanksRej) : ''}<br>성의 있게, 고운 말로 카드를 다시 써서 우체통에 넣으면 도장을 받을 수 있어요.</p>` : '';
       if (!$('#thMsg').dataset.keep) $('#thMsg').textContent = done ? `도장을 받았어요. 카드는 받는 사람에게 닿아야 완성이에요!` : `카드방이 학번 ${S.sid || ''}으로 넣은 카드를 확인하면 도장이 찍혀요.`;
@@ -1089,7 +1091,7 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
         <li>고마운 사람을 고르고, AI가 묻는 말에 답하며 그 순간을 떠올려요. 앞면 그림은 AI와 같이, 편지는 <b>내 말로 직접</b> 써요.</li>
         <li><b>우체통에 넣으면</b> 선생님께는 선생님 우편함으로, 친구에게는 친구 우체통으로 바로 가요. 원하면 인쇄해서 줄 수도 있어요.</li>
         <li>선생님이 모든 카드를 읽어요. 성의 없거나 욕설·비방이 있는 카드는 <b>반려</b>되고 도장도 사라져요.</li>
-        <li>카드방이 <b>내 학번</b>으로 우체통에 넣은 카드를 확인하면 쿠폰에 도장이 찍혀요. 창 안에서 넣으면 저절로, 따로 넣었으면 아래 단추를 눌러요.</li>
+        <li>창 안에서 우체통에 넣으면 카드방이 <b>내 학번</b>으로 넣은 카드를 확인하고 쿠폰에 도장이 저절로 찍혀요. 도장이 찍히지 않았으면 <b>저장해 둔 카드 그림</b>을 관리자(제1교무실 미래교육부 한예지 선생님)에게 보여 주세요. 확인하고 승인해 드려요.</li>
       </ol>
       <p class="warn bad" style="margin:10px 0">⚠ 참여자가 많으면 오류로 카드가 제출되지 않을 수 있어요. 우체통에 넣기 전에 <b>꼭 카드 그림을 저장해 두세요.</b> 참여했는데도 제출이 안 되었거나 도장이 찍히지 않았으면, 저장한 카드를 가지고 <b>관리자(제1교무실 미래교육부 한예지 선생님)</b>에게 찾아와 주세요. 확인하고 승인해 드려요.</p>
       ${F.thanksUrl ? `<div class="frame-wrap" id="thWrap"><div class="frame-bar"><span>마음으로 전하는 카드방</span><button type="button" class="btn" id="thBig">크게 보기</button></div>

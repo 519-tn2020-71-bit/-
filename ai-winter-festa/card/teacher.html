@@ -112,6 +112,8 @@ function stuLogin(sid0) {
     <span class="tag" style="font-size:.78rem;font-weight:800;color:var(--red);letter-spacing:.14em">마음 우체국 · 내 우체통</span>
     <h1>나에게 온 카드</h1>
     <p class="small">친구가 내 학번을 넣어 보낸 카드와 우리 반 모두에게 보낸 카드가 여기에 들어와요.</p>
+    <p class="small"><b>축제 사이트에서 로그인한 뒤 감사 엽서 → [내 우체통 열기]</b>를 누르면 바로 열려요. 여기서 열려면 학번과 축제 로그인 PIN을 넣어요. 선생님은 축제 사이트의 [선생님 참여]로 들어와 주세요.</p>
+    <p style="margin:8px 0 0"><a class="btn sub" href="/" style="display:block;text-align:center;text-decoration:none">축제 사이트로 가기</a></p>
     <label class="field"><span>학번</span><input id="sid" class="pinin" inputmode="numeric" maxlength="4" placeholder="예: 2107" value="${esc(sid0 || localStorage.getItem('maeum_last') || '')}"></label>
     <div id="pinBox"></div>
     <div id="err" class="err"></div>
@@ -156,7 +158,10 @@ async function box() {
     <button id="out">나가기</button></div>
     <div id="list">${MAIL.length ? MAIL.map(item).join('') : `<p class="empty">아직 받은 카드가 없어요.<br>${STU ? (r.teacher ? '학생이나 선생님이 카드를 보내면 여기에 들어와요.' : '친구가 내 학번을 넣어 보내면 여기에 들어와요.') + '<br><br><a href="./">나도 카드 쓰러 가기</a>' : '학생이 보내면 여기에 들어와요.'}</p>`}</div>
     <p class="foot">${STU ? '카드는 내가 지우기 전까지 남아 있어요. 오래 간직하려면 [그림으로 저장]을 눌러요.<br>카드에 걱정되는 내용이 있으면 카드 번호를 <span class="ct">담당 선생님</span>께 알려 주세요. · <a href="/">카드 쓰러 가기</a>' : '카드는 선생님이 지우기 전까지 남아 있어요. 오래 간직하시려면 [그림으로 저장]을 눌러 주세요.<br>카드에 걱정되는 내용이 있으면 카드 번호를 <span class="ct">담당 선생님</span>께 알려 주세요.'}</p>`;
-  $('#out').onclick = () => { if (confirm(STU ? '이 휴대폰에서 나갈까요? 다시 열려면 PIN이 필요해요. 친구 휴대폰으로 열었다면 꼭 나가 주세요.' : '이 기기에서 나갈까요? 다시 들어오려면 PIN이 필요해요.')) logout(); };
+  $('#out').onclick = () => {
+    if (STU) { T = null; localStorage.removeItem(KEY); location.href = '/'; return; }   // 2026-12-09: 우체통은 축제 로그인으로 열므로 나가면 축제 첫 화면으로
+    if (confirm('이 기기에서 나갈까요? 다시 들어오려면 이름과 선생님 PIN이 필요해요.')) logout();
+  };
   $('#list').onclick = onList;
 }
 const when = t => new Date(t).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
