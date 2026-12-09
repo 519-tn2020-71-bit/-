@@ -89,7 +89,7 @@ function cover() {
     <div id="err" class="err"></div>
     <button class="btn" id="go">카드 펼치기</button>
     <a class="btn sub mt boxlink" id="boxLink" href="box" target="_blank" rel="noopener">내 우체통 열기 · 나에게 온 카드</a>
-    <p class="small" style="margin:12px 0 0;color:var(--red-d, #a51c22);text-align:left">참여자가 많으면 오류로 카드가 제출되지 않을 수 있어요. 우체통에 넣기 전에 <b>꼭 카드 그림을 저장해 두세요.</b> 참여했는데도 제출이 안 되었거나 도장이 찍히지 않았으면, 저장한 카드를 가지고 <b>관리자(제1교무실 미래교육부 한예지 선생님)</b>에게 찾아와 주세요. 확인하고 승인해 드려요.</p>
+    <p class="small" style="margin:12px 0 0;color:var(--red-d, #a51c22);text-align:left">참여자가 많으면 오류로 카드가 제출되지 않을 수 있어요. 우체통에 넣기 전에 <b>꼭 카드 그림을 저장해 두세요.</b> 참여했는데도 제출이 안 되었거나 도장이 찍히지 않았으면, 저장한 카드를 가지고 <b>관리자(제1교무실 미래교육부 한예지 선생님)</b>에게 찾아와 주세요. 확인하고 승인해 줍니다.</p>
     <div class="promise small">
       <b>약속</b>
       <ol>
@@ -405,14 +405,14 @@ function check() {
     <button data-m="off" class="${S.wallMode === 'off' ? 'on' : ''}">올리지 않기</button></div>
     <p class="small" style="margin:6px 0 0">${wall ? '' : '받는 사람 이름과 글이 함께 올라가요. 둘만 보고 싶은 글이면 [올리지 않기]를 눌러요. '}게시판은 학교 누구나 볼 수 있어요. 선생님이 확인한 뒤에 올라가요.</p></div>
   <div class="field savefirst"><span>보내기 전에 카드 그림을 꼭 저장해 두세요</span>
-    <p class="small" style="margin:4px 0 8px">참여자가 많으면 오류로 카드가 제출되지 않을 수 있어요. 우체통에 넣기 전에 <b>꼭 카드 그림을 저장해 두세요.</b> 참여했는데도 제출이 안 되었거나 도장이 찍히지 않았으면, 저장한 카드를 가지고 <b>관리자(제1교무실 미래교육부 한예지 선생님)</b>에게 찾아와 주세요. 확인하고 승인해 드려요.</p>
+    <p class="small" style="margin:4px 0 8px">참여자가 많으면 오류로 카드가 제출되지 않을 수 있어요. 우체통에 넣기 전에 <b>꼭 카드 그림을 저장해 두세요.</b> 참여했는데도 제출이 안 되었거나 도장이 찍히지 않았으면, 저장한 카드를 가지고 <b>관리자(제1교무실 미래교육부 한예지 선생님)</b>에게 찾아와 주세요. 확인하고 승인해 줍니다.</p>
     <button type="button" class="btn sub" id="saveCard">카드 그림 먼저 저장하기</button><div id="saveOut"></div></div>
   ${WARN}
   <div id="err" class="err"></div>
   <div class="row mt2"><button class="btn sub" id="back">앞면 다시 고르기</button><button class="btn" id="next">${S.surveyed ? '우체통에 넣기' : '다음: 설문'}</button></div>
 `));
-  const NOTE = { front: `인쇄한 앞면을 ${CONTACT()}께 받아, 안쪽에 내 손으로 옮겨 써서 전해요. 인쇄는 며칠 걸릴 수 있어요(다 되면 알려 드려요).`,
-    both: '안쪽 글도 인쇄돼요. 글씨는 인쇄되지만, 글은 처음부터 내가 쓴 거예요. 인쇄는 며칠 걸릴 수 있어요(다 되면 알려 드려요).',
+  const NOTE = { front: `인쇄한 앞면을 ${CONTACT()}께 받아, 안쪽에 내 손으로 옮겨 써서 전해요. 인쇄는 며칠 걸릴 수 있어요(다 되면 알려 줍니다).`,
+    both: '안쪽 글도 인쇄돼요. 글씨는 인쇄되지만, 글은 처음부터 내가 쓴 거예요. 인쇄는 며칠 걸릴 수 있어요(다 되면 알려 줍니다).',
     none: cmail ? '종이 카드 없이 반 친구들 우체통으로만 가요. 마지막 화면에서 내 휴대폰에 그림으로 저장할 수도 있어요.' : tmail || fmail ? '종이 카드 없이 우편함으로만 가요(학번을 넣었을 때). 마지막 화면에서 내 휴대폰에 그림으로 저장할 수도 있어요.' : '종이 카드는 없어요. 마지막 화면에서 카드를 그림으로 저장해 메시지로 보내요.' };
   const modeNote = () => { $('#modeNote').textContent = NOTE[S.mode]; };
   modeNote();
@@ -597,7 +597,7 @@ function done(anim) {
   <div id="after" style="${play ? 'opacity:0' : ''}">
     <section class="sheet" style="text-align:center;padding-top:20px">
       <h2 style="font-size:1.35rem">우체통에 넣었어요</h2>
-      <p class="small" style="margin:4px 0 12px">접수 번호 ${esc(S.card)} · ${[S.mailed ? `${esc(S.tname || '')} 우편함으로 보냈어요` : '', { front: '앞면을 인쇄해 드려요(며칠 걸릴 수 있어요)', both: '앞·안쪽을 인쇄해 드려요(며칠 걸릴 수 있어요)', none: S.mailed ? '' : '인쇄하지 않는 카드예요' }[S.mode] || ''].filter(Boolean).join(' · ')}</p>
+      <p class="small" style="margin:4px 0 12px">접수 번호 ${esc(S.card)} · ${[S.mailed ? `${esc(S.tname || '')} 우편함으로 보냈어요` : '', { front: '앞면을 인쇄해 줍니다(며칠 걸릴 수 있어요)', both: '앞·안쪽을 인쇄해 줍니다(며칠 걸릴 수 있어요)', none: S.mailed ? '' : '인쇄하지 않는 카드예요' }[S.mode] || ''].filter(Boolean).join(' · ')}</p>
       <div class="ticket">
         <div class="small">AI 윈터 페스타 쿠폰 도장</div>
         <div class="no">감사 엽서 ✓</div>

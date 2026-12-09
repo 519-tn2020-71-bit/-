@@ -347,7 +347,7 @@
           <p class="cp-title">WINTER CAFE</p><p class="cp-kind">간식 교환 쿠폰 · 1인 1매</p></div>
         <div class="cp-prog" aria-label="필수 ${mustN}/${MN}, 선택 ${chN}/${NEED()}"><span class="must ${mustN === MN ? 'ok' : ''}">필수 <b>${mustN}/${MN}</b></span><span class="ch ${chN >= NEED() ? 'ok' : ''}">선택 <b>${chN}/${NEED()}</b></span></div>
         ${chN >= NEED() && mustN < MN ? '<p class="cp-need"><b>아직 쿠폰 미완성!</b> 선택 체험은 다 했어요. 하지만 <b>' + MUSTTXT() + '</b>를 마쳐야 쿠폰이 완성돼요. 선택 체험을 더 해도 필수를 대신하지 않아요.</p>' : ''}
-        <p class="cp-rule"><b>${MUSTTXT()}</b>와 <b>선택 체험 ${NEED()}개</b>를 마치면 <b>${esc(F.cafeMenu)}</b>로 바꿔 드려요</p>
+        <p class="cp-rule"><b>${MUSTTXT()}</b>와 <b>선택 체험 ${NEED()}개</b>를 마치면 <b>${esc(F.cafeMenu)}</b>로 바꿔 줍니다</p>
         ${slots}
         <p class="cp-count">${ok ? '쿠폰 완성!' : `${n}/${TOTAL()} · 남은 것: ${leftText()}`}</p>
       </div>
@@ -1091,9 +1091,9 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
         <li>고마운 사람을 고르고, AI가 묻는 말에 답하며 그 순간을 떠올려요. 앞면 그림은 AI와 같이, 편지는 <b>내 말로 직접</b> 써요.</li>
         <li><b>우체통에 넣으면</b> 선생님께는 선생님 우편함으로, 친구에게는 친구 우체통으로 바로 가요. 원하면 인쇄해서 줄 수도 있어요.</li>
         <li>선생님이 모든 카드를 읽어요. 성의 없거나 욕설·비방이 있는 카드는 <b>반려</b>되고 도장도 사라져요.</li>
-        <li>창 안에서 우체통에 넣으면 카드방이 <b>내 학번</b>으로 넣은 카드를 확인하고 쿠폰에 도장이 저절로 찍혀요. 도장이 찍히지 않았으면 <b>저장해 둔 카드 그림</b>을 관리자(제1교무실 미래교육부 한예지 선생님)에게 보여 주세요. 확인하고 승인해 드려요.</li>
+        <li>창 안에서 우체통에 넣으면 카드방이 <b>내 학번</b>으로 넣은 카드를 확인하고 쿠폰에 도장이 저절로 찍혀요.</li>
       </ol>
-      <p class="warn bad" style="margin:10px 0">⚠ 참여자가 많으면 오류로 카드가 제출되지 않을 수 있어요. 우체통에 넣기 전에 <b>꼭 카드 그림을 저장해 두세요.</b> 참여했는데도 제출이 안 되었거나 도장이 찍히지 않았으면, 저장한 카드를 가지고 <b>관리자(제1교무실 미래교육부 한예지 선생님)</b>에게 찾아와 주세요. 확인하고 승인해 드려요.</p>
+      <p class="warn bad" style="margin:10px 0">⚠ 참여자가 많으면 오류로 카드가 제출되지 않을 수 있어요. 우체통에 넣기 전에 <b>꼭 카드 그림을 저장해 두세요.</b> 참여했는데도 제출이 안 되었거나 도장이 찍히지 않았으면, 저장한 카드를 가지고 <b>관리자(제1교무실 미래교육부 한예지 선생님)</b>에게 찾아와 주세요. 확인하고 승인해 줍니다.</p>
       ${F.thanksUrl ? `<div class="frame-wrap" id="thWrap"><div class="frame-bar"><span>마음으로 전하는 카드방</span><button type="button" class="btn" id="thBig">크게 보기</button></div>
         <iframe id="thFrame" src="${esc(F.thanksUrl + (F.thanksUrl.includes('?') ? '&' : '?') + 'sid=' + encodeURIComponent(S.sid || '') + '&tok=' + encodeURIComponent(S.tok || ''))}" title="마음으로 전하는 카드방" allow="web-share; clipboard-write"></iframe></div>
         <p class="hint"><a href="${esc(F.thanksUrl + (F.thanksUrl.includes('?') ? '&' : '?') + 'sid=' + encodeURIComponent(S.sid || '') + '&tok=' + encodeURIComponent(S.tok || ''))}" target="_blank" rel="noopener">창이 안 보이면 새 탭에서 열기</a></p>` : '<p class="warn bad">카드방 주소가 아직 설정되지 않았어요. 선생님께 알려 주세요.</p>'}
@@ -1570,7 +1570,7 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
       <h2>${k[0]}학년 ${k[1]}반 · 쿠폰 미완성 학생</h2>
       <p class="pl-sub">${now} 기준 · ${all ? '한 번이라도 들어왔지만 아직 쿠폰을 완성하지 못한 학생' : `선택 체험은 ${need}개 이상 했지만 필수가 남은 학생`} ${by[k].length}명</p>
       <table><tr><th>번호</th><th>학번</th><th>감사 엽서</th><th>설문</th><th>선택(${need}개면 됨)</th><th>남은 것</th></tr>${by[k].map((r) => `<tr><td>${Number(r.sid.slice(2))}</td><td>${esc(r.sid)}</td><td>${r.thanks ? '○' : '✕'}</td><td>${r.survey ? '○' : '✕'}</td><td>${r.ch}개</td><td><b>${esc(pendLeft(r, need))}</b></td></tr>`).join('')}</table>
-      <p class="pl-note">쿠폰 = <b>필수 2가지(감사 엽서 공방 · 선도학교 설문)</b> + 선택 체험 ${need}개. 선택 체험을 많이 해도 필수를 대신하지 않아요. 체험은 ${esc(days)}, 쿠폰은 ${esc(F.cafeWhen || '')} WINTER CAFE에서 ${esc(F.cafeMenu)}로 바꿔 드려요.</p>
+      <p class="pl-note">쿠폰 = <b>필수 2가지(감사 엽서 공방 · 선도학교 설문)</b> + 선택 체험 ${need}개. 선택 체험을 많이 해도 필수를 대신하지 않아요. 체험은 ${esc(days)}, 쿠폰은 ${esc(F.cafeWhen || '')} WINTER CAFE에서 ${esc(F.cafeMenu)}로 바꿔 줍니다.</p>
       <p class="pl-foot">문의 ${esc(F.ticketDesk)}</p>
     </section>`).join('');
     document.body.classList.add('printing');

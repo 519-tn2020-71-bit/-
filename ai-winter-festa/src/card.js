@@ -331,7 +331,7 @@ export default {
       }
       if (p === '/api/info') return J({ wallApprove: !!+s.wallApprove, open: !!s.open, event: s.event, school: s.school, mock: !env.OPENROUTER_KEY,
         dates: s.dates, place: s.place, truck: s.truck, url: s.url, contact: s.contact, grades: s.grades, classes: s.classes,
-        digital: !!(await db.prepare(`SELECT id FROM teachers WHERE hidden=0 AND pin IS NOT NULL LIMIT 1`).first()) });
+        digital: !!(await db.prepare(`SELECT id FROM teachers WHERE hidden=0 LIMIT 1`).first()) });
       // 카드방 대기 화면(/queue): 접수 번호만 보인다
       if (p === '/api/board') {
         const w = await db.prepare(`SELECT id FROM cards WHERE printed_at IS NULL AND ${NOPRINT} ORDER BY id LIMIT 200`).all();
@@ -394,7 +394,7 @@ export default {
 
       // 디지털로 받을 수 있는 선생님 명단(이름·과목만)
       if (p === '/api/teachers') {
-        const r = await db.prepare(`SELECT id, name, info FROM teachers WHERE hidden=0 AND pin IS NOT NULL ORDER BY name`).all();
+        const r = await db.prepare(`SELECT id, name, info FROM teachers WHERE hidden=0 ORDER BY name`).all();
         return J({ teachers: r.results });
       }
 
@@ -441,7 +441,7 @@ export default {
         if (bodyText !== null && bodyText.replace(/\s/g, '').length < 10) return J({ error: mode === 'both' ? '안쪽에 인쇄할 글이 없어요.' : '보낼 글이 없어요.' }, 400);
         let tch = null;
         if (+b.tid) {
-          tch = await db.prepare(`SELECT id, name FROM teachers WHERE id=? AND hidden=0 AND pin IS NOT NULL`).bind(+b.tid || 0).first();
+          tch = await db.prepare(`SELECT id, name FROM teachers WHERE id=? AND hidden=0`).bind(+b.tid || 0).first();
           if (!tch) return J({ error: '받으실 선생님을 명단에서 다시 골라 주세요.' }, 400);
         }
         if (toMail && image.length > 700_000) return J({ error: '그림이 너무 커요. 다시 골라 주세요.' }, 400);
