@@ -78,7 +78,8 @@ async function suggest(req, env) {
 /* ── 학번별 도장(2026-12-08 교사 요청: 친구 휴대폰으로 해도 이어지게) ──
    쿠폰 규칙(같은 날): 필수 = 감사 엽서(실제로 우체통에 넣은 카드가 있어야) + 선도학교 설문, 선택 = 체험 NEED개 이상.
    다 되면 서버가 스스로 교환권 명단(festa_done)에 올린다. */
-const SID_RE = /^[1-3][1-9](0[1-9]|[1-4][0-9])$/;
+const SID_RE = /^([1-3][1-9](0[1-9]|[1-4][0-9])|T\d{3})$/;   // 2026-12-09 선생님은 T+명단 번호
+const isTid = (sid) => /^T\d{3}$/.test(sid);
 const CHOICE = ['pitch', 'study', 'paper', 'webtoon', 'detect', 'comment', 'frame'];
 const STAMP_OK = ['thanks', ...CHOICE];
 const NEED = 2;   // 2026-12-08 교사 결정: 선택 체험 3개 → 2개(config.js need와 같게)
@@ -87,7 +88,8 @@ async function prep(db) {
     'CREATE TABLE IF NOT EXISTS festa_done (sid TEXT PRIMARY KEY, first_at INTEGER, last_at INTEGER, n INTEGER, ids TEXT)',
     'CREATE TABLE IF NOT EXISTS festa_stamps (sid TEXT, id TEXT, at INTEGER, PRIMARY KEY (sid, id))',
     'CREATE TABLE IF NOT EXISTS survey (sid TEXT PRIMARY KEY, data TEXT, rounds INTEGER, added INTEGER, draws INTEGER, at INTEGER)',
-    'CREATE TABLE IF NOT EXISTS festa_log (sid TEXT, ev TEXT, at INTEGER)'
+    'CREATE TABLE IF NOT EXISTS festa_log (sid TEXT, ev TEXT, at INTEGER)',
+    'CREATE TABLE IF NOT EXISTS festa_kv (k TEXT PRIMARY KEY, v TEXT)'
   ]) await db.prepare(q).run();
   /* 2026-12-08 관리 화면: 교환권을 받았는지(exchanged_at) */
   try { await db.prepare('ALTER TABLE cards ADD COLUMN rejected_at INTEGER').run(); } catch (e) { /* 이미 있거나 카드방 표가 아직 없음 */ }
@@ -104,9 +106,10 @@ async function stateOf(db, sid) {
 async function checkDone(db, sid) {
   const st = await stateOf(db, sid);
   const ch = CHOICE.filter((x) => st.stamps[x]);
-  const ok = !!st.stamps.thanks && st.surveyed && ch.length >= NEED;
+  const T = isTid(sid);   // 선생님: 감사 엽서 + 선택 3, 설문 없음
+  const ok = !!st.stamps.thanks && (T || st.surveyed) && ch.length >= (T ? 3 : NEED);
   if (ok) {
-    const now = Date.now(), ids = ['thanks', 'survey', ...ch];
+    const now = Date.now(), ids = T ? ['thanks', ...ch] : ['thanks', 'survey', ...ch];
     if (!(await db.prepare('SELECT sid FROM festa_done WHERE sid=?').bind(sid).first())) await logEv(db, sid, 'done');
     await db.prepare('INSERT INTO festa_done (sid, first_at, last_at, n, ids) VALUES (?,?,?,?,?) ON CONFLICT(sid) DO UPDATE SET last_at=excluded.last_at, n=excluded.n, ids=excluded.ids')
       .bind(sid, now, now, ch.length, ids.join(',')).run();
@@ -140,8 +143,9 @@ async function festaApi(req, env, path) {
     const pend = (await db.prepare('SELECT s.sid, (SELECT MAX(at) FROM festa_log l WHERE l.sid=s.sid) last FROM (SELECT sid FROM festa_log UNION SELECT sid FROM festa_stamps UNION SELECT sid FROM survey) s WHERE s.sid NOT IN (SELECT sid FROM festa_done)').all()).results;
     const st = {}; for (const r of (await db.prepare('SELECT sid, id FROM festa_stamps').all()).results) (st[r.sid] = st[r.sid] || []).push(r.id);
     const sv = new Set((await db.prepare('SELECT sid FROM survey').all()).results.map((r) => r.sid));
-    const pending = pend.filter((r) => SID_RE.test(r.sid)).map((r) => { const ids = st[r.sid] || []; return { sid: r.sid, thanks: ids.includes('thanks') ? 1 : 0, survey: sv.has(r.sid) ? 1 : 0, ch: ids.filter((x) => CHOICE.includes(x)).length, last: r.last || 0 }; });
-    return J({ rows: results, log, booths, people: people ? people.n : 0, surveys: surveys ? surveys.n : 0, pending, need: NEED });
+    const pending = pend.filter((r) => /^\d{4}$/.test(r.sid))   /* 담임 선생님께 드리는 명단이라 선생님 참여(T…)는 뺌 */.map((r) => { const ids = st[r.sid] || []; return { sid: r.sid, thanks: ids.includes('thanks') ? 1 : 0, survey: sv.has(r.sid) ? 1 : 0, ch: ids.filter((x) => CHOICE.includes(x)).length, last: r.last || 0 }; });
+    const tnames = {}; try { for (const t of (await db.prepare('SELECT id, name FROM teachers').all()).results) tnames['T' + String(t.id).padStart(3, '0')] = t.name; } catch (e) { /* 명단 표가 아직 없음 */ }
+    return J({ rows: results, log, booths, people: people ? people.n : 0, surveys: surveys ? surveys.n : 0, pending, need: NEED, tneed: 3, tnames });
   }
   /* 교환 체크: 받은 학생은 대기 명단에서 빠진다(되돌리기 가능) */
   if (path === '/api/exchange') {
@@ -154,6 +158,27 @@ async function festaApi(req, env, path) {
       await logEv(db, s, on ? 'exchange' : 'unexchange');
     }
     return J({ ok: true, n: sids.length });
+  }
+  /* 선생님 입장(2026-12-09): 이름 + 선생님 PIN(festa_kv 'teacherPin'). 감사 엽서 선생님 명단에서 이름으로 찾는다. 같은 이름이 여럿이면 고르게 */
+  if (path === '/api/tlogin' && req.method === 'POST') {
+    const b = await body(req);
+    const kv = await db.prepare("SELECT v FROM festa_kv WHERE k='teacherPin'").first();
+    const want = String((kv && kv.v) || env.TEACHER_PIN || '').trim();
+    if (!want) return J({ error: '선생님 입장이 아직 준비되지 않았어요.' }, 503);
+    if (String(b.pin || '').trim() !== want) return J({ error: 'PIN이 맞지 않아요.' }, 401);
+    const norm = (x) => String(x || '').replace(/\s|선생님|쌤|샘/g, '');
+    const nm = norm(b.name);
+    if (nm.length < 2) return J({ error: '이름을 써 주세요.' }, 400);
+    let list = [];
+    try { list = (await db.prepare('SELECT id, name, info FROM teachers WHERE hidden=0 OR hidden IS NULL').all()).results; } catch (e) { list = []; }
+    const sidOf = (t) => 'T' + String(t.id).padStart(3, '0');
+    let hit = list.filter((t) => norm(t.name) === nm);
+    if (b.pick) hit = hit.filter((t) => sidOf(t) === b.pick);
+    if (!hit.length) return J({ error: '선생님 명단에서 찾지 못했어요. 이름을 다시 확인하거나 미래교육부에 말씀해 주세요.' }, 404);
+    if (hit.length > 1) return J({ choose: hit.map((t) => ({ sid: sidOf(t), name: t.name, info: t.info || '' })) });
+    const sid = sidOf(hit[0]);
+    if (!(await db.prepare('SELECT sid FROM festa_log WHERE sid=? LIMIT 1').bind(sid).first())) await logEv(db, sid, 'enter');
+    return J({ sid, name: hit[0].name });
   }
   if (path === '/api/me' && req.method === 'GET') {
     const sid = new URL(req.url).searchParams.get('sid') || '';
@@ -303,7 +328,7 @@ async function wishApi(req, env) {
       return J({ list: results });
     }
     const { results } = await db.prepare('SELECT id, sid, nick, wish, shape, color, x, y, t FROM wishes WHERE hidden=0 ORDER BY id').all();
-    return J({ cap: TREE_CAP, max: WISH_MAX, list: results.map((w) => ({ id: w.id, nick: w.nick || (w.sid[0] + '학년 친구'), wish: w.wish, shape: w.shape, color: w.color, x: w.x, y: w.y, t: w.t, mine: SID_RE.test(sid) && w.sid === sid })) });
+    return J({ cap: TREE_CAP, max: WISH_MAX, list: results.map((w) => ({ id: w.id, nick: w.nick || (w.sid[0] === 'T' ? '선생님' : w.sid[0] + '학년 친구'), wish: w.wish, shape: w.shape, color: w.color, x: w.x, y: w.y, t: w.t, mine: SID_RE.test(sid) && w.sid === sid })) });
   }
   const b = await body(req);
   if (b.op === 'hide') {
@@ -347,7 +372,7 @@ export default {
     if (url.pathname === '/api/suggest') return suggest(req, env);
     if (url.pathname === '/api/yt') return ytApi(req, env);
     if (url.pathname === '/api/bareun') return bareunApi(req, env);
-    if (['/api/done', '/api/me', '/api/stamp', '/api/survey', '/api/exchange'].includes(url.pathname)) return festaApi(req, env, url.pathname);
+    if (['/api/done', '/api/me', '/api/stamp', '/api/survey', '/api/exchange', '/api/tlogin'].includes(url.pathname)) return festaApi(req, env, url.pathname);
     if (url.pathname === '/card') return Response.redirect(url.origin + '/card/' + url.search, 301);
     if (url.pathname.startsWith('/card/')) {
       const u = new URL(url);

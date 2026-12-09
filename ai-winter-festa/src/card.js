@@ -81,6 +81,7 @@ async function settings(db) {
   return { ...DEFAULTS, ...(r ? JSON.parse(r.v) : {}) };
 }
 function sidOk(sid, s) {
+  if (/^T\d{3}$/.test(sid || '')) return '';   // 2026-12-09 축제 선생님 참여(T+명단 번호)
   if (!/^\d{4}$/.test(sid || '')) return '학번 네 자리를 써 주세요. (예: 1307)';
   const g = +sid[0], c = +sid.slice(1, 2), n = +sid.slice(2);
   if (!String(s.grades).split(',').map(Number).includes(g)) return `${g}학년은 이번 카드방에 참여하지 않아요.`;
@@ -275,8 +276,8 @@ export default {
       // AI 윈터 페스타 쿠폰함이 학번으로 묻는다: 우체통에 넣은 카드가 있나(참여 취소면 없음으로). 있다/없다만 돌려준다.
       if (p === '/api/festa') {
         const q = String(url.searchParams.get('sid') || '');
-        const hit = /^\d{4}$/.test(q) && await db.prepare(`SELECT c.id FROM cards c LEFT JOIN people pp ON pp.sid=c.sid WHERE c.sid=? AND pp.canceled_at IS NULL AND c.rejected_at IS NULL LIMIT 1`).bind(q).first();
-        const rej = !hit && /^\d{4}$/.test(q) ? await rejectedOf(db, q) : null;
+        const hit = /^(\d{4}|T\d{3})$/.test(q) && await db.prepare(`SELECT c.id FROM cards c LEFT JOIN people pp ON pp.sid=c.sid WHERE c.sid=? AND pp.canceled_at IS NULL AND c.rejected_at IS NULL LIMIT 1`).bind(q).first();
+        const rej = !hit && /^(\d{4}|T\d{3})$/.test(q) ? await rejectedOf(db, q) : null;
         return new Response(JSON.stringify({ done: !!hit, rejected: rej }), { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'access-control-allow-origin': '*' } });
       }
 
@@ -432,7 +433,7 @@ export default {
         if (b.wall) {
           const text = String(b.wall.text || '').replace(/\r/g, '').trim().slice(0, 1200);
           const thumb = String(b.wall.thumb || '');
-          const who = b.wall.anon ? `${sid[0]}학년 학생` : sender;
+          const who = b.wall.anon ? (sid[0] === 'T' ? '선생님' : `${sid[0]}학년 학생`) : sender;
           if (text.replace(/\s/g, '').length >= 10 && /^data:image\/jpeg;base64,/.test(thumb) && thumb.length < 200_000) {
             const st = +s.wallApprove ? 'wait' : 'show';
             await db.prepare(`INSERT INTO wall (sid, card, who, text, thumb, status, at) VALUES (?,?,?,?,?,?,?)`).bind(sid, ins.meta.last_row_id, who, text, thumb, st, now()).run();

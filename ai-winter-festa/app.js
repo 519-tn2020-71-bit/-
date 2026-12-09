@@ -25,8 +25,15 @@
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* 저장 불가 환경 */ } };
 
   /* 학번: 학년 1자리 + 반 1자리 + 번호 2자리(예 1307) */
-  const SID_RE = /^[1-3][1-9](0[1-9]|[1-4][0-9])$/;
-  const sidText = (sid) => `${sid[0]}학년 ${sid[1]}반 ${Number(sid.slice(2))}번`;
+  const SID_RE = /^([1-3][1-9](0[1-9]|[1-4][0-9])|T\d{3})$/;   // 2026-12-09 선생님은 T+명단 번호 세 자리
+  const isTid = (sid) => /^T\d{3}$/.test(sid || '');
+  const isT = () => isTid(S.sid);
+  const sidText = (sid) => isTid(sid) ? ((sid === S.sid && S.tname) ? S.tname + ' 선생님' : '선생님') : `${sid[0]}학년 ${sid[1]}반 ${Number(sid.slice(2))}번`;
+  /* 선생님 규칙(2026-12-09 교사 결정): 필수 감사 엽서 1개 + 선택 체험 3개, 설문 없음 */
+  const NEED = () => (isT() ? 3 : F.need);
+  const SVOK = () => isT() || !!S.surveyed;
+  const MUSTN = () => (isT() ? 1 : 2);
+  const MUSTTXT = () => (isT() ? '필수 감사 엽서' : '필수 2가지(감사 엽서·설문)');
   /* 학번마다 이 휴대폰의 진행을 따로 둔다(2026-12-08: 친구 휴대폰을 빌려 쓰고 로그아웃하면 각자 진행으로) */
   const UKEY = (sid) => KEY + '.u.' + sid;
   function stash() { if (SID_RE.test(S.sid || '')) try { localStorage.setItem(UKEY(S.sid), JSON.stringify(S)); } catch (e) { /* 저장 불가 */ } }
@@ -38,7 +45,7 @@
     S.sid = v; S.owner = v;
   }
   function logout() {
-    if (!confirm(`${S.sid ? sidText(S.sid) + '에서 ' : ''}로그아웃할까요?\n도장과 설문은 학번으로 저장돼 있어서, 다시 학번을 넣으면 그대로 이어져요.`)) return;
+    if (!confirm(`${S.sid ? sidText(S.sid) + '에서 ' : ''}로그아웃할까요?\n도장과 설문은 ${isT() ? '선생님 이름' : '학번'}으로 저장돼 있어서, 다시 들어오면 그대로 이어져요.`)) return;
     stash();
     S = { nick: '', stamps: {}, wishes: [] };
     save();
@@ -53,6 +60,30 @@
     document.body.classList.toggle('gated', on);
     if (on) setTimeout(() => $('#gateSid').focus(), 50);
   }
+  /* 선생님 참여(2026-12-09): 이름 + 선생님 PIN. 서버가 감사 엽서 선생님 명단에서 찾아 T+번호를 준다 */
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('#gateTeach, #gateBack'); if (!b) return;
+    const t = b.id === 'gateTeach'; $('#gateForm').hidden = t; $('#tGateForm').hidden = !t; $('#tGateErr').textContent = '';
+    setTimeout(() => (t ? $('#tGateName') : $('#gateSid')).focus(), 50);
+  });
+  document.addEventListener('submit', async (e) => {
+    if (e.target.id !== 'tGateForm') return;
+    e.preventDefault();
+    const name = $('#tGateName').value.trim(), pin = $('#tGatePin').value.trim(), pick = $('#tGateForm').dataset.pick || '';
+    if (!name || !pin) { $('#tGateErr').textContent = '이름과 PIN을 모두 넣어 주세요.'; return; }
+    $('#tGateErr').textContent = '확인하는 중…';
+    let r; try { r = await fetch('api/tlogin', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name, pin, pick }) }).then((x) => x.json()); } catch (err) { r = { error: '인터넷 연결을 확인해 주세요.' }; }
+    if (r.choose) { $('#tGateErr').innerHTML = '같은 이름이 여럿이에요. 골라 주세요: ' + r.choose.map((c) => `<button type="button" class="linkbtn" data-tpick="${esc(c.sid)}">${esc(c.name)}${c.info ? ' (' + esc(c.info) + ')' : ''}</button>`).join(' '); return; }
+    if (!r.sid) { $('#tGateErr').textContent = r.error || '확인하지 못했어요.'; return; }
+    delete $('#tGateForm').dataset.pick;
+    if (S.sid !== r.sid || S.owner !== r.sid) useSid(r.sid);
+    S.tname = r.name; save(); sync();
+    $('#tGatePin').value = ''; $('#tGateErr').textContent = ''; $('#tGateForm').hidden = true; $('#gateForm').hidden = false;
+    showGate(false); refreshChrome();
+    toast(`${r.name} 선생님, 어서 오세요! 감사 엽서 1개와 체험 3개를 모아 보세요`);
+    route();
+  });
+  document.addEventListener('click', (e) => { const b = e.target.closest('[data-tpick]'); if (!b) return; $('#tGateForm').dataset.pick = b.dataset.tpick; $('#tGateForm').requestSubmit(); });
   document.addEventListener('submit', (e) => {
     if (e.target.id !== 'gateForm') return;
     e.preventDefault();
@@ -67,7 +98,7 @@
     route();
   });
 
-  /* 쿠폰 규칙(2026-12-08 교사 결정): 필수 = 감사 엽서 + 선도학교 설문, 선택 = 체험 F.need개 이상.
+  /* 쿠폰 규칙(2026-12-08 교사 결정): 필수 = 감사 엽서 + 선도학교 설문, 선택 = 체험 NEED()개 이상.
      도장·설문은 학번으로 서버(/api/me, /api/stamp, /api/survey)에 남아 친구 휴대폰으로 들어와도 이어진다.
      다 되면 서버가 스스로 교환권 명단에 올린다. 이 휴대폰에는 화면을 빨리 그리려고 사본만 둔다. */
   const STAMPABLE = EXPERIENCES.filter((e) => e.kind === 'stamp');
@@ -75,14 +106,14 @@
   const THANKS = EXPERIENCES.find((e) => e.id === 'thanks');
   const SURVEY_X = { id: 'survey', name: 'SURVEY', color: '#2b5aa8', title: '선도학교 설문', sub: '올해 AI 디지털 선도학교 활동을 돌아보는 설문에 답해요. 답은 내년 활동을 정하는 데 써요', time: '7분', lit: { word: '설문' } };
   const choiceN = () => CHOICE.filter((e) => S.stamps[e.id]).length;
-  const TOTAL = () => F.need + 2;
-  const stampCount = () => (S.stamps.thanks ? 1 : 0) + (S.surveyed ? 1 : 0) + Math.min(choiceN(), F.need);
-  const ready = () => !!S.stamps.thanks && !!S.surveyed && choiceN() >= F.need;
+  const TOTAL = () => NEED() + MUSTN();
+  const stampCount = () => (S.stamps.thanks ? 1 : 0) + (!isT() && S.surveyed ? 1 : 0) + Math.min(choiceN(), NEED());
+  const ready = () => !!S.stamps.thanks && SVOK() && choiceN() >= NEED();
   const leftText = () => {
     const l = [];
     if (!S.stamps.thanks) l.push('감사 엽서');
-    if (!S.surveyed) l.push('설문');
-    if (choiceN() < F.need) l.push(`선택 체험 ${F.need - choiceN()}개`);
+    if (!SVOK()) l.push('설문');
+    if (choiceN() < NEED()) l.push(`선택 체험 ${NEED() - choiceN()}개`);
     return l.join(' · ');
   };
 
@@ -113,8 +144,8 @@
   }
   /* 2026-12-08 교사 의견: 선택 체험만 여러 개 하면 도장이 많아 다 한 줄 안다 → 도장 받을 때마다 남은 것을 함께 보여 준다 */
   function slamLeft() {
-    const mustLeft = [!S.stamps.thanks && '감사 엽서', !S.surveyed && '선도학교 설문'].filter(Boolean);
-    if (choiceN() >= F.need && mustLeft.length) return `<p class="slam-left must"><b>아직 쿠폰 미완성!</b>선택 체험은 충분해요. 이제 <b>필수: ${esc(mustLeft.join(' · '))}</b>를 해야 쿠폰이 완성돼요.</p>`;
+    const mustLeft = [!S.stamps.thanks && '감사 엽서', !SVOK() && '선도학교 설문'].filter(Boolean);
+    if (choiceN() >= NEED() && mustLeft.length) return `<p class="slam-left must"><b>아직 쿠폰 미완성!</b>선택 체험은 충분해요. 이제 <b>필수: ${esc(mustLeft.join(' · '))}</b>를 해야 쿠폰이 완성돼요.</p>`;
     return `<p class="slam-left"><b>아직 쿠폰 미완성</b>남은 것: ${esc(leftText())}</p>`;
   }
   window.__festaSlam = (n, d) => stampSlam(n, d);   // 시험용
@@ -196,18 +227,18 @@
   /* ───────── 공통 화면 ───────── */
   function refreshChrome() {
     const who = $('#whoChip');
-    if (who) { const ok = SID_RE.test(S.sid || ''); who.hidden = !ok; who.innerHTML = ok ? `<b>${esc(S.sid)}</b> 로그아웃` : ''; who.onclick = logout; }
+    if (who) { const ok = SID_RE.test(S.sid || ''); who.hidden = !ok; who.innerHTML = ok ? `<b>${esc(isT() ? (S.tname || '선생님') : S.sid)}</b> 로그아웃` : ''; who.onclick = logout; }
     const n = stampCount();
-    const onlyMust = !ready() && choiceN() >= F.need;
+    const onlyMust = !ready() && choiceN() >= NEED();
     $('#passChip').textContent = ready() ? '쿠폰 완성' : onlyMust ? `필수 남음 ${n}/${TOTAL()}` : `쿠폰 ${n}/${TOTAL()}`;
     $('#passChip').classList.toggle('must', onlyMust);
     $('#passChip').classList.toggle('done', ready());
     $('#homePassSub').textContent = ready()
       ? `쿠폰 완성! ${F.handout}에 교환권을 나눠 줍니다 →`
       : onlyMust ? `아직 쿠폰 미완성! 선택 체험은 충분해요. 필수(${leftText()})를 마쳐야 쿠폰이 완성돼요. (${n}/${TOTAL()}) →`
-      : `필수 2가지(감사 엽서·설문) + 선택 체험 ${F.need}개 → WINTER CAFE 쿠폰(${F.cafeMenu})! (${n}/${TOTAL()}) 남은 것: ${leftText()}`;
-    /* 칸마다 무엇인지 적는다: 필수 둘(엽서·설문)은 빨간 테, 선택은 F.need칸 */
-    const cells = [['엽서', !!S.stamps.thanks, 1], ['설문', !!S.surveyed, 1], ...Array.from({ length: F.need }, (_, i) => ['선택', i < choiceN(), 0])];
+      : `${MUSTTXT()} + 선택 체험 ${NEED()}개 → WINTER CAFE 쿠폰(${F.cafeMenu})! (${n}/${TOTAL()}) 남은 것: ${leftText()}`;
+    /* 칸마다 무엇인지 적는다: 필수 둘(엽서·설문)은 빨간 테, 선택은 NEED()칸 */
+    const cells = [['엽서', !!S.stamps.thanks, 1], ...(isT() ? [] : [['설문', !!S.surveyed, 1]]), ...Array.from({ length: NEED() }, (_, i) => ['선택', i < choiceN(), 0])];
     $('#homeStamps').innerHTML = cells.map(([t, on, m]) => `<span class="st ${on ? 'on' : ''} ${m ? 'must' : ''}">${on ? 'OK' : t}</span>`).join('');
   }
 
@@ -217,7 +248,7 @@
     $$('.desk').forEach((el) => { el.textContent = F.ticketDesk; });
     $('#handoutText').textContent = F.handout;
     $('#period').innerHTML = String(F.period).split(' · ').map(esc).join('<br>');
-    $('#needText').textContent = `필수 2가지(감사 엽서·설문)와 선택 체험 ${F.need}개를 마치면 쿠폰을 쓸 수 있어요.`;
+    $('#needText').textContent = `${MUSTTXT()}와 선택 체험 ${NEED()}개를 마치면 쿠폰을 쓸 수 있어요.`;
     /* 지도 위 이름표: 끝낸 부스는 노랗게 켜지고 도장 표시 */
     /* 지도 5판(2026-12-08): 아래 입구에서 S자 길로 올라가 맨 위 WINTER CAFE가 종착지.
        선택존은 걷는 차례로 번호, 필수존(엽서·설문)은 '필수', 소원트리는 '쉼' */
@@ -227,7 +258,7 @@
     $('#pins').innerHTML = EXPERIENCES.filter((x) => x.pin).map((x, i) => {
       const must = x.id === 'thanks';
       return pinOf(x.id, x.pin.x, x.pin.y, x.pin.label, must ? '필수' : x.kind !== 'stamp' ? '쉼' : WALK.indexOf(x.id) + 1, S.stamps[x.id], must ? 'must' : '', i, x.color);
-    }).join('') + pinOf('survey', 75, 38.3, '선도학교 설문', '필수', S.surveyed, 'must', 10, SURVEY_X.color)
+    }).join('') + (isT() ? '' : pinOf('survey', 75, 38.3, '선도학교 설문', '필수', S.surveyed, 'must', 10, SURVEY_X.color))
       + `<a class="pin cafe ${ready() ? 'got' : ''}" href="#passport" style="left:80%;top:28.1%;--d:1.2s"><b>☕</b>WINTER CAFE</a>`;
     /* 지도 아래 부스 목록(지도가 작게 보일 때, 화면 읽기 프로그램용) */
     const card = (x) => {
@@ -242,8 +273,8 @@
     const grp = (t, sub, list) => `<h3 class="zone-h">${t}<small>${sub}</small></h3><div class="zones">${list.map(card).join('')}</div>`;
     /* 지도와 같은 차례: 아래에서 위로 걸어 올라가며 선택존 → 필수존 → WINTER CAFE */
     const ex = (ids) => ids.map((id) => EXPERIENCES.find((x) => x.id === id)).filter(Boolean);
-    $('#expGrid').innerHTML = `<p class="zone-route">입구에서 길을 따라 올라가요: 선택존에서 체험 ${F.need}개 이상 → 필수존 두 곳 → 맨 위 WINTER CAFE</p>`
-      + grp('선택존 ① 콘텐츠', `선택존 전체에서 ${F.need}개 이상 골라서`, ex(['paper', 'webtoon', 'detect']))
+    $('#expGrid').innerHTML = `<p class="zone-route">입구에서 길을 따라 올라가요: 선택존에서 체험 ${NEED()}개 이상 → 필수존 두 곳 → 맨 위 WINTER CAFE</p>`
+      + grp('선택존 ① 콘텐츠', `선택존 전체에서 ${NEED()}개 이상 골라서`, ex(['paper', 'webtoon', 'detect']))
       + grp('선택존 ② 탐구', '데이터로 말을 들여다봐요', ex(['comment', 'frame']))
       + grp('소원트리 광장', '도장 없이 쉬어 가요', ex(['tree']))
       + grp('선택존 ③ AI 도구', 'AI로 만들고 공부해요', ex(['pitch', 'study']))
@@ -278,16 +309,16 @@
       return `<a class="cp-slot ${got ? 'on' : ''}" href="#${e.id}" style="--z:${e.color}">
         <span class="cp-ink" style="--r:${(hash(e.id) % 30) - 18}deg">${got ? '<img src="img/stamp_ok.png" alt="확인 도장">' : ''}</span><span class="cp-name">${esc(e.pin ? e.pin.label : e.title)}</span></a>`;
     };
-    const slots = `<p class="cp-zone">필수</p><div class="cp-slots must">${[THANKS, SURVEY_X].map(slot).join('')}</div><p class="cp-zone">선택 · ${F.need}개 이상 (${Math.min(choiceN(), F.need)}/${F.need})</p><div class="cp-slots">${CHOICE.map(slot).join('')}</div>`;
+    const slots = `<p class="cp-zone">필수</p><div class="cp-slots must">${(isT() ? [THANKS] : [THANKS, SURVEY_X]).map(slot).join('')}</div><p class="cp-zone">선택 · ${NEED()}개 이상 (${Math.min(choiceN(), NEED())}/${NEED()})</p><div class="cp-slots">${CHOICE.map(slot).join('')}</div>`;
     /* 2026-12-08 쿠폰 다시 그림: 남색 머리띠 + 필수/선택 진행 + 확인도장 칸 + 발행 낙관, 교환하면 사용 완료 도장 */
-    const mustN = (S.stamps.thanks ? 1 : 0) + (S.surveyed ? 1 : 0), chN = Math.min(choiceN(), F.need);
+    const mustN = (S.stamps.thanks ? 1 : 0) + (!isT() && S.surveyed ? 1 : 0), chN = Math.min(choiceN(), NEED()), MN = MUSTN();
     const coupon = `<div class="coupon v2 ${ok ? 'ready' : ''} ${S.exchanged ? 'used' : ''}">
       <div class="cp-main">
         <div class="cp-head"><p class="cp-top"><span>${esc(F.title)}</span><span>${esc(F.school)}</span></p>
           <p class="cp-title">WINTER CAFE</p><p class="cp-kind">간식 교환 쿠폰 · 1인 1매</p></div>
-        <div class="cp-prog" aria-label="필수 ${mustN}/2, 선택 ${chN}/${F.need}"><span class="must ${mustN === 2 ? 'ok' : ''}">필수 <b>${mustN}/2</b></span><span class="ch ${chN >= F.need ? 'ok' : ''}">선택 <b>${chN}/${F.need}</b></span></div>
-        ${chN >= F.need && mustN < 2 ? '<p class="cp-need"><b>아직 쿠폰 미완성!</b> 선택 체험은 다 했어요. 하지만 <b>필수 2가지(감사 엽서·설문)</b>를 마쳐야 쿠폰이 완성돼요. 선택 체험을 더 해도 필수를 대신하지 않아요.</p>' : ''}
-        <p class="cp-rule"><b>필수 2가지</b>(감사 엽서·설문)와 <b>선택 체험 ${F.need}개</b>를 마치면 <b>${esc(F.cafeMenu)}</b>로 바꿔 드려요</p>
+        <div class="cp-prog" aria-label="필수 ${mustN}/${MN}, 선택 ${chN}/${NEED()}"><span class="must ${mustN === MN ? 'ok' : ''}">필수 <b>${mustN}/${MN}</b></span><span class="ch ${chN >= NEED() ? 'ok' : ''}">선택 <b>${chN}/${NEED()}</b></span></div>
+        ${chN >= NEED() && mustN < MN ? '<p class="cp-need"><b>아직 쿠폰 미완성!</b> 선택 체험은 다 했어요. 하지만 <b>' + MUSTTXT() + '</b>를 마쳐야 쿠폰이 완성돼요. 선택 체험을 더 해도 필수를 대신하지 않아요.</p>' : ''}
+        <p class="cp-rule"><b>${MUSTTXT()}</b>와 <b>선택 체험 ${NEED()}개</b>를 마치면 <b>${esc(F.cafeMenu)}</b>로 바꿔 드려요</p>
         ${slots}
         <p class="cp-count">${ok ? '쿠폰 완성!' : `${n}/${TOTAL()} · 남은 것: ${leftText()}`}</p>
       </div>
@@ -299,7 +330,7 @@
         <p class="t-sync ${S.reported === S.sid ? 'ok' : ''}">${S.reported === S.sid ? '✓ 교환권 명단에 올라갔어요' : '명단 확인 중… 인터넷이 연결되면 저절로 올라가요'}</p>
         <p class="t-help small">문의: ${esc(F.ticketDesk)}</p>
         <p class="cp-issuer"><img src="img/seal_name.png" alt="미래교육부 한예지 낙관"><span>발행 · 미래교육부</span></p>`
-        : `<p class="cp-lock">잠김</p><p class="t-help">감사 엽서와 설문, 선택 체험 ${F.need}개를 마치면 이 칸이 열려요.</p><p class="cp-issuer dim"><img src="img/seal_name.png" alt=""><span>발행 · 미래교육부</span></p>`}
+        : `<p class="cp-lock">잠김</p><p class="t-help">${isT() ? '감사 엽서와' : '감사 엽서와 설문,'} 선택 체험 ${NEED()}개를 마치면 이 칸이 열려요.</p><p class="cp-issuer dim"><img src="img/seal_name.png" alt=""><span>발행 · 미래교육부</span></p>`}
       </div>
     </div>`;
     const got = STAMPABLE.filter((e) => S.stamps[e.id]);
@@ -308,11 +339,11 @@
         ? `<div class="dex-card on"><b>${esc(e.lit.word)}</b><p>${esc(e.lit.text)}</p><span>${esc(e.title)}</span></div>`
         : `<a class="dex-card" href="#${e.id}"><b>?</b><p>${esc(e.title)}에서 얻을 수 있어요</p></a>`).join('')}</div>`;
     const nick = ok ? `<form class="nick-form" id="nickForm"><label>쿠폰에 표시할 닉네임 <input id="nickIn" maxlength="10" value="${esc(S.nick)}" placeholder="예) 눈송이"></label><button class="btn">저장</button></form>` : '';
-    $('#passportBody').innerHTML = `<div class="exp-head"><h2>나의 쿠폰함</h2><p>${S.sid ? `${esc(S.sid)} · ${sidText(S.sid)} · ` : ''}${n}/${TOTAL()} · 도장은 학번으로 저장돼 다른 휴대폰에서도 이어져요</p></div>${coupon}${nick}${dex}<button type="button" class="linkbtn" id="sidChange">내 학번이 아닌가요? 로그아웃하고 다시 넣기</button>`;
+    $('#passportBody').innerHTML = `<div class="exp-head"><h2>나의 쿠폰함</h2><p>${S.sid ? `${isT() ? '' : esc(S.sid) + ' · '}${sidText(S.sid)} · ` : ''}${n}/${TOTAL()} · 도장은 학번으로 저장돼 다른 휴대폰에서도 이어져요</p></div>${coupon}${nick}${dex}<button type="button" class="linkbtn" id="sidChange">내 학번이 아닌가요? 로그아웃하고 다시 넣기</button>`;
     $('#sidChange').onclick = logout;
     if (ok) {
       const tick = () => {
-        $('#tNick').textContent = (S.sid ? `${S.sid} · ${sidText(S.sid)}` : '') + (S.nick ? ` · ${S.nick}` : '');
+        $('#tNick').textContent = (S.sid ? (isT() ? '' : S.sid + ' · ') + sidText(S.sid) : '') + (S.nick ? ` · ${S.nick}` : '');
       };
       tick();
       report();
@@ -1306,6 +1337,7 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
       .concat(V.rows.map((r) => [r.sid, ...V.items.map((i) => (Array.isArray(r.data[i.k]) ? r.data[i.k].join('; ') : r.data[i.k])), new Date(r.at).toLocaleString('ko-KR')].map(q).join(',')));
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv' })); a.download = '선도학교설문.csv'; a.click();
   }
+  const admWho = (sid) => (isTid(sid) ? ((adm.data && adm.data.tnames && adm.data.tnames[sid]) || '') + ' 선생님' : sidText(sid));
   async function admLoad() {
     const out = $('#doneList');
     const res = await fetch('api/done', { headers: { 'x-admin': adm.pw } });
@@ -1332,7 +1364,7 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
       const n = list.filter((r) => adm.pick.has(r.sid)).length;
       body = list.length ? `<p class="hint">${adm.tab === 'wait' ? '쿠폰을 완성했지만 아직 교환권을 받지 않은 학생이에요. 체크한 뒤 아래 단추를 눌러요. 교환 완료로 옮기면 이 명단에서 빠져요.' : '교환권을 받은 학생이에요. 잘못 체크했으면 되돌릴 수 있어요.'}</p>
         <table class="adm-table"><tr><th><input type="checkbox" id="admAll" aria-label="모두 고르기"${n && n === list.length ? ' checked' : ''}></th><th>학번</th><th>학년·반·번호</th><th>완성</th><th>선택 체험</th>${adm.tab === 'got' ? '<th>받은 때</th>' : ''}</tr>
-        ${list.map((r) => `<tr><td><input type="checkbox" class="admPick" value="${esc(r.sid)}"${adm.pick.has(r.sid) ? ' checked' : ''} aria-label="${esc(r.sid)} 고르기"></td><td>${esc(r.sid)}</td><td>${esc(sidText(r.sid))}</td><td>${kTime(r.first_at)}</td><td>${r.n}</td>${adm.tab === 'got' ? `<td>${kTime(r.exchanged_at)}</td>` : ''}</tr>`).join('')}</table>
+        ${list.map((r) => `<tr><td><input type="checkbox" class="admPick" value="${esc(r.sid)}"${adm.pick.has(r.sid) ? ' checked' : ''} aria-label="${esc(r.sid)} 고르기"></td><td>${esc(r.sid)}</td><td>${esc(admWho(r.sid))}</td><td>${kTime(r.first_at)}</td><td>${r.n}</td>${adm.tab === 'got' ? `<td>${kTime(r.exchanged_at)}</td>` : ''}</tr>`).join('')}</table>
         <div class="adm-act"><span>${n}명 고름</span>
           ${adm.tab === 'wait' ? `<button type="button" class="btn" id="admPrint"${n ? '' : ' disabled'}>고른 학생 쿠폰 인쇄</button><button type="button" class="btn gold" id="admGive"${n ? '' : ' disabled'}>고른 학생 교환 완료</button>` : `<button type="button" class="btn" id="admUndo"${n ? '' : ' disabled'}>교환 되돌리기</button>`}
           <button type="button" class="linkbtn" id="admCsv">CSV 내려받기</button></div>` : `<p class="hint">${adm.tab === 'wait' ? '기다리는 학생이 없어요.' : '아직 교환한 학생이 없어요.'}</p>`;
@@ -1343,7 +1375,7 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
       const list = adm.pf === 'all' ? all : onlyMust;
       body = `<div class="adm-tabs"><button type="button" class="pk${adm.pf !== 'all' ? ' on' : ''}" data-pf="must">선택은 다 했는데 필수 남음 ${onlyMust.length}</button><button type="button" class="pk${adm.pf === 'all' ? ' on' : ''}" data-pf="all">미완성 모두 ${all.length}</button></div>
         <p class="hint">${adm.pf === 'all' ? '한 번이라도 들어왔지만 아직 쿠폰을 완성하지 못한 학생이에요.' : `선택 체험은 ${need}개 이상 했지만 필수(감사 엽서·설문)가 남아 쿠폰이 안 된 학생이에요. 도장이 많아 다 한 줄 알 수 있어요.`} 반별로 뽑아 담임 선생님께 드릴 수 있어요.</p>
-        ${list.length ? `<table class="adm-table"><tr><th>학번</th><th>학년·반·번호</th><th>감사 엽서</th><th>설문</th><th>선택(${need}개면 됨)</th><th>남은 것</th><th>마지막 활동</th></tr>${list.map((r) => `<tr><td>${esc(r.sid)}</td><td>${esc(sidText(r.sid))}</td><td>${r.thanks ? '○' : '<b class="bad">✕</b>'}</td><td>${r.survey ? '○' : '<b class="bad">✕</b>'}</td><td>${r.ch}개</td><td>${esc(pendLeft(r, need))}</td><td>${r.last ? kTime(r.last) : ''}</td></tr>`).join('')}</table>
+        ${list.length ? `<table class="adm-table"><tr><th>학번</th><th>학년·반·번호</th><th>감사 엽서</th><th>설문</th><th>선택(${need}개면 됨)</th><th>남은 것</th><th>마지막 활동</th></tr>${list.map((r) => `<tr><td>${esc(r.sid)}</td><td>${esc(admWho(r.sid))}</td><td>${r.thanks ? '○' : '<b class="bad">✕</b>'}</td><td>${r.survey ? '○' : '<b class="bad">✕</b>'}</td><td>${r.ch}개</td><td>${esc(pendLeft(r, need))}</td><td>${r.last ? kTime(r.last) : ''}</td></tr>`).join('')}</table>
         <div class="adm-act"><button type="button" class="btn" id="admPendPrint">반별로 인쇄(담임 선생님께)</button><button type="button" class="linkbtn" id="admPendCsv">CSV 내려받기</button></div>` : '<p class="hint">해당하는 학생이 없어요.</p>'}`;
       adm.pendList = list;
     } else if (adm.tab === 'log') {
@@ -1352,7 +1384,7 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
       const full = /^\d{4}$/.test(q) && Array.isArray((adm.logBy || {})[q]) ? adm.logBy[q] : null;   // 그 학번 기록 모두(최근 1500건 밖도)
       const log = full || (D.log || []).filter((l) => !q || l.sid.includes(q));
       body = `<label class="adm-q">학번으로 찾기 <input id="admQ" inputmode="numeric" maxlength="4" value="${esc(q)}" placeholder="예) 1307"></label>
-        <table class="adm-table"><tr><th>때</th><th>학번</th><th>학년·반·번호</th><th>한 일</th></tr>${log.slice(0, 400).map((l) => `<tr class="ev-${esc(l.ev.split(':')[0])}"><td>${kTime(l.at)}</td><td>${esc(l.sid)}</td><td>${esc(sidText(l.sid))}</td><td>${esc(EV_NAME(l.ev))}</td></tr>`).join('')}</table>
+        <table class="adm-table"><tr><th>때</th><th>학번</th><th>학년·반·번호</th><th>한 일</th></tr>${log.slice(0, 400).map((l) => `<tr class="ev-${esc(l.ev.split(':')[0])}"><td>${kTime(l.at)}</td><td>${esc(l.sid)}</td><td>${esc(admWho(l.sid))}</td><td>${esc(EV_NAME(l.ev))}</td></tr>`).join('')}</table>
         <p class="hint">최근 ${Math.min(log.length, 400)}건(${q ? '찾은 것' : '모두'} ${log.length}건). 글 내용은 남기지 않고 무엇을 했는지만 남겨요.</p>`;
     } else if (adm.tab === 'svy') {
       body = admSvyBody();
@@ -1386,14 +1418,14 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
     if ($('#admPendPrint')) $('#admPendPrint').onclick = () => printPending(adm.pendList, adm.pf === 'all');
     if ($('#admPendCsv')) $('#admPendCsv').onclick = () => {
       const need = D.need || F.need;
-      const csv = '\ufeff학번,학년·반·번호,감사 엽서,설문,선택 체험,남은 것,마지막 활동\n' + adm.pendList.map((r) => [r.sid, sidText(r.sid), r.thanks ? '○' : '✕', r.survey ? '○' : '✕', r.ch + '개', pendLeft(r, need), r.last ? kTime(r.last) : ''].join(',')).join('\n');
+      const csv = '\ufeff학번,학년·반·번호,감사 엽서,설문,선택 체험,남은 것,마지막 활동\n' + adm.pendList.map((r) => [r.sid, admWho(r.sid), r.thanks ? '○' : '✕', r.survey ? '○' : '✕', r.ch + '개', pendLeft(r, need), r.last ? kTime(r.last) : ''].join(',')).join('\n');
       const el = document.createElement('a'); el.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); el.download = '쿠폰_미완성_명단.csv'; el.click();
     };
     if ($('#admGive')) $('#admGive').onclick = () => mark(true);
     if ($('#admUndo')) $('#admUndo').onclick = () => mark(false);
     if ($('#admPrint')) $('#admPrint').onclick = () => printCoupons([...adm.pick].sort());
     if ($('#admCsv')) $('#admCsv').onclick = () => {
-      const csv = '﻿학번,학년·반·번호,완성한 때,선택 체험 수,받은 때\n' + rows.map((r) => [r.sid, sidText(r.sid), kTime(r.first_at), r.n, r.exchanged_at ? kTime(r.exchanged_at) : ''].join(',')).join('\n');
+      const csv = '﻿학번,학년·반·번호,완성한 때,선택 체험 수,받은 때\n' + rows.map((r) => [r.sid, admWho(r.sid), kTime(r.first_at), r.n, r.exchanged_at ? kTime(r.exchanged_at) : ''].join(',')).join('\n');
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = '교환권_명단.csv'; a.click();
     };
   }
@@ -1406,7 +1438,7 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
         <p class="pt-top"><span>${esc(F.title)}</span><span>${esc(F.school)}</span></p>
         <p class="pt-title">WINTER CAFE</p>
         <p class="pt-sub">교환권 · 1인 1매</p>
-        <p class="pt-who"><b>${esc(sid)}</b> ${esc(sidText(sid))}</p>
+        <p class="pt-who"><b>${esc(sid)}</b> ${esc(admWho(sid))}</p>
         <p class="pt-what">${esc(F.cafeMenu)}<br>${esc(F.cafeWhen || '')}</p>
         <img class="pt-seal" src="img/seal_name.png" alt="미래교육부 한예지">
       </div>
