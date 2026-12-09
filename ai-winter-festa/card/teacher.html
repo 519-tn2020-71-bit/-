@@ -279,16 +279,19 @@ T ? box() : login();
 (() => {
   let V0 = null, shown = false;
   const ver = () => fetch('/api/ver', { cache: 'no-store' }).then((r) => r.json()).then((j) => j.v).catch(() => null);
-  const safe = () => true;
+  /* 쓰는 중이면(글자가 든 칸이 보이거나 칸에 커서가 있으면) 절대 저절로 새로 고치지 않음: 새로 고치면 쓰던 글이 사라진다 */
+  const typing = () => /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '') || document.activeElement && document.activeElement.tagName === 'IFRAME' || [...document.querySelectorAll('input, textarea')].some((el) => el.offsetParent !== null && !/^(hidden|checkbox|radio|button|submit)$/.test(el.type) && String(el.value || '').trim());
+  const safe0 = () => true;
+  const safe = () => safe0() && !typing();
   function bar() {
     if (shown) return; shown = true;
     const d = document.createElement('div');
     d.setAttribute('role', 'status');
     d.style.cssText = 'position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:99999;background:#1d2b53;color:#fff;border:2px solid #fff;border-radius:12px;padding:10px 14px;font:600 15px/1.4 Pretendard,system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.3);display:flex;gap:10px;align-items:center;max-width:92vw';
-    d.innerHTML = '<span>사이트가 새로 고쳐졌어요. 쓰던 것을 마친 뒤 눌러 주세요.</span>';
+    d.innerHTML = '<span><b>새 판이 나왔어요.</b> 새로 고치면 <b>지금 쓰고 있는 글은 사라져요.</b> 쓰던 카드는 우체통에 넣거나 그림으로 저장한 다음에 누르세요.</span>';
     const b = document.createElement('button'); b.type = 'button'; b.textContent = '새로 고침';
     b.style.cssText = 'background:#ffd23f;color:#1d2b53;border:0;border-radius:8px;padding:6px 12px;font:inherit;font-weight:800;cursor:pointer;white-space:nowrap';
-    b.onclick = () => location.reload();
+    b.onclick = () => { if (confirm('새로 고치면 지금 쓰고 있는 글이 사라져요.\n카드를 우체통에 넣었거나 저장했나요?\n\n[확인]을 누르면 새로 고칩니다.')) location.reload(); };
     d.appendChild(b); document.body.appendChild(d);
   }
   async function check() {
