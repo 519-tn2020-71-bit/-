@@ -1580,9 +1580,11 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = '교환권_명단.csv'; a.click();
     };
   }
-  /* 인쇄 쿠폰: A4 한 장에 8장(2×4). 오른쪽 '사용 확인' 칸에 WINTER CAFE 사용 완료 도장을 찍는다 */
+  /* 인쇄 쿠폰: A4 한 장에 8장(2×4). 2026-12-10 오른쪽 칸: 발행 번호 + 메뉴 고르기(체크) + 발행 확인 칸 */
   function printCoupons(sids) {
     if (!sids.length) return;
+    const noOf = {}; ((adm.data && adm.data.rows) || []).forEach((r) => { noOf[r.sid] = r.no; });
+    const items = F.cafeItems || ['츄러스', '타코야끼'];
     const area = $('#printArea');
     area.innerHTML = sids.map((sid) => `<div class="pt">
       <div class="pt-main">
@@ -1593,7 +1595,13 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
         <p class="pt-what">${esc(F.cafeMenu)}<br>${esc(F.cafeWhen || '')}</p>
         <img class="pt-seal" src="img/seal_name.png" alt="미래교육부 한예지">
       </div>
-      <div class="pt-stub"><span>사용 확인</span><i></i></div>
+      <div class="pt-stub">
+        <p class="pt-no">발행 No.<b>${noOf[sid] ? String(noOf[sid]).padStart(4, '0') : '　　　　'}</b></p>
+        <p class="pt-lab">메뉴 하나 체크</p>
+        ${items.map((m) => `<p class="pt-item"><i></i>${esc(m)}</p>`).join('')}
+        <p class="pt-lab">발행 확인</p>
+        <i class="pt-ok"></i>
+      </div>
     </div>`).join('');
     document.body.classList.add('printing');
     const done = () => { document.body.classList.remove('printing'); window.removeEventListener('afterprint', done); };

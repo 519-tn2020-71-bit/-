@@ -141,7 +141,7 @@ async function festaApi(req, env, path) {
     if (!pw || req.headers.get('x-admin') !== pw) return J({ error: '비밀번호' }, 401);
     const one = new URL(req.url).searchParams.get('log') || '';
     if (SID_RE.test(one)) return J({ log: (await db.prepare('SELECT sid, ev, at FROM festa_log WHERE sid=? ORDER BY at DESC').bind(one).all()).results });
-    const { results } = await db.prepare('SELECT sid, first_at, n, ids, exchanged_at FROM festa_done ORDER BY first_at').all();
+    const { results } = await db.prepare('SELECT rowid AS no, sid, first_at, n, ids, exchanged_at FROM festa_done ORDER BY first_at').all();
     const log = (await db.prepare('SELECT sid, ev, at FROM festa_log ORDER BY at DESC LIMIT 1500').all()).results;
     const booths = (await db.prepare('SELECT id, COUNT(*) n FROM festa_stamps GROUP BY id').all()).results;
     const people = await db.prepare('SELECT COUNT(DISTINCT sid) n FROM festa_log').first();

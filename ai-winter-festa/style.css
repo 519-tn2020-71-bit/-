@@ -897,3 +897,13 @@ body { word-break: keep-all; overflow-wrap: break-word; }
 .demo-bar { position: sticky; top: 0; z-index: 60; display: flex; gap: .6em; align-items: center; flex-wrap: wrap; padding: .45em .9em; background: #16233f; color: #fff; font-size: .82rem; line-height: 1.4; }
 .demo-bar b { background: #ffd54a; color: #16233f; border-radius: 4px; padding: 0 .45em; }
 .demo-bar a { color: #ffd54a; }
+
+/* 2026-12-10 인쇄 쿠폰 오른쪽 칸: 발행 번호·메뉴 체크·발행 확인(사용 완료 도장 대신) */
+.pt { grid-template-columns: 1fr 31mm; }
+.pt-stub { gap: 1.2mm; padding: 2.5mm 2mm; justify-content: space-between; color: #14213d; }
+.pt-stub p { margin: 0; }
+.pt-no { font-size: 6.5pt; color: #5b6b85; text-align: center; line-height: 1.2; } .pt-no b { display: block; font-size: 12pt; color: #14213d; letter-spacing: .06em; }
+.pt-lab { font-size: 6.5pt; color: #5b6b85; }
+.pt-item { display: flex; align-items: center; gap: 1.5mm; width: 100%; font-size: 9pt; font-weight: 900; padding-left: 2mm; }
+.pt-item i { width: 4mm; height: 4mm; border: .45mm solid #14213d; border-radius: .6mm; flex: none; }
+.pt-stub i.pt-ok { width: 22mm; height: 14mm; border: .5mm solid #9fb0c9; border-radius: 2mm; }
