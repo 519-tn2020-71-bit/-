@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
-<link rel="stylesheet" href="style.css?v=37">
+<link rel="stylesheet" href="style.css?v=38">
 </head>
 <body>
 <canvas id="snow" aria-hidden="true"></canvas>
@@ -163,6 +163,26 @@
   </section>
 </main>
 
+<div class="gate ag-modal" id="agreeModal" hidden role="dialog" aria-modal="true" aria-labelledby="agTitle">
+  <div class="gate-card">
+    <p class="pill">개인정보</p>
+    <h2 id="agTitle">참여 전에<br>확인해 주세요</h2>
+    <p class="hint" id="agWho"></p>
+    <div class="ag-box">
+      <p class="ag-t">개인정보 수집·이용 안내</p>
+      <ul class="ag-l">
+        <li><b>수집 항목:</b> 학번</li>
+        <li><b>이용 목적:</b> AI 윈터페스타 참여자 확인</li>
+        <li><b>보유 기간:</b> 행사 종료 후 1월 5일까지 (이후 즉시 삭제)</li>
+        <li>동의하지 않을 수 있으며, 이 경우 앱에 참여 기록을 남길 수 없습니다.</li>
+      </ul>
+      <label class="ag-c"><input type="checkbox" id="agCheck"> <span>위 내용을 읽었고, 개인정보 수집·이용에 <b>동의합니다</b>.</span></label>
+    </div>
+    <p class="gate-err" id="agErr" role="alert"></p>
+    <button type="button" class="btn gold wide" id="agYes">동의하고 참여하기</button>
+    <button type="button" class="btn sub wide" id="agNo">동의하지 않음</button>
+  </div>
+</div>
 <div class="gate" id="gate" hidden>
   <form class="gate-card" id="gateForm">
     <p class="pill">입장권</p>
@@ -173,6 +193,16 @@
       <label><span id="gatePinLab">PIN 4자리</span> <input id="gatePin" type="password" inputmode="numeric" autocomplete="off" maxlength="4"></label>
       <label id="gatePin2Wrap" hidden>PIN 한 번 더 <input id="gatePin2" type="password" inputmode="numeric" autocomplete="off" maxlength="4"></label>
       <p class="hint" id="gatePinHint"></p>
+      <div class="ag-box" id="gateAgreeBox" hidden>
+      <p class="ag-t">개인정보 수집·이용 안내</p>
+      <ul class="ag-l">
+        <li><b>수집 항목:</b> 학번</li>
+        <li><b>이용 목적:</b> AI 윈터페스타 참여자 확인</li>
+        <li><b>보유 기간:</b> 행사 종료 후 1월 5일까지 (이후 즉시 삭제)</li>
+        <li>동의하지 않을 수 있으며, 이 경우 앱에 참여 기록을 남길 수 없습니다.</li>
+      </ul>
+        <label class="ag-c"><input type="checkbox" id="gateAgree"> <span>위 내용을 읽었고, 개인정보 수집·이용에 <b>동의합니다</b>.</span></label>
+      </div>
     </div>
     <p class="gate-err" id="gateErr" role="alert"></p>
     <button class="btn gold wide" id="gateGo">다음</button>
@@ -199,7 +229,7 @@
 <script src="demo.js"></script>
 <script src="data.js?v=18"></script>
 <script src="intro.js?v=1"></script>
-<script src="app.js?v=68"></script>
+<script src="app.js?v=69"></script>
 <script src="reindeer.js?v=8"></script>
 </body>
 </html>

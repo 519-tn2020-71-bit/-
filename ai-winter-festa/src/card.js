@@ -41,6 +41,7 @@ async function init(db) {
   // 2026-12-02 더함: src(ai·upload, 앞면을 어떻게 얻었나), mode(front 앞면만·both 앞뒤·none 인쇄 안 함), body(앞뒤 인쇄용 글)
   for (const c of ['src TEXT', 'mode TEXT', 'body TEXT', 'taken_at INTEGER', 'tid INTEGER', 'to_sid TEXT']) { try { await db.prepare(`ALTER TABLE cards ADD COLUMN ${c}`).run(); } catch (e) {} }
   try { await db.prepare(`ALTER TABLE people ADD COLUMN spell_n INTEGER DEFAULT 0`).run(); } catch (e) {}
+  try { await db.prepare(`ALTER TABLE people ADD COLUMN agree_at INTEGER`).run(); } catch (e) {}   // 2026-12-10 개인정보 수집·이용 동의(학번마다)
   // 2026-12-02 더함: 참여 취소(적절하지 않은 표현 등). canceled_at이 있으면 교환권이 무효이고 새 카드를 보낼 수 없다.
   for (const c of ['canceled_at INTEGER', 'cancel_note TEXT']) { try { await db.prepare(`ALTER TABLE people ADD COLUMN ${c}`).run(); } catch (e) {} }
   try { await db.prepare(`ALTER TABLE usage ADD COLUMN spells INTEGER DEFAULT 0`).run(); } catch (e) {}
@@ -252,11 +253,12 @@ export async function festaLogin(db, b) {
   if (!has) {
     if (!b.set) return { need: 'set' };
     if (!/^\d{4}$/.test(pin)) return { status: 400, error: 'PIN은 숫자 네 자리로 정해 주세요.' };
+    if (!b.agree) return { status: 400, error: '개인정보 수집·이용에 동의해야 참여할 수 있어요. 동의 칸을 눌러 주세요.', needAgree: true };
     await person(db, sid);
     const tk = newToken();
-    const r = await db.prepare(`UPDATE people SET box_pin=?, box_token=?, box_fail_n=0, box_seen=? WHERE sid=? AND box_pin IS NULL`).bind(await pinHash(sid, pin), tk, now(), sid).run();
+    const r = await db.prepare(`UPDATE people SET box_pin=?, box_token=?, box_fail_n=0, box_seen=?, agree_at=COALESCE(agree_at, ?) WHERE sid=? AND box_pin IS NULL`).bind(await pinHash(sid, pin), tk, now(), now(), sid).run();
     if (!r.meta.changes) return { need: 'pin' };
-    return { ok: true, token: tk, sid };
+    return { ok: true, token: tk, sid, agreed: true };
   }
   if (b.set) return { need: 'pin' };
   if (me.box_pin !== await pinHash(sid, pin)) {
@@ -265,13 +267,27 @@ export async function festaLogin(db, b) {
   }
   const tk = me.box_token || newToken();
   await db.prepare(`UPDATE people SET box_fail_n=0, box_token=?, box_seen=? WHERE sid=?`).bind(tk, now(), sid).run();
-  return { ok: true, token: tk, sid };
+  return { ok: true, token: tk, sid, agreed: !!me.agree_at };
 }
 /* 토큰이 그 학번(또는 선생님 T…)의 것인가 */
-export async function festaAuth(db, sid, tok) {
-  if (!sid || !tok || String(tok).length < 10) return false;
+export async function festaWho(db, sid, tok) {
+  if (!sid || !tok || String(tok).length < 10) return null;
   await init(db);
-  return !!(await db.prepare(`SELECT sid FROM people WHERE sid=? AND box_token=?`).bind(sid, String(tok)).first());
+  const m = await db.prepare(`SELECT sid, agree_at FROM people WHERE sid=? AND box_token=?`).bind(sid, String(tok)).first();
+  if (!m) return null;
+  return { sid, ok: /^T\d{3}$/.test(sid) || !!m.agree_at };   // 선생님은 동의 대상이 아님
+}
+/* 토큰이 맞고, 학생이면 개인정보 동의까지 했는가 */
+export async function festaAuth(db, sid, tok) {
+  const w = await festaWho(db, sid, tok);
+  return !!(w && w.ok);
+}
+/* 동의 저장 */
+export async function festaAgree(db, sid, tok) {
+  const w = await festaWho(db, sid, tok);
+  if (!w) return false;
+  await db.prepare(`UPDATE people SET agree_at=COALESCE(agree_at, ?) WHERE sid=?`).bind(now(), sid).run();
+  return true;
 }
 /* 선생님 참여(T…): 이름+선생님 PIN을 확인한 뒤 토큰을 준다 */
 export async function festaTeacherToken(db, sid) {
@@ -352,7 +368,9 @@ export default {
       const bad = sidOk(sid, s);
       if (bad) return J({ error: bad }, 400);
       // 2026-12-09 학번+PIN 로그인: AI 윈터 페스타에서 받은 토큰이 그 학번의 것이어야 한다
-      if (!(await festaAuth(db, sid, req.headers.get('x-t') || b.tok || ''))) return J({ error: '로그인이 풀렸어요. AI 윈터 페스타 첫 화면에서 학번과 PIN으로 다시 들어와 주세요.', relogin: true }, 401);
+      { const w = await festaWho(db, sid, req.headers.get('x-t') || b.tok || '');
+        if (!w) return J({ error: '로그인이 풀렸어요. AI 윈터 페스타 첫 화면에서 학번과 PIN으로 다시 들어와 주세요.', relogin: true }, 401);
+        if (!w.ok) return J({ error: '개인정보 수집·이용에 동의해야 참여할 수 있어요. AI 윈터 페스타 첫 화면으로 돌아가 동의해 주세요.', needAgree: true }, 403); }
       if (!s.open) return J({ error: '지금은 카드방이 닫혀 있어요.' }, 403);
       const me = await person(db, sid);
 
@@ -582,7 +600,7 @@ async function stuBox(req, db, s, p, url) {
     if (b.check) return J({ need: me.box_pin ? 'pin' : 'set' });   // 학번만 넣었을 때: PIN 칸을 고른다(틀린 횟수에 넣지 않음)
     if (!me.box_pin) {
       if (!b.set) return J({ need: 'set' });
-      if (!/^\d{4}$/.test(pin)) return J({ error: 'PIN은 숫자 네 자리로 정해 주세요.' }, 400);
+      return J({ error: '처음이면 AI 윈터 페스타 첫 화면에서 학번을 등록(개인정보 동의·PIN 정하기)한 뒤 우체통을 열어 주세요.' }, 400);
       const tk = newToken();
       const r = await db.prepare(`UPDATE people SET box_pin=?, box_token=?, box_fail_n=0, box_seen=? WHERE sid=? AND box_pin IS NULL`).bind(await pinHash(sid, pin), tk, now(), sid).run();
       if (!r.meta.changes) return J({ error: '이미 PIN이 정해져 있어요. 다시 들어와 주세요.' }, 409);
@@ -599,6 +617,7 @@ async function stuBox(req, db, s, p, url) {
   const tk = req.headers.get('x-t') || '';
   const me = tk.length >= 10 ? await db.prepare(`SELECT * FROM people WHERE box_token=?`).bind(tk).first() : null;
   if (!me) return J({ error: '다시 들어와 주세요.' }, 401);
+  if (!/^T\d{3}$/.test(me.sid) && !me.agree_at) return J({ error: '개인정보 수집·이용에 동의해야 우체통을 열 수 있어요. AI 윈터 페스타 첫 화면에서 들어와 동의해 주세요.', needAgree: true }, 403);
   const tid = /^T\d{3}$/.test(me.sid) ? +me.sid.slice(1) : -1;   // 2026-12-09 축제 선생님 참여는 선생님 우편함 카드도 함께 봄
   if (p === '/api/b/mail') {
     await db.prepare(`UPDATE people SET box_seen=? WHERE sid=?`).bind(now(), me.sid).run();

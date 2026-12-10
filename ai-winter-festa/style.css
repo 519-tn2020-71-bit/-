@@ -572,6 +572,15 @@ body.noscroll main { zoom: 1; }
 .gate { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 20px; overflow-y: auto;
   background: linear-gradient(rgba(191,227,255,.55), rgba(227,243,255,.85)), url(img/map.jpg) center / cover; }
 .gate[hidden] { display: none; }
+/* 2026-12-10 개인정보 수집·이용 동의 */
+.ag-modal { z-index: 60; }
+.ag-box { text-align: left; background: #f4f7fc; border: 2px solid var(--line); border-radius: 14px; padding: 12px 14px; margin: 12px 0 6px; }
+.ag-t { margin: 0 0 6px; font-weight: 800; }
+.ag-l { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.55; }
+.ag-l li { margin: 2px 0; }
+.ag-c { display: flex; gap: 8px; align-items: flex-start; margin-top: 10px; font-size: 15px; line-height: 1.4; cursor: pointer; }
+.ag-c input { width: 22px; height: 22px; flex: none; margin: 0; accent-color: #d62f3a; }
+.ag-modal .btn + .btn { margin-top: 8px; }
 body.gated { overflow: hidden; }
 .gate-card { width: min(100%, 400px); background: #fff; border: 3px solid var(--line); border-radius: 22px; box-shadow: 0 6px 0 var(--line); padding: 22px 20px 16px; text-align: center; }
 .gate-card h2 { font: 400 32px/1.15 "Black Han Sans", sans-serif; margin: 12px 0 16px; }

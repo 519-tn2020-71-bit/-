@@ -90,7 +90,7 @@
   document.addEventListener('click', (e) => { const b = e.target.closest('[data-tpick]'); if (!b) return; $('#tGateForm').dataset.pick = b.dataset.tpick; $('#tGateForm').requestSubmit(); });
   /* 2026-12-09 학번 + PIN(교사 요청): 처음에는 학생이 PIN 4자리를 정하고, 다음부터는 PIN을 넣어야 들어온다(감사 엽서 우체통 PIN과 같음) */
   const gateStage = () => $('#gateForm').dataset.stage || '';
-  function gateReset() { $('#gateForm').dataset.stage = ''; $('#gatePinBox').hidden = true; $('#gatePin2Wrap').hidden = true; $('#gatePin').value = ''; $('#gatePin2').value = ''; $('#gateGo').textContent = '다음'; }
+  function gateReset() { $('#gateForm').dataset.stage = ''; $('#gatePinBox').hidden = true; $('#gatePin2Wrap').hidden = true; $('#gateAgreeBox').hidden = true; $('#gateAgree').checked = false; $('#gatePin').value = ''; $('#gatePin2').value = ''; $('#gateGo').textContent = '다음'; }
   document.addEventListener('input', (e) => { if (e.target.id === 'gateSid' && gateStage()) { gateReset(); $('#gateErr').textContent = ''; } });
   const postJ = (u, b) => fetch(u, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }).then((x) => x.json()).catch(() => ({ error: '인터넷 연결을 확인해 주세요.' }));
   document.addEventListener('submit', async (e) => {
@@ -103,7 +103,7 @@
       const r = await postJ('api/login', { sid: v, check: 1 });
       if (!r.need) return err(r.error || '확인하지 못했어요.');
       const first = r.need === 'set';
-      $('#gateForm').dataset.stage = r.need; $('#gatePinBox').hidden = false; $('#gatePin2Wrap').hidden = !first;
+      $('#gateForm').dataset.stage = r.need; $('#gatePinBox').hidden = false; $('#gatePin2Wrap').hidden = !first; $('#gateAgreeBox').hidden = !first; $('#gateAgree').checked = false;
       $('#gatePinLab').textContent = first ? '처음이에요! 앞으로 쓸 PIN 숫자 4자리를 정해요' : 'PIN 4자리';
       $('#gatePinHint').textContent = first ? `다음부터 이 PIN을 넣어야 들어올 수 있어요. 친구에게 알려 주지 말고, 잊으면 ${F.ticketDesk}에서 초기화해 줘요. 감사 엽서 우체통도 같은 PIN이에요.` : `처음에 정한 PIN을 넣어요. 잊었으면 ${F.ticketDesk}에 말해 초기화받아요.`;
       $('#gateGo').textContent = first ? 'PIN 정하고 입장하기' : '입장하기';
@@ -112,18 +112,61 @@
     const pin = $('#gatePin').value.trim(), set = gateStage() === 'set';
     if (!/^\d{4}$/.test(pin)) return err('PIN은 숫자 4자리예요.');
     if (set && pin !== $('#gatePin2').value.trim()) return err('두 번 넣은 PIN이 서로 달라요. 다시 확인해 주세요.');
+    if (set && !$('#gateAgree').checked) return err('개인정보 수집·이용에 동의해야 참여할 수 있어요. 동의 칸을 눌러 주세요.');
     err('확인하는 중…');
-    const r = await postJ('api/login', { sid: v, pin, set: set ? 1 : 0 });
+    const r = await postJ('api/login', { sid: v, pin, set: set ? 1 : 0, agree: set ? 1 : 0 });
     if (r.need) { gateReset(); return err('그사이 이 학번의 PIN이 정해졌어요. [다음]을 눌러 PIN을 넣어 주세요.'); }
     if (!r.token) { $('#gatePin').value = ''; return err(r.error || '확인하지 못했어요.'); }
+    if (!r.agreed) { err(''); return askAgree({ sid: v, tok: r.token, set }); }   // 이미 등록했지만 아직 동의 전: 팝업
+    enterDone(v, r.token, set);
+  });
+  function enterDone(v, tok, set) {
     if (S.sid !== v || S.owner !== v) useSid(v);
-    S.tok = r.token;
+    S.tok = tok;
     save(); gateReset();
     sync();
-    err('');
+    $('#gateErr').textContent = '';
     showGate(false);
     toast(set ? `PIN을 정했어요. ${sidText(v)} 입장 완료!` : `${sidText(v)} 입장 완료! 지도에서 부스를 골라요`);
     route();
+  }
+  /* 2026-12-10 개인정보 수집·이용 동의 팝업. 동의는 학번마다 서버에 남는다(휴대폰마다가 아님).
+     AG = { sid, tok, set, loaded }: loaded는 이미 열려 있던 화면(로그인된 상태)에서 띄운 것 */
+  let AG = null;
+  function askAgree(p) {
+    if (AG && AG.sid === p.sid && !$('#agreeModal').hidden) return;
+    AG = p;
+    $('#agWho').textContent = `${sidText(p.sid)}으로 참여하려면 아래 내용을 확인하고 동의해 주세요.`;
+    $('#agCheck').checked = false; $('#agErr').textContent = '';
+    $('#agreeModal').hidden = false; document.body.classList.add('gated');
+  }
+  function closeAgree() { AG = null; $('#agreeModal').hidden = true; if ($('#gate').hidden) document.body.classList.remove('gated'); }
+  document.addEventListener('click', async (e) => {
+    if (!AG) return;
+    if (e.target.id === 'agYes') {
+      if (!$('#agCheck').checked) { $('#agErr').textContent = '동의 칸을 눌러 주세요.'; return; }
+      const p = AG;
+      $('#agErr').textContent = '저장하는 중…';
+      const j = await fetch('api/agree', { method: 'POST', headers: { 'content-type': 'application/json', 'x-t': p.tok }, body: JSON.stringify({ sid: p.sid, agree: 1 }) }).then((x) => x.json()).catch(() => ({ error: '인터넷 연결을 확인해 주세요.' }));
+      if (AG !== p) return;
+      if (!j.ok) { if (j.relogin) { closeAgree(); if (p.loaded) relogin(); else { gateReset(); $('#gateErr').textContent = j.error; } return; } $('#agErr').textContent = j.error || '저장하지 못했어요. 다시 눌러 주세요.'; return; }
+      closeAgree();
+      if (p.loaded) { if (S.sid === p.sid) { toast('동의했어요. 이어서 참여해요'); sync(); } }
+      else enterDone(p.sid, p.tok, p.set);
+    } else if (e.target.id === 'agNo') {
+      const p = AG;
+      closeAgree();
+      const msg = '동의하지 않아 입장하지 않았어요. 동의하지 않으면 앱에 참여 기록을 남길 수 없어요.';
+      if (p.loaded && S.sid === p.sid) {
+        stash();
+        S = { nick: '', stamps: {}, wishes: [] };
+        save(); refreshChrome();
+        $('#gateSid').value = ''; gateReset();
+        location.hash = '#home';
+        showGate(true);
+      } else gateReset();
+      $('#gateErr').textContent = msg;
+    }
   });
 
   /* 쿠폰 규칙(2026-12-08 교사 결정): 필수 = 감사 엽서 + 선도학교 설문, 선택 = 체험 NEED()개 이상.
@@ -191,7 +234,7 @@
 
   /* 서버와 맞추기: 서버의 도장을 받아 오고, 이 휴대폰에만 있는 도장은 올린다 */
   const api = (path, body) => fetch(path, { ...(body ? { method: 'POST', body: JSON.stringify(body) } : {}), headers: { 'content-type': 'application/json', 'x-t': S.tok || '' } })
-    .then(async (x) => { const j = await x.json().catch(() => ({})); if (x.status === 401 && j.relogin) relogin(); return j; });
+    .then(async (x) => { const j = await x.json().catch(() => ({})); if (x.status === 401 && j.relogin) relogin(); else if (j.needAgree && S.tok && SID_RE.test(S.sid || '')) askAgree({ sid: S.sid, tok: S.tok, loaded: true }); return j; });
   function take(r) {
     if (!r || !r.stamps) return;
     let changed = false;
@@ -223,6 +266,7 @@
     syncing = true;
     try {
       const r = await api('api/me?sid=' + S.sid);
+      if (r.needAgree || r.relogin) { syncing = false; return; }   // 동의 전에는 이 휴대폰의 도장도 올리지 않음
       const local = STAMPABLE.map((e) => e.id).filter((k) => S.stamps[k] && !(r.stamps || {})[k]);
       take(r);
       if (local.length) await push(local);
@@ -1322,6 +1366,7 @@ ${T.review.map((r) => `- ${r}`).join('\n')}`;
     if (ev === 'stamp:thanks:manual') return '도장 · 감사 엽서 (관리자 직접 승인)';
     if (ev === 'stamp:thanks:off') return '감사 엽서 도장 거둠 (관리자)';
     if (ev === 'pin:reset') return 'PIN 초기화 (관리자)';
+    if (ev === 'agree') return '개인정보 수집·이용 동의';
     if (ev === 'pin:set') return 'PIN 바꿈 (관리자)';
     if (ev.startsWith('stamp:')) return '도장 · ' + stampName(ev.slice(6));
     return ev;
