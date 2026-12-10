@@ -189,8 +189,11 @@ async function festaApi(req, env, path) {
   }
   /* 학생 로그인(2026-12-09): 처음엔 PIN을 정하고(set), 다음부터는 PIN을 넣는다 */
   if (path === '/api/login' && req.method === 'POST') {
-    const r = await festaLogin(db, await body(req));
-    if (r.token && r.agreed) { const sid = r.sid; if (!(await db.prepare('SELECT sid FROM festa_log WHERE sid=? LIMIT 1').bind(sid).first())) await logEv(db, sid, 'enter'); }
+    const lb = await body(req);
+    const r = await festaLogin(db, lb);
+    if (r.token && r.agreed) { const sid = r.sid; if (!(await db.prepare('SELECT sid FROM festa_log WHERE sid=? LIMIT 1').bind(sid).first())) await logEv(db, sid, 'enter');
+      /* 2026-12-10: 처음 등록 화면에서 동의한 것도 활동 기록에 남김 */
+      if (lb.set && !(await db.prepare("SELECT sid FROM festa_log WHERE sid=? AND ev='agree' LIMIT 1").bind(sid).first())) await logEv(db, sid, 'agree'); }
     const st = r.status || 200; delete r.status; return J(r, st);
   }
   /* 2026-12-09: 감사 엽서 직접 승인. 오류로 카드가 안 갔을 때 학생이 저장한 그림을 보여 주면 관리 화면에서 도장을 줌(또는 거둠) */
