@@ -142,9 +142,9 @@ const PARTS = [
   {id:"front",  name:"앞표지 밖", w:40, h:40, hint:"케이스 앞에서 보이는 표지예요."},
   {id:"frontIn",name:"앞표지 안", w:40, h:40, hint:"표지를 열면 왼쪽에 보이는 면이에요."},
   // 옆면 세 칸은 접으면 서로 다른 면이 되므로 따로 꾸밈. 이름과 설명은 여기서 바꾸면 됨
-  {id:"side1",  name:"옆면 1",   w:5,  h:37, hint:"풀칠 칸 바로 옆의 좁은 면이에요. 글자는 세로로 들어가요."},
-  {id:"side2",  name:"옆면 2",   w:5,  h:37, hint:"세 칸 중 가운데 면이에요. 글자는 세로로 들어가요."},
-  {id:"side3",  name:"옆면 3",   w:5,  h:37, hint:"안쪽 면과 붙어 있는 좁은 면이에요. 글자는 세로로 들어가요."},
+  {id:"side1",  name:"책등",     w:5,  h:37, hint:"책꽂이에 꽂으면 보이는 옆면이에요. 제목을 넣기 좋아요. 글자는 세로로 들어가요."},
+  {id:"side2",  name:"앞쪽 띠",   w:5,  h:37, hint:"케이스를 닫았을 때 앞에서 왼쪽에 보이는 띠예요. 글자는 세로로 들어가요."},
+  {id:"side3",  name:"접힌 면",   w:5,  h:37, hint:"안으로 꺾여서 잘 안 보여요. 바탕색만 넣거나 비워 둬도 괜찮아요."},
   {id:"inner",  name:"안쪽",     w:44, h:37, hint:"CD 밑에 깔리는 면이에요."},
   {id:"back",   name:"뒤쪽 밖",   w:49, h:37, hint:"케이스 뒤에서 보이는 면이에요."},
   {id:"cd",     name:"CD",       w:38, h:38, hint:"지름 38mm 동그라미예요. 가운데 구멍 자리는 비워 두세요."}
@@ -233,7 +233,7 @@ let later;
 function changed(){ draw(); clearTimeout(later); later = setTimeout(preview, 350); }
 function preview(){
   $("preview").replaceChildren(sheet(renderAll(), "", false));
-  const none = PARTS.filter(p => { const a = art[p.id]; return !a.img && !a.text.trim() && a.bg === "#ffffff"; });
+  const none = PARTS.filter(p => { const a = art[p.id]; return p.id !== "side3" && !a.img && !a.text.trim() && a.bg === "#ffffff"; });
   $("empty").textContent = none.length ? "아직 비어 있는 칸: " + none.map(p => p.name).join(", ") : "";
 }
 function select(id){
