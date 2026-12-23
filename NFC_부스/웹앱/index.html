@@ -27,6 +27,17 @@ h2{font-size:22px;margin:34px 0 8px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
 .msg{min-height:1.6em;font-weight:700}
 .msg.bad{color:var(--red)}
+#mock{height:270px;background:var(--sky);border-radius:12px;overflow:hidden;perspective:900px;display:grid;place-items:center;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
+#case,#lid{pointer-events:none}
+#case{--u:2.7px;position:relative;width:calc(49*var(--u));height:calc(40*var(--u));transform-style:preserve-3d;transition:transform .7s}
+#lid{position:absolute;inset:0;transform-style:preserve-3d;transform-origin:0 50%;transition:transform .7s}
+#case.still{transition:none}
+#case img,.clear{position:absolute;left:0;top:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+#case img{pointer-events:auto;cursor:pointer;-webkit-user-drag:none;box-shadow:0 0 0 .5px #0005}
+#case img.on{outline:3px solid #e8590c;outline-offset:-3px}
+#case img.cd{border-radius:50%;-webkit-mask:radial-gradient(circle,#0000 18%,#000 19%);mask:radial-gradient(circle,#0000 18%,#000 19%);box-shadow:none}
+.clear{width:100%;height:100%;border:1px solid #6b8794;background:#ffffff1a;border-radius:2px;pointer-events:none;backface-visibility:visible!important;-webkit-backface-visibility:visible!important}
+@media (prefers-reduced-motion:reduce){#case,#lid{transition:none}}
 .pick button[aria-pressed=true]{background:var(--ink);color:#fff}
 .pick button{padding:6px 12px}
 #stage{display:grid;place-items:center;background:var(--sky);padding:18px;border-radius:12px;margin:12px 0}
@@ -78,7 +89,11 @@ td input{width:22px;height:22px}
 
 <section id="design" hidden>
   <h1>도안 만들기</h1>
-  <p>칸을 고르고 꾸며요. 사진과 글자는 손가락으로 끌어서 옮길 수 있어요.</p>
+  <p>완성된 모습이에요. 꾸미고 싶은 곳을 누르거나, 옆으로 끌어서 돌려 보세요.</p>
+  <div class="row pick" id="views"><button data-view="closed">닫은 모습</button><button data-view="open">연 모습</button><button data-view="back">뒷모습</button></div>
+  <div id="mock"><div id="case" role="img" aria-label="지금 도안을 입힌 키링 모형"><div id="lid"></div></div></div>
+  <h2>칸 꾸미기</h2>
+  <p>사진과 글자는 손가락으로 끌어서 옮길 수 있어요.</p>
   <div class="row pick" id="tabs"></div>
   <div id="stage"><canvas id="cv" aria-label="도안 꾸미는 곳"></canvas></div>
   <p id="hint"></p>
@@ -232,16 +247,20 @@ const renderAll = () => Object.fromEntries(PARTS.map(p => [p.id, render(p.id)]))
 let later;
 function changed(){ draw(); clearTimeout(later); later = setTimeout(preview, 350); }
 function preview(){
-  $("preview").replaceChildren(sheet(renderAll(), "", false));
+  const img = renderAll();
+  $("preview").replaceChildren(sheet(img, "", false));
+  for (const id in faces) faces[id].src = img[id];
   const none = PARTS.filter(p => { const a = art[p.id]; return p.id !== "side3" && !a.img && !a.text.trim() && a.bg === "#ffffff"; });
   $("empty").textContent = none.length ? "아직 비어 있는 칸: " + none.map(p => p.name).join(", ") : "";
 }
-function select(id){
+function select(id, stay){
   cur = id; const p = part(id), a = art[id];
   for (const b of $("tabs").children) b.setAttribute("aria-pressed", b.dataset.id === id);
   $("hint").textContent = `${p.hint} (${p.id === "cd" ? "지름 38" : p.w+"×"+p.h}mm)`;
   cv.classList.toggle("round", id === "cd");
   for (const k of ["zoom","bg","text","size","color"]) $(k).value = a[k];
+  for (const k in faces) faces[k].classList.toggle("on", k === id);
+  if (!stay) look(HOME[id] || "open");
   photoButtons(); fit(); draw();
 }
 function photoButtons(){ const no = !art[cur].img; for (const k of ["delPhoto","allPhoto","zoom"]) $(k).disabled = no; }
@@ -280,6 +299,46 @@ cv.onpointermove = e => {
   drag.px = e.clientX; drag.py = e.clientY; changed();
 };
 cv.onpointerup = cv.onpointercancel = () => { drag = null; };
+
+/* ===== 목업: 케이스 49×40×5mm. 위치를 보여 주는 용도이고 인쇄 크기와는 관계없음 ===== */
+const T = 2.5, mm = n => `calc(${n}*var(--u))`, at = (x,y,z) => `translate3d(${mm(x)},${mm(y)},${mm(z)})`;
+const PLACE = {   // 부모, 모서리 기준 변환
+  side1:  ["case", `${at(0,1.5,-T)} rotateY(-90deg)`],            // 책등: 왼쪽 옆면
+  side2:  ["case", at(0,1.5,T)],                                 // 앞쪽 띠
+  side3:  ["case", `${at(5,1.5,T)} rotateY(90deg)`],             // 접힌 면: 띠에서 안쪽 바닥으로 내려가는 면
+  inner:  ["case", at(5,1.5,-T+.3)],
+  cd:     ["case", at(8,1,-T+1.5)],
+  back:   ["case", `${at(49,1.5,-T)} rotateY(180deg)`],
+  front:  ["lid",  at(7,0,T+.4)],
+  frontIn:["lid",  `${at(47,0,T+.2)} rotateY(180deg)`]
+};
+const VIEW = {closed:[-8,32,0,1.45], open:[-14,-16,-155,1], back:[-8,205,0,1.45]};   // 위아래 각도, 좌우 각도, 뚜껑 각도, 배율
+const HOME = {front:"closed", side1:"closed", side2:"closed", back:"back"};
+const faces = {};
+for (const p of PARTS){
+  const im = faces[p.id] = new Image(), [box, tf] = PLACE[p.id];
+  im.alt = p.name; im.dataset.part = p.id; im.draggable = false;
+  Object.assign(im.style, {width:mm(p.w), height:mm(p.h), transformOrigin:"0 0", transform:tf});
+  if (p.id === "cd") im.className = "cd";
+  $(box).append(im);
+}
+{ const c = document.createElement("div"); c.className = "clear"; c.style.transform = at(0,0,T+.3); $("lid").prepend(c); }
+let view = "closed", turn = 0;
+function pose(){
+  const [rx, ry, lid, k] = VIEW[view];
+  $("case").style.transform = `${view === "open" ? `translateX(${mm(20)}) ` : ""}scale(${k}) rotateX(${rx}deg) rotateY(${ry+turn}deg)`;
+  $("lid").style.transform = `rotateY(${lid}deg)`;
+}
+function look(v){ view = v; turn = 0; pose(); for (const b of $("views").children) b.setAttribute("aria-pressed", b.dataset.view === v); }
+for (const b of $("views").children) b.onclick = () => look(b.dataset.view);
+let spin;
+$("mock").onpointerdown = e => { spin = {x:e.clientX, from:turn, id:e.target.dataset.part, moved:false}; $("mock").setPointerCapture(e.pointerId); };
+$("mock").onpointermove = e => {
+  if (!spin) return; const d = e.clientX-spin.x; if (Math.abs(d) > 6) spin.moved = true;
+  if (spin.moved){ $("case").classList.add("still"); turn = spin.from + d*.6; pose(); }
+};
+$("mock").onpointerup = () => { $("case").classList.remove("still"); if (spin && !spin.moved && spin.id) select(spin.id, true); spin = null; };
+$("mock").onpointercancel = () => { $("case").classList.remove("still"); spin = null; };
 
 /* ===== 인쇄 도안: 210×94mm 안에 한 명분. 좌표 단위는 mm ===== */
 function sheet(img, label, ruler){
