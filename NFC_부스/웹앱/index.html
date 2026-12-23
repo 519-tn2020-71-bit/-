@@ -9,7 +9,7 @@
 *{box-sizing:border-box;margin:0}
 [hidden]{display:none!important}
 body{font-family:system-ui,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;color:var(--ink);background:#fff;line-height:1.6;word-break:keep-all;font-size:17px}
-button,input{font:inherit;color:inherit}
+button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer;min-height:46px;border-radius:10px;border:1.5px solid var(--ink);background:#fff;padding:8px 16px}
 button:disabled{opacity:.45;cursor:default}
 .main{background:var(--green);border-color:var(--green);color:#fff;font-weight:700}
@@ -44,9 +44,12 @@ h2{font-size:22px;margin:34px 0 8px}
 #cv{touch-action:none;cursor:grab;background:#fff;max-width:100%;box-shadow:0 0 0 1.5px var(--ink)}
 #cv.round{border-radius:50%}
 label.f{display:grid;grid-template-columns:92px 1fr;align-items:center;gap:10px;margin:10px 0}
-input[type=text],input[type=password]{width:100%;min-height:46px;padding:8px 12px;border:1.5px solid var(--ink);border-radius:10px;background:#fff}
+input[type=text],input[type=password],textarea{width:100%;min-height:46px;padding:8px 12px;border:1.5px solid var(--ink);border-radius:10px;background:#fff}
 input[type=color]{width:64px;height:44px;padding:3px;border:1.5px solid var(--ink);border-radius:10px;background:#fff}
 input[type=range]{width:100%;height:40px;accent-color:var(--green)}
+textarea{resize:vertical;line-height:1.4}
+h3{font-size:18px;margin-top:20px}
+#stickers button{padding:8px;width:48px;display:grid;place-items:center}
 .sheet svg{display:block;width:100%;height:auto;border:1px solid var(--line)}
 .shots{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:22px 16px;margin-top:18px}
 .shots img{display:block;width:100%;border-radius:8px;border:1px solid var(--line);margin-bottom:8px}
@@ -78,7 +81,7 @@ td input{width:22px;height:22px}
   <p>작은 CD 모양 키링이에요. 휴대폰을 대면 내가 고른 링크가 열려요.</p>
   <ol class="steps">
     <li><strong>링크 정하기.</strong> 친구가 찍으면 무엇이 열릴지 골라요. 좋아하는 노래, 추천하는 글, 직접 만든 페이지도 좋아요.</li>
-    <li><strong>도안 만들어 제출하기.</strong> 칸마다 사진이나 글을 넣고 제출하면 선생님이 인쇄해 줘요.</li>
+    <li><strong>도안 만들어 제출하기.</strong> 칸마다 사진, 그림, 글자를 넣고 제출하면 선생님이 인쇄해 줘요. 다 만들면 닉네임으로 찾아가요.</li>
     <li><strong>오려서 끼우기.</strong> 테두리를 따라 오리고, 표시된 곳을 접어요. ‘풀’ 칸에 풀을 발라 붙인 뒤 케이스에 끼워요.</li>
     <li><strong>링크 넣기.</strong> 휴대폰으로 NFC 스티커에 링크를 써요.</li>
     <li><strong>바꿔 찍어 보기.</strong> 친구가 말한 것과 같은 화면이 열리는지 서로 확인해요.</li>
@@ -93,17 +96,30 @@ td input{width:22px;height:22px}
   <div class="row pick" id="views"><button data-view="closed">닫은 모습</button><button data-view="open">연 모습</button><button data-view="back">뒷모습</button></div>
   <div id="mock"><div id="case" role="img" aria-label="지금 도안을 입힌 키링 모형"><div id="lid"></div></div></div>
   <h2>칸 꾸미기</h2>
-  <p>사진과 글자는 손가락으로 끌어서 옮길 수 있어요.</p>
   <div class="row pick" id="tabs"></div>
-  <div id="stage"><canvas id="cv" aria-label="도안 꾸미는 곳"></canvas></div>
   <p id="hint"></p>
+  <div class="row pick" id="tools"><button data-tool="move">고르고 옮기기</button><button data-tool="pen">펜</button><button data-tool="erase">펜 지우개</button></div>
+  <div id="stage"><canvas id="cv" aria-label="도안 꾸미는 곳"></canvas></div>
   <input type="file" id="file" accept="image/*" hidden>
-  <div class="row"><button id="addPhoto">사진 넣기</button><button id="delPhoto">사진 빼기</button><button id="allPhoto">이 사진을 모든 칸에</button></div>
-  <label class="f">사진 크기<input type="range" id="zoom" min="1" max="4" step=".01"></label>
-  <label class="f">바탕색<input type="color" id="bg"></label>
-  <label class="f">글자<input type="text" id="text" maxlength="30"></label>
-  <label class="f">글자 크기<input type="range" id="size" min="2" max="12" step=".2"></label>
-  <label class="f">글자색<input type="color" id="color"></label>
+  <div class="row"><button id="addPhoto">사진 넣기</button><button id="addText">글자 넣기</button><button id="undo" disabled>되돌리기</button></div>
+  <div id="penPanel" hidden><label class="f">펜 색<input type="color" id="penColor"></label><label class="f">펜 굵기<input type="range" id="penW" min=".3" max="4" step=".1"></label></div>
+  <p id="erasePanel" hidden>지우고 싶은 펜 선을 문지르세요. 선이 통째로 지워져요.</p>
+  <div id="itemPanel" hidden>
+    <label class="f" id="textRow">글자<textarea id="text" rows="2" maxlength="60"></textarea></label>
+    <label class="f">크기<input type="range" id="size" step=".1"></label>
+    <label class="f">기울기<input type="range" id="rot" min="-180" max="180" step="5"></label>
+    <label class="f">색<input type="color" id="color"></label>
+    <div class="row"><button id="copyItem">하나 더</button><button id="topItem">맨 앞으로</button><button id="delItem">지우기</button></div>
+  </div>
+  <div id="basePanel">
+    <label class="f">바탕색<input type="color" id="bg"></label>
+    <div id="photoPanel" hidden><label class="f">사진 크기<input type="range" id="zoom" min="1" max="4" step=".01"></label>
+    <div class="row"><button id="turnPhoto">사진 돌리기</button><button id="allPhoto">이 사진을 모든 칸에</button><button id="delPhoto">사진 빼기</button></div></div>
+  </div>
+  <h3>스티커</h3>
+  <div class="row" id="stickers"></div>
+  <div class="row"><button id="reset">모두 지우고 처음부터</button></div>
+  <p id="saved" role="status"></p>
   <h2>제출하기</h2>
   <p>이 모습 그대로 인쇄돼요.</p>
   <div class="sheet" id="preview" style="margin:12px 0"></div>
@@ -157,8 +173,8 @@ const PARTS = [
   {id:"front",  name:"앞표지 밖", w:40, h:40, hint:"케이스 앞에서 보이는 표지예요."},
   {id:"frontIn",name:"앞표지 안", w:40, h:40, hint:"표지를 열면 왼쪽에 보이는 면이에요."},
   // 옆면 세 칸은 접으면 서로 다른 면이 되므로 따로 꾸밈. 이름과 설명은 여기서 바꾸면 됨
-  {id:"side1",  name:"책등",     w:5,  h:37, hint:"책꽂이에 꽂으면 보이는 옆면이에요. 제목을 넣기 좋아요. 글자는 세로로 들어가요."},
-  {id:"side2",  name:"앞쪽 띠",   w:5,  h:37, hint:"케이스를 닫았을 때 앞에서 왼쪽에 보이는 띠예요. 글자는 세로로 들어가요."},
+  {id:"side1",  name:"책등",     w:5,  h:37, hint:"책꽂이에 꽂으면 보이는 옆면이에요. 제목을 넣기 좋아요."},
+  {id:"side2",  name:"앞쪽 띠",   w:5,  h:37, hint:"케이스를 닫았을 때 앞에서 왼쪽에 보이는 띠예요."},
   {id:"side3",  name:"접힌 면",   w:5,  h:37, hint:"안으로 꺾여서 잘 안 보여요. 바탕색만 넣거나 비워 둬도 괜찮아요."},
   {id:"inner",  name:"안쪽",     w:44, h:37, hint:"CD 밑에 깔리는 면이에요."},
   {id:"back",   name:"뒤쪽 밖",   w:49, h:37, hint:"케이스 뒤에서 보이는 면이에요."},
@@ -201,18 +217,57 @@ function go(id){
 document.addEventListener("click", e => { const b = e.target.closest("[data-go]"); if (b) go(b.dataset.go); });
 
 /* ===== 도안 편집 ===== */
-// 위치는 mm, img는 불러온 사진(캔버스)
-const blank = () => ({img:null, zoom:1, x:0, y:0, bg:"#ffffff", text:"", size:5, color:"#17301c", tx:0, ty:0});
+// 길이와 위치는 모두 mm. items에는 글자(text), 스티커(sticker), 펜 선(pen)이 아래에서 위 순서로 들어감
+const blank = () => ({img:null, zoom:1, x:0, y:0, bg:"#ffffff", items:[]});
 const art = Object.fromEntries(PARTS.map(p => [p.id, blank()]));
-for (const p of PARTS) if (isSide(p.id)) art[p.id].size = 3; art.cd.ty = -11;
-let cur = "front";
+const STICKERS = {
+  별:"M12 1.5l3.2 6.9 7.5.9-5.6 5.1 1.5 7.4L12 18.1l-6.6 3.7 1.5-7.4L1.3 9.3l7.5-.9z",
+  하트:"M12 21.5C4 15.500 1.500 11.800 1.500 8A5.500 5.500 0 0 1 12 5.800 5.500 5.500 0 0 1 22.500 8c0 3.800-2.500 7.500-10.500 13.500z",
+  음표:"M9 3.500L21 1v15.500a3.700 3.200 0 1 1-2.500-3V7L11.500 8.500V19a3.700 3.200 0 1 1-2.500-3z",
+  말풍선:"M4 3h16a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-8l-6 5v-5H4a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z",
+  웃음:"M12 1a11 11 0 1 0 0 22 11 11 0 0 0 0-22zM8 7.500a1.600 2 0 1 1 0 4 1.600 2 0 0 1 0-4zM16 7.500a1.600 2 0 1 1 0 4 1.600 2 0 0 1 0-4zM6 14h12a6.200 6.200 0 0 1-12 0z",
+  반짝:"M12 1c1 7 4 10 11 11-7 1-10 4-11 11-1-7-4-10-11-11 7-1 10-4 11-11z",
+  구름:"M6.500 19.500a5.500 5.500 0 0 1-.6-11 7 7 0 0 1 13.300 1.800 4.700 4.700 0 0 1-.7 9.200z",
+  달:"M15.500 1.800A10.500 10.500 0 1 0 22.200 15 9 9 0 0 1 15.500 1.800z",
+  번개:"M14 1L4 13.500h6.500L8.500 23 20 9.500h-7z",
+  동그라미:"M12 1a11 11 0 1 0 0 22 11 11 0 0 0 0-22z",
+  네모:"M2 2h20v20H2z",
+  리본:"M12 9.500L3 4.500v15l9-5 9 5v-15z"
+};
+const PATHS = Object.fromEntries(Object.entries(STICKERS).map(([k,d]) => [k, new Path2D(d)]));
+const FONT = '700 100px system-ui,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif';
+const ruler = document.createElement("canvas").getContext("2d");
+let cur = "front", sel = null, tool = "move";
+const pen = {color:"#17301c", w:.8};
 const cv = $("cv");
+const isEmpty = a => !a.img && a.bg === "#ffffff" && !a.items.some(i => i.type !== "text" || i.text.trim());
 
 function photoBox(p, a){
   const s = Math.max(p.w/a.img.width, p.h/a.img.height) * a.zoom, w = a.img.width*s, h = a.img.height*s;
   const mx = (w-p.w)/2, my = (h-p.h)/2;     // 빈틈이 생기지 않게 움직임 제한
   a.x = Math.max(-mx, Math.min(mx, a.x)); a.y = Math.max(-my, Math.min(my, a.y));
   return [(p.w-w)/2+a.x, (p.h-h)/2+a.y, w, h];
+}
+function boxOf(it){
+  if (it.type === "sticker") return [it.size, it.size];
+  ruler.font = FONT; const lines = it.text.split("\n");
+  return [Math.max(1, ...lines.map(t => ruler.measureText(t).width))*it.size/100, lines.length*it.size*1.25];
+}
+function paintItem(c, it){
+  c.save(); c.fillStyle = c.strokeStyle = it.color;
+  if (it.type === "pen"){
+    const q = it.pts; c.lineWidth = it.w; c.lineCap = c.lineJoin = "round"; c.beginPath(); c.moveTo(...q[0]);
+    for (let i = 1; i < q.length-1; i++) c.quadraticCurveTo(...q[i], (q[i][0]+q[i+1][0])/2, (q[i][1]+q[i+1][1])/2);
+    c.lineTo(...q[q.length-1]); c.stroke();
+  } else {
+    c.translate(it.x, it.y); c.rotate(it.rot*Math.PI/180);
+    if (it.type === "sticker"){ c.scale(it.size/24, it.size/24); c.translate(-12,-12); c.fill(PATHS[it.shape], "evenodd"); }
+    else {   // 아주 작은 글자 크기를 막는 브라우저가 있어 크게 쓰고 줄임
+      c.scale(it.size/100, it.size/100); c.font = FONT; c.textAlign = "center"; c.textBaseline = "middle";
+      const lines = it.text.split("\n"); lines.forEach((t,i) => c.fillText(t, 0, (i-(lines.length-1)/2)*125));
+    }
+  }
+  c.restore();
 }
 function paint(canvas, p, scale){
   const a = art[p.id], c = canvas.getContext("2d");
@@ -221,84 +276,186 @@ function paint(canvas, p, scale){
   c.fillStyle = a.bg; c.fillRect(0,0,p.w,p.h);
   c.imageSmoothingQuality = "high";
   if (a.img) c.drawImage(a.img, ...photoBox(p,a));
-  if (a.text){
-    c.save(); c.translate(p.w/2+a.tx, p.h/2+a.ty);
-    if (isSide(p.id)) c.rotate(Math.PI/2);
-    // 아주 작은 글자 크기를 막는 브라우저가 있어 10배로 그린 뒤 줄임
-    c.scale(.1,.1); c.font = `700 ${Math.min(a.size, isSide(p.id) ? 4.4 : 99)*10}px system-ui,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif`;
-    c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = a.color;
-    const room = (isSide(p.id) ? p.h : p.w)*10 - 20, width = c.measureText(a.text).width;
-    if (width > room) c.scale(room/width, room/width);
-    c.fillText(a.text, 0, 0); c.restore();
-  }
+  for (const it of a.items) paintItem(c, it);
 }
 function fit(){
   const p = part(cur), room = Math.min($("stage").clientWidth-36, 320);
   cv.style.height = Math.min(320, room*p.h/p.w)+"px"; cv.style.width = Math.min(room, 320*p.w/p.h)+"px";
 }
 function draw(){
-  const p = part(cur); paint(cv, p, PX*2);
-  const c = cv.getContext("2d"); c.lineWidth = .2; c.strokeStyle = "#0008"; c.setLineDash([1,.8]);   // 안내선: 인쇄되지 않음
-  if (cur === "cd"){ c.setLineDash([]); c.beginPath(); c.arc(19,19,HOLE/2,0,7); c.fillStyle = "#fff"; c.fill(); c.stroke(); }
+  paint(cv, part(cur), PX*2);
+  const c = cv.getContext("2d");           // 아래 안내선은 인쇄되지 않음
+  if (cur === "cd"){ c.lineWidth = .2; c.strokeStyle = "#0008"; c.beginPath(); c.arc(19,19,HOLE/2,0,7); c.fillStyle = "#fff"; c.fill(); c.stroke(); }
+  if (sel){
+    const [w,h] = boxOf(sel); c.save(); c.translate(sel.x, sel.y); c.rotate(sel.rot*Math.PI/180);
+    c.lineWidth = .5; c.strokeStyle = "#fff"; c.strokeRect(-w/2-.5,-h/2-.5,w+1,h+1);
+    c.lineWidth = .3; c.strokeStyle = "#e8590c"; c.setLineDash([1,.7]); c.strokeRect(-w/2-.5,-h/2-.5,w+1,h+1); c.restore();
+  }
 }
 function render(id){ const c = document.createElement("canvas"); paint(c, part(id), PX); return c.toDataURL("image/jpeg", .92); }
 const renderAll = () => Object.fromEntries(PARTS.map(p => [p.id, render(p.id)]));
 
 let later;
-function changed(){ draw(); clearTimeout(later); later = setTimeout(preview, 350); }
+function changed(){ draw(); clearTimeout(later); later = setTimeout(() => { preview(); saveDraft(); }, 400); }
 function preview(){
   const img = renderAll();
   $("preview").replaceChildren(sheet(img, "", false));
   for (const id in faces) faces[id].src = img[id];
-  const none = PARTS.filter(p => { const a = art[p.id]; return p.id !== "side3" && !a.img && !a.text.trim() && a.bg === "#ffffff"; });
+  const none = PARTS.filter(p => p.id !== "side3" && isEmpty(art[p.id]));
   $("empty").textContent = none.length ? "아직 비어 있는 칸: " + none.map(p => p.name).join(", ") : "";
 }
+
+/* 되돌리기: 바꾸기 직전의 칸 상태를 쌓아 둠 */
+const past = []; let editing = false;
+function remember(ids = [cur]){
+  past.push(ids.map(id => [id, {...art[id], items:JSON.parse(JSON.stringify(art[id].items))}]));
+  if (past.length > 60) past.shift(); $("undo").disabled = false;
+}
+$("undo").onclick = () => {
+  const last = past.pop(); if (!last) return;
+  for (const [id, a] of last) art[id] = a;
+  $("undo").disabled = !past.length; select(last.length === 1 ? last[0][0] : cur); changed();
+};
+
 function select(id, stay){
-  cur = id; const p = part(id), a = art[id];
+  cur = id; sel = null; const p = part(id);
   for (const b of $("tabs").children) b.setAttribute("aria-pressed", b.dataset.id === id);
   $("hint").textContent = `${p.hint} (${p.id === "cd" ? "지름 38" : p.w+"×"+p.h}mm)`;
   cv.classList.toggle("round", id === "cd");
-  for (const k of ["zoom","bg","text","size","color"]) $(k).value = a[k];
   for (const k in faces) faces[k].classList.toggle("on", k === id);
   if (!stay) look(HOME[id] || "open");
-  photoButtons(); fit(); draw();
+  panels(); fit(); draw();
 }
-function photoButtons(){ const no = !art[cur].img; for (const k of ["delPhoto","allPhoto","zoom"]) $(k).disabled = no; }
+function panels(){
+  const a = art[cur];
+  for (const b of $("tools").children) b.setAttribute("aria-pressed", b.dataset.tool === tool);
+  cv.style.cursor = tool === "move" ? "grab" : "crosshair";
+  $("penPanel").hidden = tool !== "pen"; $("erasePanel").hidden = tool !== "erase";
+  $("itemPanel").hidden = tool !== "move" || !sel; $("basePanel").hidden = tool !== "move" || !!sel;
+  $("bg").value = a.bg; $("zoom").value = a.zoom; $("photoPanel").hidden = !a.img;
+  $("penColor").value = pen.color; $("penW").value = pen.w;
+  if (sel){
+    const t = sel.type === "text"; $("textRow").hidden = !t;
+    if (t) $("text").value = sel.text;
+    $("size").min = t ? 1.5 : 2; $("size").max = t ? 16 : 45;
+    $("size").value = sel.size; $("rot").value = sel.rot; $("color").value = sel.color;
+  }
+}
+function setTool(t){ tool = t; if (t !== "move") sel = null; panels(); draw(); }
+for (const b of $("tools").children) b.onclick = () => setTool(b.dataset.tool);
 for (const p of PARTS){ const b = document.createElement("button"); b.textContent = p.name; b.dataset.id = p.id; b.onclick = () => select(p.id); $("tabs").append(b); }
-for (const k of ["zoom","size"]) $(k).oninput = e => { art[cur][k] = +e.target.value; changed(); };
-for (const k of ["bg","text","color"]) $(k).oninput = e => { art[cur][k] = e.target.value; changed(); };
 
+/* 값 조절 */
+function bind(id, set){
+  $(id).addEventListener("input", e => { if (!editing){ remember(); editing = true; } set(e.target.value); changed(); });
+  for (const ev of ["change","blur"]) $(id).addEventListener(ev, () => { editing = false; });
+}
+bind("bg", v => art[cur].bg = v); bind("zoom", v => art[cur].zoom = +v);
+bind("text", v => sel.text = v); bind("size", v => sel.size = +v); bind("rot", v => sel.rot = +v); bind("color", v => sel.color = v);
+$("penColor").oninput = e => { pen.color = e.target.value; }; $("penW").oninput = e => { pen.w = +e.target.value; };
+
+/* 글자와 스티커 */
+function addItem(it){
+  const p = part(cur); remember(); tool = "move";
+  sel = {x:p.w/2, y:cur === "cd" ? 8 : p.h/2, rot:isSide(cur) ? 90 : 0, color:pen.color, ...it};
+  art[cur].items.push(sel); panels(); changed();
+}
+$("addText").onclick = () => { addItem({type:"text", text:"글자", size:isSide(cur) ? 3 : 5}); $("text").focus(); $("text").select(); };
+for (const k in STICKERS){
+  const b = document.createElement("button"); b.setAttribute("aria-label", k+" 스티커 넣기");
+  b.innerHTML = `<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="${STICKERS[k]}"/></svg>`;
+  b.onclick = () => addItem({type:"sticker", shape:k, size:isSide(cur) ? 4 : 9}); $("stickers").append(b);
+}
+$("delItem").onclick = () => { remember(); art[cur].items = art[cur].items.filter(i => i !== sel); sel = null; panels(); changed(); };
+$("topItem").onclick = () => { remember(); art[cur].items = [...art[cur].items.filter(i => i !== sel), sel]; changed(); };
+$("copyItem").onclick = () => { const {x, y, ...rest} = sel, p = part(cur); addItem({...rest, x:Math.min(p.w, x+2), y:Math.min(p.h, y+2)}); };
+
+/* 사진 */
 $("addPhoto").onclick = () => $("file").click();
 $("file").onchange = async e => {
   const f = e.target.files[0]; e.target.value = ""; if (!f) return;
   const target = cur, url = URL.createObjectURL(f);
   try {
     const im = new Image(); im.src = url; await im.decode();
-    const s = Math.min(1, 1800/Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement("canvas");
+    const s = Math.min(1, 1400/Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement("canvas");
     c.width = Math.max(1, Math.round(im.naturalWidth*s)); c.height = Math.max(1, Math.round(im.naturalHeight*s));
-    c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
-    Object.assign(art[target], {img:c, zoom:1, x:0, y:0}); select(cur); changed(); say($("sendMsg"), "");
+    c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); c.png = f.type === "image/png";
+    remember([target]); Object.assign(art[target], {img:c, zoom:1, x:0, y:0}); setTool("move"); select(target); changed();
   } catch { alert("이 사진은 열 수 없어요. JPG나 PNG 사진으로 다시 골라 주세요."); }
   finally { URL.revokeObjectURL(url); }
 };
-$("delPhoto").onclick = () => { art[cur].img = null; photoButtons(); changed(); };
-$("allPhoto").onclick = () => { for (const p of PARTS) if (p.id !== cur) Object.assign(art[p.id], {img:art[cur].img, zoom:1, x:0, y:0}); changed(); };
+$("delPhoto").onclick = () => { remember(); art[cur].img = null; panels(); changed(); };
+$("allPhoto").onclick = () => { const ids = PARTS.map(p => p.id).filter(id => id !== cur); remember(ids); for (const id of ids) Object.assign(art[id], {img:art[cur].img, zoom:1, x:0, y:0}); changed(); };
+$("turnPhoto").onclick = () => {
+  const o = art[cur].img, c = document.createElement("canvas"), g = c.getContext("2d"); remember();
+  c.width = o.height; c.height = o.width; c.png = o.png; g.translate(c.width, 0); g.rotate(Math.PI/2); g.drawImage(o, 0, 0);
+  Object.assign(art[cur], {img:c, x:0, y:0}); changed();
+};
+$("reset").onclick = () => {
+  if (!confirm("모든 칸을 지우고 처음부터 시작할까요?")) return;
+  remember(PARTS.map(p => p.id)); for (const p of PARTS) art[p.id] = blank(); $("nick").value = ""; say($("sendMsg"), ""); select("front"); changed();
+};
 
-let drag;
+/* 손가락과 마우스 */
+const spot = e => { const r = cv.getBoundingClientRect(), k = part(cur).w/r.width; return [(e.clientX-r.left)*k, (e.clientY-r.top)*k]; };
+function hit([x,y]){
+  return [...art[cur].items].reverse().find(it => {
+    if (it.type === "pen") return false;
+    const [w,h] = boxOf(it), t = -it.rot*Math.PI/180, dx = x-it.x, dy = y-it.y;
+    return Math.abs(dx*Math.cos(t)-dy*Math.sin(t)) < Math.max(w/2+.8, 2.5) && Math.abs(dx*Math.sin(t)+dy*Math.cos(t)) < Math.max(h/2+.8, 2.5);
+  }) || null;
+}
+function erase([x,y]){
+  const near = it => it.type === "pen" && it.pts.some((b,i) => {
+    const a = it.pts[Math.max(0,i-1)], dx = b[0]-a[0], dy = b[1]-a[1], l = dx*dx+dy*dy, t = l ? Math.max(0, Math.min(1, ((x-a[0])*dx+(y-a[1])*dy)/l)) : 0;
+    return Math.hypot(a[0]+t*dx-x, a[1]+t*dy-y) < it.w/2+1;
+  });
+  if (!art[cur].items.some(near)) return;
+  if (!drag.saved){ remember(); drag.saved = true; }
+  art[cur].items = art[cur].items.filter(it => !near(it)); changed();
+}
+let drag = null;
 cv.onpointerdown = e => {
-  const p = part(cur), a = art[cur], r = cv.getBoundingClientRect(), k = p.w/r.width;
-  const x = (e.clientX-r.left)*k-p.w/2-a.tx, y = (e.clientY-r.top)*k-p.h/2-a.ty;
-  const half = Math.min(a.text.length*a.size/2, (isSide(cur) ? p.h : p.w)/2)+1, thick = a.size/2+1.5;
-  const onText = a.text && (isSide(cur) ? Math.abs(x) < thick && Math.abs(y) < half : Math.abs(x) < half && Math.abs(y) < thick);
-  drag = {k, px:e.clientX, py:e.clientY, keys: onText ? ["tx","ty"] : ["x","y"]}; cv.setPointerCapture(e.pointerId);
+  if (drag) return; const at = spot(e); drag = {id:e.pointerId, at, saved:false}; cv.setPointerCapture(e.pointerId);
+  if (tool === "pen"){ remember(); drag.line = {type:"pen", color:pen.color, w:pen.w, pts:[at, at]}; art[cur].items.push(drag.line); draw(); }
+  else if (tool === "erase") erase(at);
+  else { sel = hit(at); panels(); draw(); }
 };
 cv.onpointermove = e => {
-  if (!drag) return; const a = art[cur], p = part(cur), [kx,ky] = drag.keys;
-  a[kx] += (e.clientX-drag.px)*drag.k; a[ky] += (e.clientY-drag.py)*drag.k;
-  if (kx === "tx"){ a.tx = Math.max(-p.w/2, Math.min(p.w/2, a.tx)); a.ty = Math.max(-p.h/2, Math.min(p.h/2, a.ty)); }
-  drag.px = e.clientX; drag.py = e.clientY; changed();
+  if (!drag || e.pointerId !== drag.id) return; const at = spot(e), [dx,dy] = [at[0]-drag.at[0], at[1]-drag.at[1]], p = part(cur);
+  if (tool === "pen"){ if (Math.hypot(dx,dy) < .15) return; drag.line.pts.push(at.map(n => +n.toFixed(2))); drag.at = at; return draw(); }
+  if (tool === "erase"){ drag.at = at; return erase(at); }
+  if (!sel && !art[cur].img || !drag.saved && Math.hypot(dx,dy) < .5) return;
+  if (!drag.saved){ remember(); drag.saved = true; }
+  const o = sel || art[cur]; o.x += dx; o.y += dy; drag.at = at;
+  if (sel){ o.x = Math.max(0, Math.min(p.w, o.x)); o.y = Math.max(0, Math.min(p.h, o.y)); }
+  changed();
 };
-cv.onpointerup = cv.onpointercancel = () => { drag = null; };
+cv.onpointerup = cv.onpointercancel = e => { if (drag && e.pointerId === drag.id){ if (drag.line) changed(); drag = null; } };
+
+/* 자동 저장: 이 기기의 브라우저에만 남음 */
+let unsaved = false;
+function saveDraft(){
+  try {
+    const imgs = [], parts = {};
+    for (const p of PARTS){
+      const {img, ...a} = art[p.id]; let n = -1;
+      if (img){ img.url = img.url || (img.png ? img.toDataURL("image/png") : img.toDataURL("image/jpeg", .85)); n = imgs.indexOf(img.url); if (n < 0) n = imgs.push(img.url)-1; }
+      parts[p.id] = {...a, img:n};
+    }
+    localStorage.setItem("nfcDraft", JSON.stringify({imgs, parts, nick:$("nick").value}));
+    unsaved = false; $("saved").textContent = "이 휴대폰에 자동 저장됐어요. 나중에 이어서 해도 돼요.";
+  } catch { unsaved = true; $("saved").textContent = "자동 저장을 할 수 없어요. 화면을 닫기 전에 꼭 제출하세요."; }
+}
+async function loadDraft(){
+  try {
+    const d = JSON.parse(localStorage.getItem("nfcDraft")); if (!d) return;
+    const imgs = await Promise.all(d.imgs.map(async u => { const im = new Image(); im.src = u; await im.decode(); const c = document.createElement("canvas"); c.width = im.width; c.height = im.height; c.getContext("2d").drawImage(im,0,0); c.url = u; c.png = u.startsWith("data:image/png"); return c; }));
+    for (const p of PARTS) if (d.parts[p.id]) art[p.id] = {...blank(), ...d.parts[p.id], img:imgs[d.parts[p.id].img] || null};
+    $("nick").value = d.nick || "";
+  } catch {}
+}
+addEventListener("beforeunload", e => { if (unsaved) e.preventDefault(); });
 
 /* ===== 목업: 케이스 49×40×5mm. 위치를 보여 주는 용도이고 인쇄 크기와는 관계없음 ===== */
 const T = 2.5, mm = n => `calc(${n}*var(--u))`, at = (x,y,z) => `translate3d(${mm(x)},${mm(y)},${mm(z)})`;
@@ -381,15 +538,13 @@ if (!key){ key = Array.from(crypto.getRandomValues(new Uint8Array(12)), n => n.t
 $("send").onclick = async () => {
   const nick = $("nick").value.trim(), m = $("sendMsg");
   if (!nick){ say(m,"닉네임을 적어 주세요.",true); return $("nick").focus(); }
-  if (PARTS.every(p => { const a = art[p.id]; return !a.img && !a.text.trim() && a.bg === "#ffffff"; })) return say(m,"도안이 모두 비어 있어요. 한 칸이라도 꾸며 주세요.",true);
+  if (PARTS.every(p => isEmpty(art[p.id]))) return say(m,"도안이 모두 비어 있어요. 한 칸이라도 꾸며 주세요.",true);
   $("send").disabled = true; say(m,"보내는 중이에요…");
   try { await call("submitDesign", {nick, key, parts:renderAll()}); say(m, live ? `제출했어요! ‘${nick}’ 이름표를 찾으면 돼요. 고치고 싶으면 같은 닉네임으로 다시 제출하세요.` : "미리보기라서 실제로 저장되지는 않았어요."); }
   catch (e){ say(m, "제출하지 못했어요. " + why(e), true); }
   $("send").disabled = false;
 };
-let dirty = false;
-$("design").addEventListener("input", () => { dirty = true; });
-addEventListener("beforeunload", e => { if (dirty && !$("sendMsg").textContent.startsWith("제출했어요")) e.preventDefault(); });
+$("nick").addEventListener("change", saveDraft);
 
 /* ===== 링크 넣기 ===== */
 const STEPS = ["NFC Tools 앱을 내려받아요.","‘쓰기’를 눌러요.","‘기록 추가하기’를 눌러요.","‘URL / URI’를 눌러요.","링크를 붙여 넣고 ‘확인’을 눌러요.","‘쓰기’를 누르고 NFC 스티커에 휴대폰을 대요.","완료 표시가 뜨면 링크가 들어간 거예요.","앱을 닫고 다시 대 보세요. 알림에 뜬 주소가 내 링크인지 확인하고 열어요."];
@@ -441,6 +596,7 @@ $("print").onclick = () => print();
 $("done").onclick = guard(async () => { await call("markPrinted", pw, shown); await refresh(); say($("tMsg"),"인쇄 완료로 표시했어요."); });
 
 select("front"); os("ios"); go("guide");
+loadDraft().then(() => { select("front"); preview(); });
 </script>
 </body>
 </html>
