@@ -1,12 +1,16 @@
 /**
  * NFC CD 키링 웹앱 (Google Apps Script)
  * 1) 아래 PASSWORD를 8자 이상으로 바꿉니다.
- * 2) index.html 파일을 만들어 함께 붙여 넣습니다.
+ * 2) 이 파일만 붙여 넣으면 됩니다. 화면은 아래 PAGES 주소에서 자동으로 불러옵니다.
+ *    (직접 고친 화면을 쓰려면 index, try라는 이름의 HTML 파일을 추가하세요. 그 파일이 먼저 쓰입니다.)
  * 3) 배포 > 새 배포 > 웹 앱 / 실행: 나 / 액세스: 모든 사용자
  * 제출물은 처음 제출될 때 자동으로 생기는 내 드라이브 폴더와 시트에 저장됩니다.
  */
 const PASSWORD = '';           // 선생님용 비밀번호(8자 이상). 비어 있으면 선생님 화면이 열리지 않습니다.
 const ACCEPTING = true;        // false로 바꾸고 다시 배포하면 제출을 받지 않습니다.
+
+// 화면 파일(index.html: 키링 웹앱, try.html: 체험화면)이 있는 공개 저장소 폴더
+const PAGES = 'https://raw.githubusercontent.com/519-tn2020-71-bit/-/claude/zealous-tesla-urs937/NFC_%EB%B6%80%EC%8A%A4/%EC%9B%B9%EC%95%B1/';
 
 // AI 그림(오픈라우터). 키는 이 파일에 적지 말고
 // 프로젝트 설정 > 스크립트 속성에 OPENROUTER_KEY 이름으로 저장합니다. 키가 없으면 AI 버튼이 나오지 않습니다.
@@ -20,10 +24,22 @@ const AI_STYLES = ['단순하고 납작한 그림', '수채화', '색연필 그�
 const PART_IDS = ['front', 'frontIn', 'side1', 'side2', 'side3', 'inner', 'back', 'cd'];
 const MAX_PART = 900000;       // 조각 하나의 최대 글자 수
 
-function doGet() {
-  return HtmlService.createHtmlOutputFromFile('index')
-    .setTitle('나만의 NFC 키링')
+// 주소 그대로: 키링 웹앱 / 주소 뒤에 ?page=try: 체험화면 / ?page=try&cover=song: '오늘의 노래' 키링용 체험화면
+function doGet(e) {
+  const q = e && e.parameter || {}, trying = q.page === 'try';
+  let html = page_(trying ? 'try' : 'index');
+  if (trying) {
+    const set = { MAKE: ScriptApp.getService().getUrl() || '', COVER: q.cover === 'song' ? 'song' : '' };
+    html = html.replace('<head>', function () { return '<head><script>Object.assign(window,' + JSON.stringify(set) + ')</' + 'script>'; });
+  }
+  return HtmlService.createHtmlOutput(html)
+    .setTitle(trying ? 'NFC 안전 체험' : '나만의 NFC 키링')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+}
+
+function page_(name) {
+  try { return HtmlService.createHtmlOutputFromFile(name).getContent(); } catch (err) { /* 파일이 없으면 저장소에서 */ }
+  return UrlFetchApp.fetch(PAGES + name + '.html').getContentText('UTF-8');
 }
 
 function store_() {

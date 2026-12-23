@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>나만의 NFC 키링</title>
+<meta name="claude:search" content="미니 CD 모양 NFC 키링을 꾸미는 웹앱. 입체 모형을 보며 앞표지, 책등, CD를 사진, 글자, 스티커, 펜으로 꾸미고 도안을 제출한다. 노랑과 파랑의 밝은 화면. 키링 만들기, 도안 편집기.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&family=Gasoek+One&family=Gothic+A1:wght@400;600;800&family=Jua&family=Nanum+Myeongjo:wght@800&display=swap">
 <style>
@@ -150,8 +151,10 @@ td input{width:22px;height:22px;accent-color:var(--blue)}
       <li><div><b>꾸며서 제출하기</b>사진, 그림, 글자로 꾸미고 제출하면 선생님이 인쇄해 줘요. 닉네임으로 찾아가요.</div></li>
       <li><div><b>오려서 끼우기</b>테두리를 오리고 표시된 곳을 접어요. ‘풀’ 칸에 풀을 발라 붙이고 케이스에 끼워요.</div></li>
       <li><div><b>링크 넣기</b>휴대폰으로 NFC 스티커에 링크를 써요.</div></li>
-      <li><div><b>바꿔 찍어 보기</b>친구가 말한 것과 같은 화면이 열리는지 서로 확인해요.</div></li>
+      <li><div><b>바꿔 찍어 보기</b>친구가 말한 것과 같은 화면이 열리는지, 만든 사람이 적혀 있는지 서로 확인해요.</div></li>
     </ol>
+    <h2>만든 사람을 꼭 적어요</h2>
+    <p>누가 만들었는지 모르는 태그는 믿고 찍기 어려워요. 뒤쪽 밖에 닉네임을 적어 두면 친구가 안심하고 찍을 수 있어요. 나도 남의 태그를 찍기 전에는 <strong>누가 만들었는지</strong> 먼저 확인해요.</p>
     <h2>이건 넣지 않아요</h2>
     <p>전화번호, 집 주소, 비밀번호. 키링을 주운 사람도 찍어 볼 수 있어요.</p>
   </div>
@@ -242,6 +245,8 @@ td input{width:22px;height:22px;accent-color:var(--blue)}
       <li>두꺼운 케이스나 카드 지갑은 벗기고 다시 대 보세요.</li>
       <li>금속 위에서는 잘 읽히지 않아요.</li>
     </ul>
+    <h2>찍기 전에 누가 만들었는지 확인해요</h2>
+    <p>만든 사람이 적혀 있는지, 내가 아는 사람인지 먼저 봐요. 아는 사람의 키링이라도 표지와 다른 화면이 열리면 바로 닫고 알려 줘요.</p>
     <h2>다른 사람이 내 링크를 바꿀 수 있어요</h2>
     <p style="margin-bottom:12px">잠그지 않은 태그는 누구나 휴대폰으로 다시 쓸 수 있어요. 나도 모르는 사이에 이상한 링크로 바뀔 수 있죠.</p>
     <ul class="list">
@@ -279,7 +284,7 @@ const PARTS = [
   {id:"side2",  name:"앞쪽 띠",   w:5,  h:37, hint:"케이스를 닫았을 때 앞에서 왼쪽에 보이는 띠예요."},
   {id:"side3",  name:"접힌 면",   w:5,  h:37, hint:"안으로 꺾여서 잘 안 보여요. 바탕색만 넣거나 비워 둬도 괜찮아요."},
   {id:"inner",  name:"안쪽",     w:44, h:37, hint:"CD 밑에 깔리는 면이에요."},
-  {id:"back",   name:"뒤쪽 밖",   w:49, h:37, hint:"케이스 뒤에서 보이는 면이에요."},
+  {id:"back",   name:"뒤쪽 밖",   w:49, h:37, hint:"케이스 뒤에서 보이는 면이에요. 만든 사람 닉네임을 적어 주세요."},
   {id:"cd",     name:"CD",       w:38, h:38, hint:"지름 38mm 동그라미예요. 가운데 구멍 자리는 비워 두세요."}
 ];
 const GLUE = 5;   // 옆면 왼쪽 풀칠 칸의 너비(mm). 옆면 한 칸과 같은 크기
@@ -541,7 +546,7 @@ $("file").onchange = async e => {
   try {
     const im = new Image(); im.src = url; await im.decode();
     putPhoto(im, f.type === "image/png", target);
-  } catch { alert("이 사진은 열 수 없어요. JPG나 PNG 사진으로 다시 골라 주세요."); }
+  } catch { $("saved").textContent = "이 사진은 열 수 없어요. JPG나 PNG 사진으로 다시 골라 주세요."; }
   finally { URL.revokeObjectURL(url); }
 };
 $("delPhoto").onclick = () => { remember(); art[cur].img = null; panels(); changed(); };
@@ -552,7 +557,8 @@ $("turnPhoto").onclick = () => {
   Object.assign(art[cur], {img:c, x:0, y:0}); changed();
 };
 $("reset").onclick = () => {
-  if (!confirm("모든 칸을 지우고 처음부터 시작할까요?")) return;
+  const rb = $("reset"); if (!rb.dataset.sure){ rb.dataset.sure = 1; rb.textContent = "정말 지울까요?"; setTimeout(() => { delete rb.dataset.sure; rb.textContent = "처음부터"; }, 3000); return; }
+  delete rb.dataset.sure; rb.textContent = "처음부터";
   remember(PARTS.map(p => p.id)); for (const p of PARTS) art[p.id] = blank(); $("nick").value = ""; say($("sendMsg"), ""); select("front"); changed();
 };
 
@@ -597,7 +603,7 @@ function putPiece(im){
 $("aiFile").onchange = async e => {
   const f = e.target.files[0]; e.target.value = ""; if (!f) return; const url = URL.createObjectURL(f);
   try { const im = new Image(); im.src = url; await im.decode(); putPiece(im); cv.scrollIntoView({block:"center"}); }
-  catch { alert("이 그림은 넣을 수 없어요. 다른 그림으로 골라 주세요."); }
+  catch { say($("aiMsg"), "이 그림은 넣을 수 없어요. 다른 그림으로 골라 주세요.", true); }
   finally { URL.revokeObjectURL(url); }
 };
 function aiLeft(n){ $("aiLeft").textContent = `오늘 ${n}번 남았어요`; $("aiMake").disabled = n < 1; }
