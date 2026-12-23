@@ -8,7 +8,7 @@
 const PASSWORD = '';           // 선생님용 비밀번호(8자 이상). 비어 있으면 선생님 화면이 열리지 않습니다.
 const ACCEPTING = true;        // false로 바꾸고 다시 배포하면 제출을 받지 않습니다.
 
-const PART_IDS = ['front', 'frontIn', 'side', 'inner', 'back', 'cd'];
+const PART_IDS = ['front', 'frontIn', 'side1', 'side2', 'side3', 'inner', 'back', 'cd'];
 const MAX_PART = 900000;       // 조각 하나의 최대 글자 수
 
 function doGet() {

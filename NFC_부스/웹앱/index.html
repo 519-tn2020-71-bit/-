@@ -141,7 +141,10 @@ td input{width:22px;height:22px}
 const PARTS = [
   {id:"front",  name:"앞표지 밖", w:40, h:40, hint:"케이스 앞에서 보이는 표지예요."},
   {id:"frontIn",name:"앞표지 안", w:40, h:40, hint:"표지를 열면 왼쪽에 보이는 면이에요."},
-  {id:"side",   name:"옆면",     w:15, h:37, hint:"세 칸으로 접히는 좁은 면이에요. 글자는 세로로 들어가요."},
+  // 옆면 세 칸은 접으면 서로 다른 면이 되므로 따로 꾸밈. 이름과 설명은 여기서 바꾸면 됨
+  {id:"side1",  name:"옆면 1",   w:5,  h:37, hint:"풀칠 칸 바로 옆의 좁은 면이에요. 글자는 세로로 들어가요."},
+  {id:"side2",  name:"옆면 2",   w:5,  h:37, hint:"세 칸 중 가운데 면이에요. 글자는 세로로 들어가요."},
+  {id:"side3",  name:"옆면 3",   w:5,  h:37, hint:"안쪽 면과 붙어 있는 좁은 면이에요. 글자는 세로로 들어가요."},
   {id:"inner",  name:"안쪽",     w:44, h:37, hint:"CD 밑에 깔리는 면이에요."},
   {id:"back",   name:"뒤쪽 밖",   w:49, h:37, hint:"케이스 뒤에서 보이는 면이에요."},
   {id:"cd",     name:"CD",       w:38, h:38, hint:"지름 38mm 동그라미예요. 가운데 구멍 자리는 비워 두세요."}
@@ -154,6 +157,7 @@ const SHOTS = {ios:["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYE
 SHOTS.android.push(...SHOTS.ios.slice(5));   // 6~8단계 사진은 함께 씀
 
 const $ = id => document.getElementById(id);
+const isSide = id => id.startsWith("side");
 const part = id => PARTS.find(p => p.id === id);
 
 /* ===== 서버 연결. 파일로 바로 열면 저장 없는 미리보기로 동작 ===== */
@@ -185,7 +189,7 @@ document.addEventListener("click", e => { const b = e.target.closest("[data-go]"
 // 위치는 mm, img는 불러온 사진(캔버스)
 const blank = () => ({img:null, zoom:1, x:0, y:0, bg:"#ffffff", text:"", size:5, color:"#17301c", tx:0, ty:0});
 const art = Object.fromEntries(PARTS.map(p => [p.id, blank()]));
-art.side.size = 4; art.cd.ty = -11;
+for (const p of PARTS) if (isSide(p.id)) art[p.id].size = 3; art.cd.ty = -11;
 let cur = "front";
 const cv = $("cv");
 
@@ -204,11 +208,11 @@ function paint(canvas, p, scale){
   if (a.img) c.drawImage(a.img, ...photoBox(p,a));
   if (a.text){
     c.save(); c.translate(p.w/2+a.tx, p.h/2+a.ty);
-    if (p.id === "side") c.rotate(Math.PI/2);
+    if (isSide(p.id)) c.rotate(Math.PI/2);
     // 아주 작은 글자 크기를 막는 브라우저가 있어 10배로 그린 뒤 줄임
-    c.scale(.1,.1); c.font = `700 ${a.size*10}px system-ui,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif`;
+    c.scale(.1,.1); c.font = `700 ${Math.min(a.size, isSide(p.id) ? 4.4 : 99)*10}px system-ui,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif`;
     c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = a.color;
-    const room = (p.id === "side" ? p.h : p.w)*10 - 20, width = c.measureText(a.text).width;
+    const room = (isSide(p.id) ? p.h : p.w)*10 - 20, width = c.measureText(a.text).width;
     if (width > room) c.scale(room/width, room/width);
     c.fillText(a.text, 0, 0); c.restore();
   }
@@ -220,7 +224,6 @@ function fit(){
 function draw(){
   const p = part(cur); paint(cv, p, PX*2);
   const c = cv.getContext("2d"); c.lineWidth = .2; c.strokeStyle = "#0008"; c.setLineDash([1,.8]);   // 안내선: 인쇄되지 않음
-  if (cur === "side") for (const x of [5,10]){ c.beginPath(); c.moveTo(x,0); c.lineTo(x,p.h); c.stroke(); }
   if (cur === "cd"){ c.setLineDash([]); c.beginPath(); c.arc(19,19,HOLE/2,0,7); c.fillStyle = "#fff"; c.fill(); c.stroke(); }
 }
 function render(id){ const c = document.createElement("canvas"); paint(c, part(id), PX); return c.toDataURL("image/jpeg", .92); }
@@ -266,8 +269,8 @@ let drag;
 cv.onpointerdown = e => {
   const p = part(cur), a = art[cur], r = cv.getBoundingClientRect(), k = p.w/r.width;
   const x = (e.clientX-r.left)*k-p.w/2-a.tx, y = (e.clientY-r.top)*k-p.h/2-a.ty;
-  const half = Math.min(a.text.length*a.size/2, (cur === "side" ? p.h : p.w)/2)+1, thick = a.size/2+1.5;
-  const onText = a.text && (cur === "side" ? Math.abs(x) < thick && Math.abs(y) < half : Math.abs(x) < half && Math.abs(y) < thick);
+  const half = Math.min(a.text.length*a.size/2, (isSide(cur) ? p.h : p.w)/2)+1, thick = a.size/2+1.5;
+  const onText = a.text && (isSide(cur) ? Math.abs(x) < thick && Math.abs(y) < half : Math.abs(x) < half && Math.abs(y) < thick);
   drag = {k, px:e.clientX, py:e.clientY, keys: onText ? ["tx","ty"] : ["x","y"]}; cv.setPointerCapture(e.pointerId);
 };
 cv.onpointermove = e => {
@@ -294,7 +297,9 @@ function sheet(img, label, ruler){
   add("rect", {x:x2,y:y1,width:GLUE,height:37,fill:"#fff"});
   for (let y = 4; y < 37; y += 4) if (Math.abs(y-18.5) > 3) add("line", {x1:x2+.6,x2:sx-.6,y1:y1+y+1,y2:y1+y-1,stroke:"#aaa","stroke-width":.2});
   cap(x2+GLUE/2, y1+19.4, "풀");
-  pic("side",sx,y1); pic("inner",ix,y1); cut(x2,y1,GLUE+15+44,37);
+  if (img.side) add("image",{href:img.side,x:sx,y:y1,width:15,height:37,preserveAspectRatio:"none"});   // 옆면을 나누기 전에 제출된 도안
+  else ["side1","side2","side3"].forEach((id,i) => pic(id,sx+i*5,y1));
+  pic("inner",ix,y1); cut(x2,y1,GLUE+15+44,37);
   for (const x of [sx,sx+5,sx+10,ix]) fold(x,y1,37);
   pic("back",12,y2); cut(12,y2,49,37);
   const cx = x2+19, cy = y2+19, cid = "c"+Math.random().toString(36).slice(2);
