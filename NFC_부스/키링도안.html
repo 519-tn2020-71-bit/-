@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>나만의 NFC 키링 도안</title>
+<style>
+@page{size:A4;margin:0}
+*{box-sizing:border-box;margin:0}
+body{font-family:"Noto Sans KR","Noto Sans CJK KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:#1d2433;word-break:keep-all}
+.page{width:210mm;height:297mm;break-after:page;overflow:hidden}
+.page:last-child{break-after:auto}
+.card{height:148.5mm;padding:10mm 11mm;position:relative}
+.card+.card{border-top:.3mm dashed #888}
+h1{font-size:18pt;line-height:1.3}
+.sub{font-size:10.5pt;margin-top:1mm}
+.row{display:flex;gap:7mm;margin-top:5mm}
+svg{width:122mm;height:78mm;flex:none}
+svg text{font-size:3.4px;fill:#555;text-anchor:middle}
+.q{flex:1;font-size:11pt;font-weight:700}
+.q p+p{margin-top:0}
+.line{height:10mm;border-bottom:.3mm solid #1d2433}
+.gap{height:6mm}
+.foot{display:flex;gap:7mm;margin-top:5mm;font-size:10pt;line-height:1.6}
+.foot>div:first-child{width:122mm}
+.box{display:inline-block;width:4mm;height:4mm;border:.35mm solid #1d2433;vertical-align:-.6mm;margin-right:1.5mm}
+</style></head><body>
+<script>
+const cut='fill="none" stroke="#1d2433" stroke-width=".5"', fold='stroke="#1d2433" stroke-width=".35" stroke-dasharray="2 1.5"', soft='fill="none" stroke="#aaa" stroke-width=".3"';
+const back=x=>`<text x="${x}" y="33">찍으면 열려요</text><line x1="${x-19}" x2="${x+19}" y1="43" y2="43" ${soft}/><text x="${x}" y="52">만든 사람 (별명)</text><line x1="${x-15}" x2="${x+15}" y1="61" y2="61" ${soft}/>`;
+const rect=`<rect x="8" y="4" width="106" height="70" rx="6" ${cut}/><line x1="61" x2="61" y1="4" y2="74" ${fold}/>
+<circle cx="34.5" cy="12" r="2.5" ${cut}/><circle cx="87.5" cy="12" r="2.5" ${cut}/><text x="34.5" y="20">앞면: 자유롭게 꾸미기</text><text x="87.5" y="20">뒷면</text>${back(87.5)}`;
+// 지름 60mm 원 두 개를 가운데 접는 부분으로 이은 모양
+const round=`<path d="M61 26 A30 30 0 1 0 61 52 L61 52 A30 30 0 1 0 61 26" ${cut}/><line x1="61" x2="61" y1="26" y2="52" ${fold}/>
+<circle cx="33.96" cy="15" r="2.5" ${cut}/><circle cx="88.04" cy="15" r="2.5" ${cut}/><text x="33.96" y="23">앞면: 자유롭게 꾸미기</text><text x="88.04" y="23">뒷면</text>${back(88.04)}`;
+const card=s=>`<section class="card"><h1>친구가 믿고 찍을 수 있는 나만의 NFC 키링</h1><p class="sub">무엇이 열리는지 먼저 정하고, 겉에도 그대로 적어요.</p>
+<div class="row"><svg viewBox="0 0 122 78">${s}</svg><div class="q"><p>1. 찍으면 무엇이 열리나요?</p><div class="line"></div><div class="line"></div><div class="gap"></div><p>2. 누가 찍으면 좋을까요?</p><div class="line"></div><div class="gap"></div><p>3. 친구가 찍어 봤어요</p><p style="font-weight:400;font-size:10.5pt;margin-top:2mm"><span class="box"></span>적힌 대로 열렸어요</p></div></div>
+<div class="foot"><div><b>만드는 법</b> 실선을 오리고 점선을 접어요. 안쪽에 NFC 스티커를 붙이고 맞붙인 뒤, 동그라미에 구멍을 뚫어 고리를 달아요.</div><div><b>넣지 않아요</b><br>전화번호, 집 주소, 비밀번호</div></div></section>`;
+document.body.innerHTML=[rect,round].map(s=>`<div class="page">${card(s)}${card(s)}</div>`).join("");
+</script></body></html>
