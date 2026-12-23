@@ -47,6 +47,10 @@ label.f{display:grid;grid-template-columns:92px 1fr;align-items:center;gap:10px;
 input[type=text],input[type=password],textarea{width:100%;min-height:46px;padding:8px 12px;border:1.5px solid var(--ink);border-radius:10px;background:#fff}
 input[type=color]{width:64px;height:44px;padding:3px;border:1.5px solid var(--ink);border-radius:10px;background:#fff}
 input[type=range]{width:100%;height:40px;accent-color:var(--green)}
+details{border:1.5px solid var(--line);border-radius:12px;padding:0 16px;margin:18px 0}
+summary{cursor:pointer;font-weight:700;padding:13px 0}
+details a{color:var(--green);font-weight:700}
+select{font:inherit;color:inherit;width:100%;min-height:46px;padding:8px;border:1.5px solid var(--ink);border-radius:10px;background:#fff}
 textarea{resize:vertical;line-height:1.4}
 h3{font-size:18px;margin-top:20px}
 #stickers button{padding:8px;width:48px;display:grid;place-items:center}
@@ -108,7 +112,7 @@ td input{width:22px;height:22px}
     <label class="f" id="textRow">글자<textarea id="text" rows="2" maxlength="60"></textarea></label>
     <label class="f">크기<input type="range" id="size" step=".1"></label>
     <label class="f">기울기<input type="range" id="rot" min="-180" max="180" step="5"></label>
-    <label class="f">색<input type="color" id="color"></label>
+    <label class="f" id="colorRow">색<input type="color" id="color"></label>
     <div class="row"><button id="copyItem">하나 더</button><button id="topItem">맨 앞으로</button><button id="delItem">지우기</button></div>
   </div>
   <div id="basePanel">
@@ -116,6 +120,22 @@ td input{width:22px;height:22px}
     <div id="photoPanel" hidden><label class="f">사진 크기<input type="range" id="zoom" min="1" max="4" step=".01"></label>
     <div class="row"><button id="turnPhoto">사진 돌리기</button><button id="allPhoto">이 사진을 모든 칸에</button><button id="delPhoto">사진 빼기</button></div></div>
   </div>
+  <details id="ai">
+    <summary>제미나이로 배경·그림 만들기</summary>
+    <p>아래를 채우면 제미나이에 붙여 넣을 문장이 만들어져요. 만든 그림을 가져와 배치하고 꾸미는 건 내가 해요.</p>
+    <div class="row pick" id="aiKind"><button data-kind="bg">배경</button><button data-kind="piece">그림 조각</button></div>
+    <label class="f">무엇을<input type="text" id="aiWhat" maxlength="60"></label>
+    <label class="f">느낌<select id="aiStyle"><option>단순하고 납작한 그림</option><option>수채화</option><option>색연필 그림</option><option>종이를 오려 붙인 느낌</option><option>도트 그림</option></select></label>
+    <label class="f">색<input type="text" id="aiColor" maxlength="30"></label>
+    <label class="f">만든 문장<textarea id="aiPrompt" rows="5" readonly></textarea></label>
+    <ol class="steps">
+      <li><button id="aiCopy">문장 복사하기</button> <span id="aiMsg" role="status"></span></li>
+      <li><a href="https://gemini.google.com/app" target="_blank" rel="noopener">제미나이 열기</a>를 눌러 붙여 넣고, 나온 그림을 휴대폰에 저장해요.</li>
+      <li><button id="aiPut">만든 그림 가져오기</button></li>
+    </ol>
+    <input type="file" id="aiFile" accept="image/*" hidden>
+    <p class="note">실제 사람, 유명 캐릭터, 상표는 만들지 않아요. 이름이나 내 사진 같은 개인정보도 적지 않아요. 제미나이를 쓸 수 없으면 사진, 펜, 스티커로도 충분해요.</p>
+  </details>
   <h3>스티커</h3>
   <div class="row" id="stickers"></div>
   <div class="row"><button id="reset">모두 지우고 처음부터</button></div>
@@ -248,7 +268,9 @@ function photoBox(p, a){
   a.x = Math.max(-mx, Math.min(mx, a.x)); a.y = Math.max(-my, Math.min(my, a.y));
   return [(p.w-w)/2+a.x, (p.h-h)/2+a.y, w, h];
 }
+const pics = {};   // 그림 조각 원본(캔버스). 항목에는 이름만 저장
 function boxOf(it){
+  if (it.type === "pic") return [it.size, it.size*pics[it.pic].height/pics[it.pic].width];
   if (it.type === "sticker") return [it.size, it.size];
   ruler.font = FONT; const lines = it.text.split("\n");
   return [Math.max(1, ...lines.map(t => ruler.measureText(t).width))*it.size/100, lines.length*it.size*1.25];
@@ -261,7 +283,8 @@ function paintItem(c, it){
     c.lineTo(...q[q.length-1]); c.stroke();
   } else {
     c.translate(it.x, it.y); c.rotate(it.rot*Math.PI/180);
-    if (it.type === "sticker"){ c.scale(it.size/24, it.size/24); c.translate(-12,-12); c.fill(PATHS[it.shape], "evenodd"); }
+    if (it.type === "pic"){ const [w,h] = boxOf(it); c.drawImage(pics[it.pic], -w/2, -h/2, w, h); }
+    else if (it.type === "sticker"){ c.scale(it.size/24, it.size/24); c.translate(-12,-12); c.fill(PATHS[it.shape], "evenodd"); }
     else {   // 아주 작은 글자 크기를 막는 브라우저가 있어 크게 쓰고 줄임
       c.scale(it.size/100, it.size/100); c.font = FONT; c.textAlign = "center"; c.textBaseline = "middle";
       const lines = it.text.split("\n"); lines.forEach((t,i) => c.fillText(t, 0, (i-(lines.length-1)/2)*125));
@@ -324,7 +347,7 @@ function select(id, stay){
   cv.classList.toggle("round", id === "cd");
   for (const k in faces) faces[k].classList.toggle("on", k === id);
   if (!stay) look(HOME[id] || "open");
-  panels(); fit(); draw();
+  aiText(); panels(); fit(); draw();
 }
 function panels(){
   const a = art[cur];
@@ -335,10 +358,10 @@ function panels(){
   $("bg").value = a.bg; $("zoom").value = a.zoom; $("photoPanel").hidden = !a.img;
   $("penColor").value = pen.color; $("penW").value = pen.w;
   if (sel){
-    const t = sel.type === "text"; $("textRow").hidden = !t;
+    const t = sel.type === "text"; $("textRow").hidden = !t; $("colorRow").hidden = sel.type === "pic";
     if (t) $("text").value = sel.text;
     $("size").min = t ? 1.5 : 2; $("size").max = t ? 16 : 45;
-    $("size").value = sel.size; $("rot").value = sel.rot; $("color").value = sel.color;
+    $("size").value = sel.size; $("rot").value = sel.rot; if (sel.color) $("color").value = sel.color;
   }
 }
 function setTool(t){ tool = t; if (t !== "move") sel = null; panels(); draw(); }
@@ -396,6 +419,49 @@ $("reset").onclick = () => {
   remember(PARTS.map(p => p.id)); for (const p of PARTS) art[p.id] = blank(); $("nick").value = ""; say($("sendMsg"), ""); select("front"); changed();
 };
 
+/* 제미나이: 이 앱은 문장만 만들고, 그림은 학생이 제미나이에서 직접 만들어 가져옴(앱에서 AI를 호출하지 않음) */
+let aiKind = "bg";
+function aiText(){
+  const p = part(cur), what = $("aiWhat").value.trim() || (aiKind === "bg" ? "별이 있는 밤하늘" : "헤드폰을 쓴 고양이"), color = $("aiColor").value.trim();
+  const shape = p.w === p.h ? "정사각형" : isSide(cur) ? "세로로 긴 9:16 비율" : "가로 5:4 비율";
+  $("aiPrompt").value = (aiKind === "bg"
+    ? `작은 키링에 인쇄할 배경 그림을 만들어 줘. 주제: ${what}. 비율: ${shape}. 위에 글자를 얹을 거라 무늬는 크고 단순하게, 가운데는 복잡하지 않게.`
+    : `작은 키링에 붙일 그림을 하나만 만들어 줘. 그릴 것: ${what}. 완전히 흰 배경 한가운데에 그것만 그리고, 그림자와 바닥은 넣지 마. 윤곽이 또렷하고 단순하게.`)
+    + ` 느낌: ${$("aiStyle").value}.` + (color ? ` 주로 쓸 색: ${color}.` : "") + " 글자, 로고, 실제 사람, 유명 캐릭터는 넣지 마.";
+}
+function setKind(k){ aiKind = k; for (const b of $("aiKind").children) b.setAttribute("aria-pressed", b.dataset.kind === k); $("aiWhat").placeholder = k === "bg" ? "예: 별이 있는 밤하늘" : "예: 헤드폰을 쓴 고양이"; aiText(); }
+for (const b of $("aiKind").children) b.onclick = () => setKind(b.dataset.kind);
+for (const k of ["aiWhat","aiStyle","aiColor"]) $(k).addEventListener("input", aiText);
+$("aiCopy").onclick = async () => {
+  $("aiPrompt").focus(); $("aiPrompt").select(); let ok = false;
+  try { ok = document.execCommand("copy"); } catch {}
+  if (!ok) try { await navigator.clipboard.writeText($("aiPrompt").value); ok = true; } catch {}
+  $("aiMsg").textContent = ok ? "복사했어요." : "위 문장을 길게 눌러 복사해 주세요.";
+};
+$("aiPut").onclick = () => aiKind === "bg" ? $("file").click() : $("aiFile").click();
+// 가장자리에서 이어진 흰 바탕만 지우고 그림 크기에 맞게 자름
+function cutOut(im){
+  const s = Math.min(1, 600/Math.max(im.naturalWidth, im.naturalHeight)), w = Math.max(1, Math.round(im.naturalWidth*s)), h = Math.max(1, Math.round(im.naturalHeight*s));
+  const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d", {willReadFrequently:true}); g.drawImage(im,0,0,w,h);
+  const d = g.getImageData(0,0,w,h), a = d.data, seen = new Uint8Array(w*h), todo = [];
+  const push = i => { if (!seen[i]){ seen[i] = 1; if (a[i*4+3] < 20 || Math.min(a[i*4],a[i*4+1],a[i*4+2]) > 232){ a[i*4+3] = 0; todo.push(i); } } };
+  for (let x = 0; x < w; x++){ push(x); push((h-1)*w+x); } for (let y = 0; y < h; y++){ push(y*w); push(y*w+w-1); }
+  while (todo.length){ const i = todo.pop(), x = i%w; if (x) push(i-1); if (x < w-1) push(i+1); if (i >= w) push(i-w); if (i < w*(h-1)) push(i+w); }
+  let l = w, r = -1, t = h, b = -1;
+  for (let i = 0; i < w*h; i++) if (a[i*4+3] > 20){ const x = i%w, y = (i-x)/w; l = Math.min(l,x); r = Math.max(r,x); t = Math.min(t,y); b = Math.max(b,y); }
+  if (r < 0) return null;
+  g.putImageData(d,0,0); const o = document.createElement("canvas"); o.width = r-l+1; o.height = b-t+1; o.getContext("2d").drawImage(c,-l,-t); return o;
+}
+$("aiFile").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return; const url = URL.createObjectURL(f);
+  try {
+    const im = new Image(); im.src = url; await im.decode(); const o = cutOut(im); if (!o) throw 0;
+    const id = "p"+Date.now()+Object.keys(pics).length; pics[id] = o; addItem({type:"pic", pic:id, size:isSide(cur) ? 4.5 : 18});
+    cv.scrollIntoView({block:"center"});
+  } catch { alert("이 그림은 넣을 수 없어요. 다른 그림으로 골라 주세요."); }
+  finally { URL.revokeObjectURL(url); }
+};
+
 /* 손가락과 마우스 */
 const spot = e => { const r = cv.getBoundingClientRect(), k = part(cur).w/r.width; return [(e.clientX-r.left)*k, (e.clientY-r.top)*k]; };
 function hit([x,y]){
@@ -443,14 +509,17 @@ function saveDraft(){
       if (img){ img.url = img.url || (img.png ? img.toDataURL("image/png") : img.toDataURL("image/jpeg", .85)); n = imgs.indexOf(img.url); if (n < 0) n = imgs.push(img.url)-1; }
       parts[p.id] = {...a, img:n};
     }
-    localStorage.setItem("nfcDraft", JSON.stringify({imgs, parts, nick:$("nick").value}));
+    const used = {}; for (const p of PARTS) for (const i of art[p.id].items) if (i.type === "pic") used[i.pic] = pics[i.pic].url = pics[i.pic].url || pics[i.pic].toDataURL("image/png");
+    localStorage.setItem("nfcDraft", JSON.stringify({imgs, pics:used, parts, nick:$("nick").value}));
     unsaved = false; $("saved").textContent = "이 휴대폰에 자동 저장됐어요. 나중에 이어서 해도 돼요.";
   } catch { unsaved = true; $("saved").textContent = "자동 저장을 할 수 없어요. 화면을 닫기 전에 꼭 제출하세요."; }
 }
 async function loadDraft(){
   try {
     const d = JSON.parse(localStorage.getItem("nfcDraft")); if (!d) return;
-    const imgs = await Promise.all(d.imgs.map(async u => { const im = new Image(); im.src = u; await im.decode(); const c = document.createElement("canvas"); c.width = im.width; c.height = im.height; c.getContext("2d").drawImage(im,0,0); c.url = u; c.png = u.startsWith("data:image/png"); return c; }));
+    const open = async u => { const im = new Image(); im.src = u; await im.decode(); const c = document.createElement("canvas"); c.width = im.width; c.height = im.height; c.getContext("2d").drawImage(im,0,0); c.url = u; c.png = u.startsWith("data:image/png"); return c; };
+    const imgs = await Promise.all(d.imgs.map(open));
+    for (const k in d.pics || {}) pics[k] = await open(d.pics[k]);
     for (const p of PARTS) if (d.parts[p.id]) art[p.id] = {...blank(), ...d.parts[p.id], img:imgs[d.parts[p.id].img] || null};
     $("nick").value = d.nick || "";
   } catch {}
@@ -595,7 +664,7 @@ $("load").onclick = guard(async () => {
 $("print").onclick = () => print();
 $("done").onclick = guard(async () => { await call("markPrinted", pw, shown); await refresh(); say($("tMsg"),"인쇄 완료로 표시했어요."); });
 
-select("front"); os("ios"); go("guide");
+setKind("bg"); select("front"); os("ios"); go("guide");
 loadDraft().then(() => { select("front"); preview(); });
 </script>
 </body>
