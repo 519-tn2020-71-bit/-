@@ -121,20 +121,24 @@ td input{width:22px;height:22px}
     <div class="row"><button id="turnPhoto">사진 돌리기</button><button id="allPhoto">이 사진을 모든 칸에</button><button id="delPhoto">사진 빼기</button></div></div>
   </div>
   <details id="ai">
-    <summary>제미나이로 배경·그림 만들기</summary>
-    <p>아래를 채우면 제미나이에 붙여 넣을 문장이 만들어져요. 만든 그림을 가져와 배치하고 꾸미는 건 내가 해요.</p>
+    <summary>AI로 배경·그림 만들기</summary>
+    <p>AI는 재료만 만들어요. 고르고, 배치하고, 꾸미는 건 내가 해요.</p>
     <div class="row pick" id="aiKind"><button data-kind="bg">배경</button><button data-kind="piece">그림 조각</button></div>
     <label class="f">무엇을<input type="text" id="aiWhat" maxlength="60"></label>
     <label class="f">느낌<select id="aiStyle"><option>단순하고 납작한 그림</option><option>수채화</option><option>색연필 그림</option><option>종이를 오려 붙인 느낌</option><option>도트 그림</option></select></label>
     <label class="f">색<input type="text" id="aiColor" maxlength="30"></label>
-    <label class="f">만든 문장<textarea id="aiPrompt" rows="5" readonly></textarea></label>
-    <ol class="steps">
-      <li><button id="aiCopy">문장 복사하기</button> <span id="aiMsg" role="status"></span></li>
-      <li><a href="https://gemini.google.com/app" target="_blank" rel="noopener">제미나이 열기</a>를 눌러 붙여 넣고, 나온 그림을 휴대폰에 저장해요.</li>
-      <li><button id="aiPut">만든 그림 가져오기</button></li>
-    </ol>
+    <div id="aiLive" hidden><button class="main" id="aiMake">그림 만들기</button> <span id="aiLeft"></span></div>
+    <div id="aiHand">
+      <label class="f">만든 문장<textarea id="aiPrompt" rows="5" readonly></textarea></label>
+      <ol class="steps">
+        <li><button id="aiCopy">문장 복사하기</button></li>
+        <li>내가 쓰는 그림 AI에 붙여 넣고, 나온 그림을 휴대폰에 저장해요.</li>
+        <li><button id="aiPut">만든 그림 가져오기</button></li>
+      </ol>
+    </div>
+    <p class="msg" id="aiMsg" role="status"></p>
     <input type="file" id="aiFile" accept="image/*" hidden>
-    <p class="note">실제 사람, 유명 캐릭터, 상표는 만들지 않아요. 이름이나 내 사진 같은 개인정보도 적지 않아요. 제미나이를 쓸 수 없으면 사진, 펜, 스티커로도 충분해요.</p>
+    <p class="note">실제 사람, 유명 캐릭터, 상표는 만들지 않아요. 이름이나 연락처도 적지 않아요.<span id="aiLogNote" hidden> 적은 내용은 외부 AI로 보내지고, 선생님이 볼 수 있게 기록돼요.</span></p>
   </details>
   <h3>스티커</h3>
   <div class="row" id="stickers"></div>
@@ -213,10 +217,17 @@ const part = id => PARTS.find(p => p.id === id);
 
 /* ===== 서버 연결. 파일로 바로 열면 저장 없는 미리보기로 동작 ===== */
 const live = typeof google !== "undefined" && google.script;
-const demo = [];
+const demo = []; let demoArt = 0;
 function call(fn, ...args){
   if (live) return new Promise((ok, no) => google.script.run.withSuccessHandler(ok).withFailureHandler(no)[fn](...args));
   const f = {
+    aiStatus: () => ({on:true, left:3-demoArt}),
+    makeArt: q => {   // 미리보기용 예시 그림
+      const c = document.createElement("canvas"), g = c.getContext("2d"); c.width = c.height = 600; demoArt++;
+      g.fillStyle = q.kind === "bg" ? "#7fb0ff" : "#fff"; g.fillRect(0,0,600,600); g.fillStyle = q.kind === "bg" ? "#dff2fc" : "#e8590c";
+      for (const [x,y,r] of q.kind === "bg" ? [[90,120,70],[480,90,110],[520,470,90],[120,500,130]] : [[300,300,170]]){ g.beginPath(); g.arc(x,y,r,0,7); g.fill(); }
+      return {image:c.toDataURL(), left:3-demoArt};
+    },
     submitDesign: d => { demo.unshift({...d, id:"d"+demo.length, time:new Date().toLocaleString("ko-KR"), printed:""}); return true; },
     listDesigns: () => demo.map(({parts, key, ...r}) => r),
     getDesign: (_, id) => demo.find(d => d.id === id).parts,
@@ -395,15 +406,18 @@ $("copyItem").onclick = () => { const {x, y, ...rest} = sel, p = part(cur); addI
 
 /* 사진 */
 $("addPhoto").onclick = () => $("file").click();
+function putPhoto(im, png, target){
+  const s = Math.min(1, 1400/Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round(im.naturalWidth*s)); c.height = Math.max(1, Math.round(im.naturalHeight*s));
+  c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); c.png = png;
+  remember([target]); Object.assign(art[target], {img:c, zoom:1, x:0, y:0}); setTool("move"); select(target); changed();
+}
 $("file").onchange = async e => {
   const f = e.target.files[0]; e.target.value = ""; if (!f) return;
   const target = cur, url = URL.createObjectURL(f);
   try {
     const im = new Image(); im.src = url; await im.decode();
-    const s = Math.min(1, 1400/Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement("canvas");
-    c.width = Math.max(1, Math.round(im.naturalWidth*s)); c.height = Math.max(1, Math.round(im.naturalHeight*s));
-    c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); c.png = f.type === "image/png";
-    remember([target]); Object.assign(art[target], {img:c, zoom:1, x:0, y:0}); setTool("move"); select(target); changed();
+    putPhoto(im, f.type === "image/png", target);
   } catch { alert("이 사진은 열 수 없어요. JPG나 PNG 사진으로 다시 골라 주세요."); }
   finally { URL.revokeObjectURL(url); }
 };
@@ -419,7 +433,7 @@ $("reset").onclick = () => {
   remember(PARTS.map(p => p.id)); for (const p of PARTS) art[p.id] = blank(); $("nick").value = ""; say($("sendMsg"), ""); select("front"); changed();
 };
 
-/* 제미나이: 이 앱은 문장만 만들고, 그림은 학생이 제미나이에서 직접 만들어 가져옴(앱에서 AI를 호출하지 않음) */
+/* AI 그림: 서버에 오픈라우터 키가 있으면 바로 만들고, 없으면 복사해 쓸 문장만 보여 줌 */
 let aiKind = "bg";
 function aiText(){
   const p = part(cur), what = $("aiWhat").value.trim() || (aiKind === "bg" ? "별이 있는 밤하늘" : "헤드폰을 쓴 고양이"), color = $("aiColor").value.trim();
@@ -436,7 +450,7 @@ $("aiCopy").onclick = async () => {
   $("aiPrompt").focus(); $("aiPrompt").select(); let ok = false;
   try { ok = document.execCommand("copy"); } catch {}
   if (!ok) try { await navigator.clipboard.writeText($("aiPrompt").value); ok = true; } catch {}
-  $("aiMsg").textContent = ok ? "복사했어요." : "위 문장을 길게 눌러 복사해 주세요.";
+  say($("aiMsg"), ok ? "복사했어요." : "위 문장을 길게 눌러 복사해 주세요.");
 };
 $("aiPut").onclick = () => aiKind === "bg" ? $("file").click() : $("aiFile").click();
 // 가장자리에서 이어진 흰 바탕만 지우고 그림 크기에 맞게 자름
@@ -444,7 +458,8 @@ function cutOut(im){
   const s = Math.min(1, 600/Math.max(im.naturalWidth, im.naturalHeight)), w = Math.max(1, Math.round(im.naturalWidth*s)), h = Math.max(1, Math.round(im.naturalHeight*s));
   const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d", {willReadFrequently:true}); g.drawImage(im,0,0,w,h);
   const d = g.getImageData(0,0,w,h), a = d.data, seen = new Uint8Array(w*h), todo = [];
-  const push = i => { if (!seen[i]){ seen[i] = 1; if (a[i*4+3] < 20 || Math.min(a[i*4],a[i*4+1],a[i*4+2]) > 232){ a[i*4+3] = 0; todo.push(i); } } };
+  const clear = [0, w-1, (h-1)*w, w*h-1].filter(i => a[i*4+3] < 20).length > 2;   // 이미 투명한 그림이면 흰색은 지우지 않음
+  const push = i => { if (!seen[i]){ seen[i] = 1; if (a[i*4+3] < 20 || !clear && Math.min(a[i*4],a[i*4+1],a[i*4+2]) > 232){ a[i*4+3] = 0; todo.push(i); } } };
   for (let x = 0; x < w; x++){ push(x); push((h-1)*w+x); } for (let y = 0; y < h; y++){ push(y*w); push(y*w+w-1); }
   while (todo.length){ const i = todo.pop(), x = i%w; if (x) push(i-1); if (x < w-1) push(i+1); if (i >= w) push(i-w); if (i < w*(h-1)) push(i+w); }
   let l = w, r = -1, t = h, b = -1;
@@ -452,14 +467,30 @@ function cutOut(im){
   if (r < 0) return null;
   g.putImageData(d,0,0); const o = document.createElement("canvas"); o.width = r-l+1; o.height = b-t+1; o.getContext("2d").drawImage(c,-l,-t); return o;
 }
+function putPiece(im){
+  const o = cutOut(im); if (!o) throw new Error("그림이 비어 있어요.");
+  const id = "p"+Date.now()+Object.keys(pics).length; pics[id] = o; addItem({type:"pic", pic:id, size:isSide(cur) ? 4.5 : 18});
+}
 $("aiFile").onchange = async e => {
   const f = e.target.files[0]; e.target.value = ""; if (!f) return; const url = URL.createObjectURL(f);
-  try {
-    const im = new Image(); im.src = url; await im.decode(); const o = cutOut(im); if (!o) throw 0;
-    const id = "p"+Date.now()+Object.keys(pics).length; pics[id] = o; addItem({type:"pic", pic:id, size:isSide(cur) ? 4.5 : 18});
-    cv.scrollIntoView({block:"center"});
-  } catch { alert("이 그림은 넣을 수 없어요. 다른 그림으로 골라 주세요."); }
+  try { const im = new Image(); im.src = url; await im.decode(); putPiece(im); cv.scrollIntoView({block:"center"}); }
+  catch { alert("이 그림은 넣을 수 없어요. 다른 그림으로 골라 주세요."); }
   finally { URL.revokeObjectURL(url); }
+};
+function aiLeft(n){ $("aiLeft").textContent = `오늘 ${n}번 남았어요`; $("aiMake").disabled = n < 1; }
+async function aiReady(){
+  try { const r = await call("aiStatus", key); $("aiLive").hidden = $("aiLogNote").hidden = !r.on; $("aiHand").hidden = r.on; if (r.on) aiLeft(r.left); } catch {}
+}
+$("aiMake").onclick = async () => {
+  const what = $("aiWhat").value.trim(), target = cur, kind = aiKind, p = part(target);
+  if (what.length < 2){ say($("aiMsg"), "무엇을 만들지 적어 주세요.", true); return $("aiWhat").focus(); }
+  $("aiMake").disabled = true; say($("aiMsg"), "만드는 중이에요. 1분쯤 걸릴 수 있어요…");
+  try {
+    const r = await call("makeArt", {key, kind, what, style:$("aiStyle").value, color:$("aiColor").value, ratio:kind === "piece" || p.w === p.h ? "1:1" : isSide(target) ? "9:16" : "5:4"});
+    const im = new Image(); im.src = r.image; await im.decode();
+    select(target); if (kind === "bg") putPhoto(im, false, target); else putPiece(im);
+    aiLeft(r.left); say($("aiMsg"), (live ? "" : "미리보기라서 예시 그림이에요. ") + `‘${p.name}’에 AI 그림을 넣었어요. 마음에 안 들면 되돌리기를 누르세요.`); cv.scrollIntoView({block:"center"});
+  } catch (e){ say($("aiMsg"), why(e), true); await aiReady(); }
 };
 
 /* 손가락과 마우스 */
@@ -664,7 +695,7 @@ $("load").onclick = guard(async () => {
 $("print").onclick = () => print();
 $("done").onclick = guard(async () => { await call("markPrinted", pw, shown); await refresh(); say($("tMsg"),"인쇄 완료로 표시했어요."); });
 
-setKind("bg"); select("front"); os("ios"); go("guide");
+aiReady(); setKind("bg"); select("front"); os("ios"); go("guide");
 loadDraft().then(() => { select("front"); preview(); });
 </script>
 </body>
