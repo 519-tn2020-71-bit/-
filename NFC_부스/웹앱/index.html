@@ -377,9 +377,10 @@ function go(id){
 document.addEventListener("click", e => { const b = e.target.closest("[data-go]"); if (b) go(b.dataset.go); });
 
 /* ===== 선착순 ===== */
+function maker(name){ if (name) for (const e of document.querySelectorAll(".maker")){ e.textContent = "만든 사람: " + name; e.hidden = false; } }
 function setState(s){
   if (!s || typeof s.left !== "number") return;
-  state = s;
+  state = s; if (!window.MAKER) maker(s.pickup);   // MAKER가 없는 Code.gs에서는 찾아갈 곳의 이름을 씀
   for (const e of document.querySelectorAll(".seats")) e.textContent = s.closed ? (s.paused ? "지금은 제출을 받지 않아요." : `선착순 ${s.limit}명이 모두 찼어요.`) : `선착순 ${s.limit}명, 지금 ${s.left}자리 남았어요.`;
   $("closedT").innerHTML = s.paused ? "지금은<br>쉬고 있어요" : "선착순이<br>끝났어요!";
   $("closedP").textContent = s.paused ? "제출을 받지 않는 시간이에요." : `${s.limit}명이 모두 제출해서 더 받을 수 없어요. 관심 가져 줘서 고마워요.`;
@@ -962,7 +963,7 @@ $("cover").onclick = () => {
 };
 $("done").onclick = guard(async () => { await call("markPrinted", pw, shown); await refresh(); say($("tMsg"),"인쇄 완료로 표시했어요."); });
 
-if (window.MAKER){ for (const e of document.querySelectorAll(".maker")){ e.textContent = "만든 사람: " + window.MAKER; e.hidden = false; } }
+maker(window.MAKER);
 hero(); checkSeats(); aiReady(); setKind("bg"); select("front"); os("ios"); go("guide");
 loadDraft().then(() => { select("front"); preview(); });
 </script>

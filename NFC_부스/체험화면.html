@@ -262,7 +262,10 @@ if (SONG) $("promise").innerHTML = $("songCover").innerHTML;
 $("what").textContent = PROMISE;
 const make = MAKE_URL || window.MAKE || "";
 if (/^https:\/\//.test(make)){ $("make").href = make; $("make").hidden = false; }
-if (window.MAKER){ for (const e of document.querySelectorAll(".maker")){ e.textContent = "만든 사람: " + window.MAKER; e.hidden = false; } }
+function maker(name){ if (name) for (const e of document.querySelectorAll(".maker")){ e.textContent = "만든 사람: " + name; e.hidden = false; } }
+maker(window.MAKER);
+// MAKER가 없는 Code.gs에서는 찾아갈 곳의 이름을 씀
+if (!window.MAKER && window.google && google.script) try { google.script.run.withSuccessHandler(s => maker(s && s.pickup)).openStatus(""); } catch {}
 $("get").onclick = install;
 $("close").onclick = () => reveal(false);
 $("again").onclick = start;
