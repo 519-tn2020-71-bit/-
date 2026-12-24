@@ -309,7 +309,7 @@ td input{width:22px;height:22px;accent-color:var(--blue)}
   </div>
   <div id="pages"></div>
 </div></section>
-<footer><button data-go="teacher">선생님</button></footer>
+<footer><p id="maker" hidden style="font-weight:800;margin-bottom:4px"></p><button data-go="teacher">선생님</button></footer>
 
 <script>
 "use strict";
@@ -961,6 +961,7 @@ $("cover").onclick = () => {
 };
 $("done").onclick = guard(async () => { await call("markPrinted", pw, shown); await refresh(); say($("tMsg"),"인쇄 완료로 표시했어요."); });
 
+if (window.MAKER){ $("maker").textContent = "만든 사람: " + window.MAKER; $("maker").hidden = false; }
 hero(); checkSeats(); aiReady(); setKind("bg"); select("front"); os("ios"); go("guide");
 loadDraft().then(() => { select("front"); preview(); });
 </script>

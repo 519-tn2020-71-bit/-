@@ -9,6 +9,7 @@
 const PASSWORD = '';           // 선생님용 비밀번호(8자 이상). 비어 있으면 선생님 화면이 열리지 않습니다.
 const LIMIT = 15;               // 선착순 인원. 이만큼 제출되면 저절로 마감됩니다. 바꾸면 새 버전으로 다시 배포하세요.
 const PICKUP = '';             // 제출한 뒤 찾아갈 곳. 예: '1교무실 ○○○ 선생님'
+const MAKER = '';              // 화면에 보일 만든 사람. 예: '○○고등학교 ○○○'
 const ACCEPTING = true;        // false로 바꾸고 다시 배포하면 제출을 받지 않습니다.
 
 // 화면 파일(index.html: 키링 웹앱, try.html: 체험화면)이 있는 공개 저장소 폴더
@@ -30,10 +31,9 @@ const MAX_PART = 900000;       // 조각 하나의 최대 글자 수
 function doGet(e) {
   const q = e && e.parameter || {}, trying = q.page === 'try';
   let html = page_(trying ? 'try' : 'index');
-  if (trying) {
-    const set = { MAKE: ScriptApp.getService().getUrl() || '', COVER: q.cover === 'song' ? 'song' : '' };
-    html = html.replace('<head>', function () { return '<head><script>Object.assign(window,' + JSON.stringify(set) + ')</' + 'script>'; });
-  }
+  const set = { MAKER: MAKER };
+  if (trying) { set.MAKE = ScriptApp.getService().getUrl() || ''; set.COVER = q.cover === 'song' ? 'song' : ''; }
+  html = html.replace('<head>', function () { return '<head><script>Object.assign(window,' + JSON.stringify(set) + ')</' + 'script>'; });
   return HtmlService.createHtmlOutput(html)
     .setTitle(trying ? 'NFC 안전 체험' : '나만의 NFC 키링')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
