@@ -26,6 +26,8 @@ nav{position:sticky;top:0;z-index:5;background:#fff;display:flex;gap:4px;padding
 nav button{background:none;color:var(--mute);padding:8px 14px}
 nav [aria-current=page]{background:var(--ink);color:#fff}
 .sun{background:var(--sun)}
+.full{min-height:calc(100vh - 130px);min-height:calc(100svh - 130px);display:grid;align-items:center}
+.full .in{width:100%}
 .in{max-width:1080px;margin:auto;padding:28px 20px 48px}
 .narrow{max-width:680px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
@@ -108,6 +110,9 @@ input[type=range]{width:100%;height:36px;accent-color:var(--blue)}
   #hero .in{grid-template-columns:1fr 1fr;align-items:center;padding-block:40px 56px}
 }
 /* 링크 넣기 */
+#lock{background:var(--blue);color:#fff;border-radius:22px;padding:26px 22px;margin-top:36px}
+#lock h2{font-size:26px;margin:0 0 8px}
+.warn{background:#fff;color:var(--red);border-radius:14px;padding:14px 16px}
 .shots{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:28px 16px;margin-top:22px}
 .shots img{display:block;width:100%;border-radius:14px;margin-bottom:10px}
 .shots b{color:var(--blue);font-weight:800}
@@ -145,6 +150,7 @@ td input{width:22px;height:22px;accent-color:var(--blue)}
       <h1>찍으면 열리는<br>나만의 미니 CD</h1>
       <p style="margin:14px 0 18px">휴대폰을 대면 내가 고른 링크가 열리는 키링이에요. 앞뒤, 책등, CD까지 직접 꾸며요.</p>
       <button class="main" data-go="design">꾸미러 가기</button>
+      <p class="seats" style="margin-top:12px;font-weight:800"></p>
     </div>
     <div id="show" role="img" aria-label="꾸민 미니 CD 키링 예시"></div>
   </div></div>
@@ -154,7 +160,7 @@ td input{width:22px;height:22px;accent-color:var(--blue)}
       <li><div><b>링크 정하기</b>친구가 찍으면 무엇이 열릴지 골라요. 좋아하는 노래, 추천하는 글, 직접 만든 페이지도 좋아요.</div></li>
       <li><div><b>꾸며서 제출하기</b>사진, 그림, 글자로 꾸미고 제출하면 선생님이 인쇄해 줘요. 닉네임으로 찾아가요.</div></li>
       <li><div><b>오려서 끼우기</b>테두리를 오리고 표시된 곳을 접어요. ‘풀’ 칸에 풀을 발라 붙이고 케이스에 끼워요.</div></li>
-      <li><div><b>링크 넣기</b>휴대폰으로 NFC 스티커에 링크를 써요.</div></li>
+      <li><div><b>링크 넣기</b>휴대폰으로 NFC 스티커에 링크를 쓰고, 맞게 열리면 아무도 못 바꾸게 잠가요.</div></li>
       <li><div><b>바꿔 찍어 보기</b>친구가 말한 것과 같은 화면이 열리는지, 만든 사람이 적혀 있는지 서로 확인해요.</div></li>
     </ol>
     <h2>만든 사람을 꼭 적어요</h2>
@@ -230,10 +236,25 @@ td input{width:22px;height:22px;accent-color:var(--blue)}
     <p id="empty" style="margin:10px 0 18px"></p>
     <label class="f" style="font-size:16px">닉네임<input type="text" id="nick" maxlength="12" autocomplete="off"></label>
     <p style="margin-bottom:18px">인쇄된 도안을 찾을 때 써요. 꼭 기억해 두세요. 이름이나 학번은 적지 않아도 돼요.</p>
+    <p class="seats" style="margin-bottom:10px;font-weight:800"></p>
     <button class="main" id="send" style="width:100%">제출하기</button>
     <p class="msg" id="sendMsg" role="status" style="margin-top:10px"></p>
   </div></div>
 </section>
+
+<section id="thanks" hidden><div class="sun full"><div class="in narrow">
+  <h1 id="thanksT" tabindex="-1">제출했어요!</h1>
+  <p style="margin:18px 0 6px;font-size:18px">키링은 여기로 찾으러 오세요.</p>
+  <p class="big" id="where" style="font-size:clamp(28px,8vw,44px)"></p>
+  <p style="margin:22px 0;font-size:18px">닉네임 <strong id="myNick"></strong>을 말하면 돼요. 잊지 않게 이 화면을 캡처해 두세요.</p>
+  <div class="row"><button class="main" data-go="link">링크 넣는 법 보기</button><button id="again" style="min-height:54px">도안 고치기</button></div>
+</div></div></section>
+
+<section id="closed" hidden><div class="sun full"><div class="in narrow">
+  <h1 id="closedT">선착순이<br>끝났어요!</h1>
+  <p id="closedP" style="margin:18px 0 22px;font-size:18px"></p>
+  <button class="main" data-go="guide">처음 화면으로</button>
+</div></div></section>
 
 <section id="link" hidden>
   <div class="sun"><div class="in" style="padding-bottom:28px">
@@ -243,6 +264,16 @@ td input{width:22px;height:22px;accent-color:var(--blue)}
   </div></div>
   <div class="in">
     <ol class="shots" id="shots" style="margin-top:0"></ol>
+    <div id="lock">
+      <h2>내 링크는 꼭 잠가요</h2>
+      <p>잠그지 않은 태그는 누구나 휴대폰으로 다시 쓸 수 있어요. 다른 사람이 내 링크를 못 바꾸게 마지막에 잠가요.</p>
+      <ol class="steps">
+        <li>휴대폰을 대서 <strong>내 링크가 맞게 열리는지</strong> 확인해요.</li>
+        <li>친구 휴대폰으로도 한 번 더 확인해요.</li>
+        <li>NFC Tools의 ‘기타’에서 태그 잠그기를 누르고 스티커에 대요.</li>
+      </ol>
+      <p class="warn"><strong>한 번 잠그면 풀 수 없어요.</strong> 나도 링크를 다시 바꿀 수 없으니, 확인하기 전에는 잠그지 마세요.</p>
+    </div>
     <h2>안 될 때</h2>
     <ul class="list">
       <li>스티커를 휴대폰 뒷면에 대고 천천히 움직여 보세요. 아이폰은 위쪽 끝, 안드로이드는 뒷면 가운데나 위쪽에서 잘 읽혀요.</li>
@@ -251,13 +282,8 @@ td input{width:22px;height:22px;accent-color:var(--blue)}
     </ul>
     <h2>찍기 전에 누가 만들었는지 확인해요</h2>
     <p>만든 사람이 적혀 있는지, 내가 아는 사람인지 먼저 봐요. 아는 사람의 키링이라도 표지와 다른 화면이 열리면 바로 닫고 알려 줘요.</p>
-    <h2>다른 사람이 내 링크를 바꿀 수 있어요</h2>
-    <p style="margin-bottom:12px">잠그지 않은 태그는 누구나 휴대폰으로 다시 쓸 수 있어요. 나도 모르는 사이에 이상한 링크로 바뀔 수 있죠.</p>
-    <ul class="list">
-      <li><strong>가끔 직접 찍어서</strong> 내 링크가 그대로인지 확인해요.</li>
-      <li><strong>태그를 잠그면</strong> 아무도 못 바꿔요. 하지만 나도 영영 못 바꾸니, 친구와 확인을 마친 뒤에 정해요.</li>
-      <li><strong>남의 태그는 바꾸지 않아요.</strong> 장난이라도 누군가 피해를 볼 수 있어요.</li>
-    </ul>
+    <h2>남의 태그는 바꾸지 않아요</h2>
+    <p>잠그지 않은 태그를 봐도 건드리지 않아요. 장난이라도 누군가 피해를 볼 수 있어요.</p>
   </div>
 </section>
 
@@ -323,6 +349,7 @@ function call(fn, ...args){
       for (const [x,y,r] of q.kind === "bg" ? [[90,120,70],[480,90,110],[520,470,90],[120,500,130]] : [[300,300,170]]){ g.beginPath(); g.arc(x,y,r,0,7); g.fill(); }
       return {image:c.toDataURL(), left:3-demoArt};
     },
+    openStatus: () => ({limit:15, left:15-new Set(demo.map(d => d.nick)).size, closed:false, paused:false, mine:"", pickup:""}),
     submitDesign: d => { demo.unshift({...d, id:"d"+demo.length, time:new Date().toLocaleString("ko-KR"), printed:""}); return true; },
     listDesigns: () => demo.map(({parts, key, ...r}) => r),
     getDesign: (_, id) => demo.find(d => d.id === id).parts,
@@ -334,13 +361,39 @@ function say(el, text, bad){ el.textContent = text; el.classList.toggle("bad", !
 const why = e => String(e && e.message || e).replace(/^(\w*Error|Exception):\s*/,"");
 
 /* ===== 화면 이동 ===== */
+let state = null, fixing = false;   // 선착순 상태
 function go(id){
+  if (id === "design"){
+    checkSeats();
+    if (state && state.closed && (state.paused || !state.mine)) id = "closed";
+    else if (state && state.mine && !fixing) id = "thanks";
+  }
   for (const s of document.querySelectorAll("section")) s.hidden = s.id !== id;
-  for (const b of document.querySelectorAll("nav button")) b.dataset.go === id ? b.setAttribute("aria-current","page") : b.removeAttribute("aria-current");
+  for (const b of document.querySelectorAll("nav button")) b.dataset.go === ({thanks:"design", closed:"design"}[id] || id) ? b.setAttribute("aria-current","page") : b.removeAttribute("aria-current");
   scrollTo(0,0);
   if (id === "design"){ fit(); draw(); preview(); }
 }
 document.addEventListener("click", e => { const b = e.target.closest("[data-go]"); if (b) go(b.dataset.go); });
+
+/* ===== 선착순 ===== */
+function setState(s){
+  if (!s || typeof s.left !== "number") return;
+  state = s;
+  for (const e of document.querySelectorAll(".seats")) e.textContent = s.closed ? (s.paused ? "지금은 제출을 받지 않아요." : `선착순 ${s.limit}명이 모두 찼어요.`) : `선착순 ${s.limit}명, 지금 ${s.left}자리 남았어요.`;
+  $("closedT").innerHTML = s.paused ? "지금은<br>쉬고 있어요" : "선착순이<br>끝났어요!";
+  $("closedP").textContent = s.paused ? "제출을 받지 않는 시간이에요." : `${s.limit}명이 모두 제출해서 더 받을 수 없어요. 관심 가져 줘서 고마워요.`;
+  $("where").textContent = s.pickup || "선생님께"; $("myNick").textContent = `‘${s.mine}’`;
+  // 꾸미는 동안 마감되면 바로 종료 화면으로
+  if (s.closed && (s.paused || !s.mine) && !$("design").hidden) go("closed");
+}
+let asking = false;
+async function checkSeats(){
+  if (asking) return; asking = true;
+  try { setState(await call("openStatus", key)); } catch { /* 옛 Code.gs이거나 연결이 끊김: 제출할 때 서버가 다시 확인함 */ }
+  asking = false;
+}
+setInterval(() => { if (!$("design").hidden && !document.hidden) checkSeats(); }, 45000);
+$("again").onclick = () => { fixing = true; go("design"); };
 
 /* ===== 도안 편집 ===== */
 // 길이와 위치는 모두 mm. items에는 글자(text), 스티커(sticker), 펜 선(pen)이 아래에서 위 순서로 들어감
@@ -803,8 +856,11 @@ $("send").onclick = async () => {
   if (PARTS.every(p => isEmpty(art[p.id]))) return say(m,"도안이 모두 비어 있어요. 한 칸이라도 꾸며 주세요.",true);
   $("send").disabled = true; say(m,"보내는 중이에요…");
   await loadFonts();
-  try { await call("submitDesign", {nick, key, parts:renderAll()}); say(m, live ? `제출했어요! ‘${nick}’ 이름표를 찾으면 돼요. 고치고 싶으면 같은 닉네임으로 다시 제출하세요.` : "미리보기라서 실제로 저장되지는 않았어요."); }
-  catch (e){ say(m, "제출하지 못했어요. " + why(e), true); }
+  try {
+    const r = await call("submitDesign", {nick, key, parts:renderAll()});
+    say(m, live ? `제출했어요! 닉네임 ‘${nick}’을 말하고 선생님께 찾아가세요.` : "미리보기라서 실제로 저장되지는 않았어요.");
+    if (r && r.mine){ setState(r); fixing = false; go("thanks"); $("thanksT").focus({preventScroll:true}); }
+  } catch (e){ say(m, "제출하지 못했어요. " + why(e), true); await checkSeats(); }
   $("send").disabled = false;
 };
 $("nick").addEventListener("change", saveDraft);
@@ -905,7 +961,7 @@ $("cover").onclick = () => {
 };
 $("done").onclick = guard(async () => { await call("markPrinted", pw, shown); await refresh(); say($("tMsg"),"인쇄 완료로 표시했어요."); });
 
-hero(); aiReady(); setKind("bg"); select("front"); os("ios"); go("guide");
+hero(); checkSeats(); aiReady(); setKind("bg"); select("front"); os("ios"); go("guide");
 loadDraft().then(() => { select("front"); preview(); });
 </script>
 </body>

@@ -7,6 +7,8 @@
  * 제출물은 처음 제출될 때 자동으로 생기는 내 드라이브 폴더와 시트에 저장됩니다.
  */
 const PASSWORD = '';           // 선생님용 비밀번호(8자 이상). 비어 있으면 선생님 화면이 열리지 않습니다.
+const LIMIT = 15;               // 선착순 인원. 이만큼 제출되면 저절로 마감됩니다. 바꾸면 새 버전으로 다시 배포하세요.
+const PICKUP = '';             // 제출한 뒤 찾아갈 곳. 예: '1교무실 ○○○ 선생님'
 const ACCEPTING = true;        // false로 바꾸고 다시 배포하면 제출을 받지 않습니다.
 
 // 화면 파일(index.html: 키링 웹앱, try.html: 체험화면)이 있는 공개 저장소 폴더
@@ -60,6 +62,18 @@ function store_() {
   return { folder: DriveApp.getFolderById(folderId), sheet: SpreadsheetApp.openById(sheetId).getSheets()[0] };
 }
 
+/** 선착순 상태: left 남은 자리, mine 이 기기에서 이미 제출한 닉네임 */
+function openStatus(key) {
+  const rows = PropertiesService.getScriptProperties().getProperty('SHEET') ? rows_(store_().sheet) : [];
+  return status_(rows, String(key || ''));
+}
+function status_(rows, key) {
+  const devices = {};
+  rows.forEach(function (r) { devices[r[4]] = r[1]; });   // 한 기기가 여러 번 제출해도 한 명으로 셈
+  const left = Math.max(0, LIMIT - Object.keys(devices).length);
+  return { limit: LIMIT, left: left, closed: !ACCEPTING || left === 0, paused: !ACCEPTING, mine: devices[key] || '', pickup: PICKUP };
+}
+
 /** 학생 제출 */
 function submitDesign(data) {
   if (!ACCEPTING) throw new Error('지금은 제출을 받지 않아요.');
@@ -78,14 +92,18 @@ function submitDesign(data) {
   try {
     const s = store_();
     // 다른 기기에서 이미 쓴 닉네임은 막고, 같은 기기의 다시 제출만 받습니다.
-    if (rows_(s.sheet).some(function (r) { return r[1].toLowerCase() === nick.toLowerCase() && r[4] !== key; }))
+    const rows = rows_(s.sheet), st = status_(rows, key);
+    if (!st.mine && !st.left) throw new Error('선착순 ' + LIMIT + '명이 모두 찼어요.');
+    if (st.mine && st.mine.toLowerCase() !== nick.toLowerCase())
+      throw new Error('한 사람이 하나씩 만들어요. 고치려면 처음에 쓴 닉네임 ‘' + st.mine + '’(으)로 제출해 주세요.');
+    if (rows.some(function (r) { return r[1].toLowerCase() === nick.toLowerCase() && r[4] !== key; }))
       throw new Error('이미 있는 닉네임이에요. 조금 바꿔서 제출해 주세요.');
     const time = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm:ss');
     const file = s.folder.createFile(time.replace(/\D/g, '') + '.json', JSON.stringify(parts), 'application/json');
     s.sheet.appendRow([time, nick, file.getId(), '', key]);
     SpreadsheetApp.flush();
+    return status_(rows_(s.sheet), key);
   } finally { lock.releaseLock(); }
-  return true;
 }
 
 /** 아래는 비밀번호가 맞아야 동작합니다. */
