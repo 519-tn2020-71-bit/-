@@ -129,6 +129,7 @@ button{font:inherit;color:inherit;cursor:pointer;min-height:48px;border:0;backgr
 
 <main id="real">
   <div class="top"><div class="w">
+    <p class="maker" hidden style="display:inline-block;background:#fff;border-radius:10px;padding:6px 12px;font-size:15px;font-weight:800;margin-bottom:14px"></p>
     <h1 id="title" tabindex="-1">휴, 연습이었어요!</h1>
     <p><strong>설치된 프로그램도, 가져간 정보도 없어요.</strong> 방금 본 쿠폰과 설치 화면은 모두 가짜예요.</p>
     <div class="swap">
@@ -169,7 +170,7 @@ button{font:inherit;color:inherit;cursor:pointer;min-height:48px;border:0;backgr
       <p style="margin-top:20px"><strong>남의 태그를 몰래 바꾸는 건 장난이 아니에요.</strong> 누군가 진짜 피해를 볼 수 있어요.</p></div>
   </div>
   <div class="end"><div class="w"><h2>이번엔 내가 만들 차례</h2><p>친구가 믿고 찍을 수 있는 나만의 키링을 만들어 봐요. 누가 만들었는지 알 수 있게 닉네임도 꼭 적어요.</p>
-    <a id="make" target="_top" hidden>키링 만들러 가기</a><button id="again" type="button">처음부터 다시 보기</button><p id="maker" hidden style="margin-top:22px;padding-top:16px;border-top:2px solid #ffffff55"></p></div></div>
+    <a id="make" target="_top" hidden>키링 만들러 가기</a><button id="again" type="button">처음부터 다시 보기</button><p class="maker" hidden style="margin-top:22px;padding-top:16px;border-top:2px solid #ffffff55"></p></div></div>
 </main>
 <template id="songCover"><svg viewBox="0 0 40 40"><rect width="40" height="40" fill="#ff5a36"/><path d="M20 25L-26 -8H-13z" fill="#ff7a4f"/><path d="M20 25L-3 -8H6z" fill="#ff7a4f"/><path d="M20 25L14 -8H22z" fill="#ff7a4f"/><path d="M20 25L31 -8H41z" fill="#ff7a4f"/><path d="M20 25L53 -8H68z" fill="#ff7a4f"/>
 <circle cx="20" cy="25" r="11.500" fill="#ffe14d"/><circle cx="20" cy="25" r="8" fill="none" stroke="#ffb52e" stroke-width=".5"/><circle cx="20" cy="25" r="5.200" fill="none" stroke="#ffb52e" stroke-width=".5"/>
@@ -261,7 +262,7 @@ if (SONG) $("promise").innerHTML = $("songCover").innerHTML;
 $("what").textContent = PROMISE;
 const make = MAKE_URL || window.MAKE || "";
 if (/^https:\/\//.test(make)){ $("make").href = make; $("make").hidden = false; }
-if (window.MAKER){ $("maker").textContent = "이 체험을 만든 사람: " + window.MAKER; $("maker").hidden = false; }
+if (window.MAKER){ for (const e of document.querySelectorAll(".maker")){ e.textContent = "만든 사람: " + window.MAKER; e.hidden = false; } }
 $("get").onclick = install;
 $("close").onclick = () => reveal(false);
 $("again").onclick = start;

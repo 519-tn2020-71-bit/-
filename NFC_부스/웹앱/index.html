@@ -147,6 +147,7 @@ td input{width:22px;height:22px;accent-color:var(--blue)}
 <section id="guide">
   <div id="hero" class="sun"><div class="in">
     <div>
+      <p class="maker" hidden style="display:inline-block;max-width:none;background:#fff;border-radius:10px;padding:6px 12px;font-size:15px;font-weight:800;margin-bottom:14px"></p>
       <h1>찍으면 열리는<br>나만의 미니 CD</h1>
       <p style="margin:14px 0 18px">휴대폰을 대면 내가 고른 링크가 열리는 키링이에요. 앞뒤, 책등, CD까지 직접 꾸며요.</p>
       <button class="main" data-go="design">꾸미러 가기</button>
@@ -309,7 +310,7 @@ td input{width:22px;height:22px;accent-color:var(--blue)}
   </div>
   <div id="pages"></div>
 </div></section>
-<footer><p id="maker" hidden style="font-weight:800;margin-bottom:4px"></p><button data-go="teacher">선생님</button></footer>
+<footer><p class="maker" hidden style="font-weight:800;margin-bottom:4px"></p><button data-go="teacher">선생님</button></footer>
 
 <script>
 "use strict";
@@ -961,7 +962,7 @@ $("cover").onclick = () => {
 };
 $("done").onclick = guard(async () => { await call("markPrinted", pw, shown); await refresh(); say($("tMsg"),"인쇄 완료로 표시했어요."); });
 
-if (window.MAKER){ $("maker").textContent = "만든 사람: " + window.MAKER; $("maker").hidden = false; }
+if (window.MAKER){ for (const e of document.querySelectorAll(".maker")){ e.textContent = "만든 사람: " + window.MAKER; e.hidden = false; } }
 hero(); checkSeats(); aiReady(); setKind("bg"); select("front"); os("ios"); go("guide");
 loadDraft().then(() => { select("front"); preview(); });
 </script>
