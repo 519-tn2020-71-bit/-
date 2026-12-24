@@ -180,17 +180,17 @@ button{font:inherit;color:inherit;cursor:pointer;min-height:48px;border:0;backgr
 <text x="20" y="38" font-family="Gothic A1,Noto Sans KR,sans-serif" font-weight="800" font-size="2.700" fill="#fff" text-anchor="middle">휴대폰을 대면 재생돼요</text></svg></template>
 <script>
 const MAKE_URL = ""; // 키링 웹앱 주소를 따옴표 안에 넣으면 마지막에 '키링 만들러 가기' 버튼이 나와요
-const LENGTH = 9000; // 가짜 설치 화면이 보이는 시간(1000 = 1초)
+const LENGTH = 5000; // 가짜 설치 화면이 보이는 시간(1000 = 1초)
 // 급식 키링과 포스터가 기본. '오늘의 노래' 키링에는 주소 끝에 #song 을 붙임(앱스 스크립트에서는 ?page=try&cover=song)
 const SONG = location.hash === "#song" || window.COVER === "song", PROMISE = SONG ? "오늘의 노래" : "오늘의 급식";
 // [진행 시점, 막대에 표시할 %, 상태 글, 알림 제목, 알림 내용]
 const STEPS = [
   [0,    4,  "다운로드 중", null],
-  [.15,  38, "설치 중", "다운로드 완료", "free_snack.apk 설치를 시작합니다"],
-  [.32,  57, "권한 설정 중", "사진 접근 허용됨", "모든 사진과 동영상을 볼 수 있습니다"],
-  [.48,  64, "권한 설정 중", "연락처 접근 허용됨", "저장된 연락처를 읽고 있습니다"],
-  [.62,  88, "마무리 중", "위치 접근 허용됨", "현재 위치를 확인하고 있습니다"],
-  [.76,  99, "마무리 중", null]
+  [.12,  38, "설치 중", "다운로드 완료", "free_snack.apk 설치를 시작합니다"],
+  [.26,  57, "권한 설정 중", "사진 접근 허용됨", "모든 사진과 동영상을 볼 수 있습니다"],
+  [.4,   64, "권한 설정 중", "연락처 접근 허용됨", "저장된 연락처를 읽고 있습니다"],
+  [.54,  88, "마무리 중", "위치 접근 허용됨", "현재 위치를 확인하고 있습니다"],
+  [.68,  99, "마무리 중", null]
 ];
 const ODD = [
   [SONG ? "노래가 아니에요" : "급식 메뉴가 아니에요", `표지에는 ‘${PROMISE}’라고 적혀 있었는데 쿠폰이 열렸어요. 적힌 것과 다르면 바로 닫아요.`],
@@ -242,7 +242,7 @@ function install(){
       if (next === STEPS.length){ $("warn").hidden = false; if (navigator.vibrate) navigator.vibrate([200,80,200]); }
     }
     // 사진 권한이 켜진 뒤 사진 칸이 하나씩 열리는 척함(실제 사진이 아니라 색 그림)
-    [...$("scan").children].forEach((i,k) => i.classList.toggle("on", p > .34+k*.03));
+    [...$("scan").children].forEach((i,k) => i.classList.toggle("on", p > .27+k*.03));
     // 단계 사이를 이어 막대가 빨라졌다 느려졌다 하게 함
     const a = STEPS[next-1], z = STEPS[next] || [1, 100];
     const v = a[1] + (z[1]-a[1]) * (p-a[0]) / (z[0]-a[0]);
